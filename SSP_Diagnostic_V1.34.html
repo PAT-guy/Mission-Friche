@@ -1,6 +1,6 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Diagnostic de site pollué</title>
+<title>Sous nos pieds, le jeu du diagnostic de sol pollué</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
 <style>
@@ -361,7 +361,7 @@ body.imm #tools,body.imm #hint{display:none}
 
 <div class="app">
   <header class="hdr" id="hdr">
-    <div class="hname"><b id="hTitle">Diagnostic de site pollué</b><span class="sub" id="sub">Trouve les sources de pollution avant que le budget soit épuisé.</span></div>
+    <div class="hname"><b id="hTitle">Sous nos pieds</b><span class="sub" id="sub">Trouve les sources de pollution avant que le budget soit épuisé.</span></div>
     <div class="plate" id="stBud"><b>0 €</b><small><span id="stJ">0 j</span> · <span id="stN">0</span> mesures</small></div>
     <button class="gearb" id="btnMenu" data-set="open" aria-label="Paramètres"><svg viewBox="0 0 22 22" aria-hidden="true"><circle cx="11" cy="11" r="3"/><path d="M11 2.5v2.6M11 16.9v2.6M2.5 11h2.6M16.9 11h2.6M5 5l1.8 1.8M15.2 15.2L17 17M17 5l-1.8 1.8M6.8 15.2L5 17"/></svg></button>
   </header>
@@ -492,7 +492,7 @@ body.imm #tools,body.imm #hint{display:none}
       <button class="btn" id="mHelp">Coûts et références</button>
       <button class="btn" id="mNew">Abandonner et recommencer</button>
     </div>
-    <div class="mut" style="font-size:12px">Version V1.33</div>
+    <div class="mut" style="font-size:12px">Version V1.34</div>
   </div>
 </div>
 
@@ -1289,7 +1289,7 @@ function renderStart(){
   const ch=(grp,val,lab)=>`<button class="chip${SEL[grp]==val?' on':''}" data-sel-${grp}="${val}">${lab}</button>`;
   const enCours=G&&!G.fini;
   const best=meilleurs();
-  let h=`<div class="hero"><h1>Diagnostic de site pollué</h1><p class="sub" style="margin:0">Retrouve les sources de pollution d'un ancien site industriel, comprends comment l'eau les déplace, et dis si le puits du hameau est menacé.</p></div>`;
+  let h=`<div class="hero"><h1>Sous nos pieds</h1><p class="sub" style="margin:0 0 6px;font-weight:600">le jeu du diagnostic de sol pollué</p><p class="sub" style="margin:0">Retrouve les sources de pollution d'un ancien site industriel, comprends comment l'eau les déplace, et dis si le puits du hameau est menacé.</p></div>`;
   if(enCours) h+=`<div class="panel" style="margin:0 0 12px"><h2>Partie en cours</h2><p class="mut" style="font-size:13px;margin:0 0 8px">${G.site.nom} · ${G.TT.court} · ${eur(G.budget)} restants · ${G.mes.length} mesure${G.mes.length>1?'s':''}</p><button class="btn pri bigGo" id="bBack">Reprendre ma partie</button></div>`;
   h+=`<button class="btn ${enCours?'':'pri '}bigGo" id="bGo">Jouer</button>
   ${campBtns()}
@@ -1384,7 +1384,7 @@ function hdrTitle(){
   if(!G||!$('hTitle')) return;
   const k=connus().length, n=G.mes.length;
   const T={terrain:[G.site.nom,(G.camp?'Campagne '+(G.camp.i+1)+'/'+CAMP_N+' · ':'')+G.TT.court+' · '+NIVEAUX[G.opts.niveau]+' · '+G.diff.nom],arch:['Archives du site','Époque '+Y(G.ere)+' · '+ERA_NOM_C[G.ere]],
-    cahier:['Cahier de terrain',n+' mesure'+(n>1?'s':'')+' · '+k+' substance'+(k>1?'s':'')+' identifiée'+(k>1?'s':'')],mission:['Mission',G.site.nom+' · '+G.TT.court+' · '+NIVEAUX[G.opts.niveau]],aide:['Aide','Guide, fiche du jeu, coûts']}[tabCur]||['Diagnostic de site pollué',''];
+    cahier:['Cahier de terrain',n+' mesure'+(n>1?'s':'')+' · '+k+' substance'+(k>1?'s':'')+' identifiée'+(k>1?'s':'')],mission:['Mission',G.site.nom+' · '+G.TT.court+' · '+NIVEAUX[G.opts.niveau]],aide:['Aide','Guide, fiche du jeu, coûts']}[tabCur]||['Sous nos pieds',''];
   $('hTitle').textContent=T[0];$('sub').textContent=T[1];
 }
 function renderChips(){
@@ -2617,11 +2617,11 @@ document.addEventListener('click',e=>{
       break;
     case 'bNew': startOn=true;refresh();window.scrollTo({top:0});break;
     case 'bSame': nouvelle(G.seed,G.opts);break;
-    case 'bTxt': {const e=G.lastEv;if(!e)break;const tx='Diagnostic de site pollué V1.33, '+defiCode()+'\nScore : '+Math.round(e.total)+' / 100 (seuil '+G.diff.seuil+')\n\n'+e.lignes.map(l=>l.nom+' : '+l.pts.toFixed(1)+(l.max?' / '+l.max:'')+'\n  '+l.com).join('\n');
+    case 'bTxt': {const e=G.lastEv;if(!e)break;const tx='Sous nos pieds V1.34, '+defiCode()+'\nScore : '+Math.round(e.total)+' / 100 (seuil '+G.diff.seuil+')\n\n'+e.lignes.map(l=>l.nom+' : '+l.pts.toFixed(1)+(l.max?' / '+l.max:'')+'\n  '+l.com).join('\n');
       const ok=()=>{t.textContent='Bilan copié'},ko=()=>{t.textContent='Copie impossible ici';$('bilanTxt').hidden=false;$('bilanTxt').value=tx;$('bilanTxt').select()};
       try{navigator.clipboard.writeText(tx).then(ok,ko)}catch(x){ko()}break}
     case 'bAvis': {const g=n=>{const e=document.querySelector('input[name="'+n+'"]:checked');return e?e.value:'non répondu'};
-      const tx='Avis V1.33, '+defiCode()+', score '+Math.round(G.lastEv?G.lastEv.total:0)+'\nClarté : '+g('av1')+'\nDifficulté : '+g('av2')+'\nTéléphone : '+g('av3')+'\nPoints perdus compris : '+g('av4')+'\nRemarque : '+($('avL').value||'aucune');
+      const tx='Avis V1.34, '+defiCode()+', score '+Math.round(G.lastEv?G.lastEv.total:0)+'\nClarté : '+g('av1')+'\nDifficulté : '+g('av2')+'\nTéléphone : '+g('av3')+'\nPoints perdus compris : '+g('av4')+'\nRemarque : '+($('avL').value||'aucune');
       const ok=()=>{t.textContent='Avis copié, envoie-le à Guy'},ko=()=>{t.textContent='Copie impossible, sélectionne le texte';$('bilanTxt').hidden=false;$('bilanTxt').value=tx;$('bilanTxt').select()};
       try{navigator.clipboard.writeText(tx).then(ok,ko)}catch(x){ko()}break}
     case 'bRev': G.reveal=!G.reveal;$('corrLeg').hidden=!G.reveal;draw();break;
