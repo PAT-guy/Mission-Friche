@@ -492,7 +492,7 @@ body.imm #tools,body.imm #hint{display:none}
       <button class="btn" id="mHelp">Coûts et références</button>
       <button class="btn" id="mNew">Abandonner et recommencer</button>
     </div>
-    <div class="mut" style="font-size:12px">Version V1.34</div>
+    <div class="mut" style="font-size:12px">Version V1.35</div>
   </div>
 </div>
 
@@ -2617,11 +2617,11 @@ document.addEventListener('click',e=>{
       break;
     case 'bNew': startOn=true;refresh();window.scrollTo({top:0});break;
     case 'bSame': nouvelle(G.seed,G.opts);break;
-    case 'bTxt': {const e=G.lastEv;if(!e)break;const tx='Sous nos pieds V1.34, '+defiCode()+'\nScore : '+Math.round(e.total)+' / 100 (seuil '+G.diff.seuil+')\n\n'+e.lignes.map(l=>l.nom+' : '+l.pts.toFixed(1)+(l.max?' / '+l.max:'')+'\n  '+l.com).join('\n');
+    case 'bTxt': {const e=G.lastEv;if(!e)break;const tx='Sous nos pieds V1.35, '+defiCode()+'\nScore : '+Math.round(e.total)+' / 100 (seuil '+G.diff.seuil+')\n\n'+e.lignes.map(l=>l.nom+' : '+l.pts.toFixed(1)+(l.max?' / '+l.max:'')+'\n  '+l.com).join('\n');
       const ok=()=>{t.textContent='Bilan copié'},ko=()=>{t.textContent='Copie impossible ici';$('bilanTxt').hidden=false;$('bilanTxt').value=tx;$('bilanTxt').select()};
       try{navigator.clipboard.writeText(tx).then(ok,ko)}catch(x){ko()}break}
     case 'bAvis': {const g=n=>{const e=document.querySelector('input[name="'+n+'"]:checked');return e?e.value:'non répondu'};
-      const tx='Avis V1.34, '+defiCode()+', score '+Math.round(G.lastEv?G.lastEv.total:0)+'\nClarté : '+g('av1')+'\nDifficulté : '+g('av2')+'\nTéléphone : '+g('av3')+'\nPoints perdus compris : '+g('av4')+'\nRemarque : '+($('avL').value||'aucune');
+      const tx='Avis V1.35, '+defiCode()+', score '+Math.round(G.lastEv?G.lastEv.total:0)+'\nClarté : '+g('av1')+'\nDifficulté : '+g('av2')+'\nTéléphone : '+g('av3')+'\nPoints perdus compris : '+g('av4')+'\nRemarque : '+($('avL').value||'aucune');
       const ok=()=>{t.textContent='Avis copié, envoie-le à Guy'},ko=()=>{t.textContent='Copie impossible, sélectionne le texte';$('bilanTxt').hidden=false;$('bilanTxt').value=tx;$('bilanTxt').select()};
       try{navigator.clipboard.writeText(tx).then(ok,ko)}catch(x){ko()}break}
     case 'bRev': G.reveal=!G.reveal;$('corrLeg').hidden=!G.reveal;draw();break;
@@ -2735,7 +2735,7 @@ function limitesHtml(){
   <p><b>Les prix et les seuils.</b> Les prix du sondage et des analyses sont recalés sur une offre réelle. Ceux du piézomètre, du piézair et de l’eau de rivière sont fictifs. Les seuils de couleur des cartes sont des seuils de jeu, pas des valeurs réglementaires.</p>
   <p><b>L’ERS.</b> Les paramètres d’exposition sont fixes et le résultat est donné sans incertitude. Dans la réalité, une ERS vaut surtout par ses hypothèses.</p>
   <p><b>Le sous-sol.</b> Les coupes de forage sont fictives : quatre formations types (remblai ou terre, limon, aquifère, aquitard argileux) dont les épaisseurs dépendent du terrain. Elles illustrent le sous-sol et guident le choix de la profondeur, mais elles ne modifient pas encore la vitesse de l’eau ni la rétention des polluants. Un site réel est hétérogène : lentilles, remblais, chemins préférentiels.</p>
-  <p><b>Le mode Hydrogéologue.</b> La nappe est supposée homogène et semi-captive. Cooper-Jacob néglige la drainance, la méthode volumétrique du périmètre ignore le gradient régional, les coefficients de distribution Kd sont indicatifs, et la masse volumique du sol sec est fixée à 1,8 kg/L quelle que soit la porosité. Le critère de rabattement au tiers de l’épaisseur est une règle de prudence, pas une norme.</p>
+  <p><b>Le mode Hydrogéologue.</b> La nappe est supposée homogène et semi-captive. Cooper-Jacob néglige la drainance, le rayon volumétrique ignore le gradient régional, mais la limite amont du périmètre le prend en compte le long de l’axe source-captage (la forme complète de la zone d’appel n’est pas tracée), les coefficients de distribution Kd sont indicatifs, et la masse volumique du sol sec est fixée à 1,8 kg/L quelle que soit la porosité. Le critère de rabattement au tiers de l’épaisseur est une règle de prudence, pas une norme.</p>
   <p><b>Les sites.</b> Ils sont inventés. Les valeurs sanitaires de référence sont à re-vérifier avant tout usage hors jeu.</p>`;
 }
 function lecon(m){
@@ -3025,6 +3025,9 @@ function hyW(u){
   if(u<=1){let s=-0.5772156649-Math.log(u),t=1;for(let k=1;k<=20;k++){t*=-u/k;s-=t/k}return s}
   return Math.exp(-u)/u*(u*u+2.334733*u+0.250621)/(u*u+3.330657*u+1.681534);
 }
+/* Limite amont (en m) du périmètre de t jours : l'eau avance vers le captage à la vitesse radiale a/x (a = Q/(2π b n)) plus la vitesse naturelle va.
+   Temps de parcours depuis x : t(x) = [x − (a/va)·ln(1 + va·x/a)] / va, résolu par dichotomie. Sans écoulement naturel (va→0) on retrouve r = √(2·a·t). */
+function hyXa(g,t){const a=g.Qp*24/(2*Math.PI*g.b*g.n),v=g.va/365.25;const T=x=>(x-(a/v)*Math.log1p(v*x/a))/v;let lo=0,hi=1e5;for(let i=0;i<80;i++){const m=(lo+hi)/2;T(m)<t?lo=m:hi=m}return lo}
 function hyGen(seed){
   const r=mulberry(seed*11+5), U=(a,b)=>a+r()*(b-a);
   const g={};
@@ -3042,7 +3045,7 @@ function hyGen(seed){
   g.P=P.map((p,k)=>({id:'Pz'+(k+1),x:p[0],y:p[1],h:Math.round((h0-g.i*(p[0]*s+p[1]*c)+0.008*gz())*1000)/1000}));
   const ct=HY_CT[Math.floor(r()*4)]; g.ct=ct; g.Qp=Math.round(U(20,80)/5)*5; g.r50=Math.sqrt(g.Qp*24*50/(Math.PI*g.b*g.n)); g.D=Math.max(30,Math.round(g.r50*(r()<0.5?U(0.5,0.85):U(1.25,1.8))/10)*10); g.ro_b=1.8;
   g.v=g.K*g.i*3.15576e7; g.va=g.v/g.n; g.R=1+g.ro_b*ct.Kd/g.n; g.tt=g.D*g.R/g.va;
-  g.dedans=g.D<=g.r50;
+  g.xa=hyXa(g,50); g.dedans=g.D<=g.xa;
   g.smax=g.b/3;
   const L=rw=>Math.log(2.25*g.T*30*86400/(rw*rw*g.S));
   g.Lw=L; g.Qmax=rw=>g.smax*4*Math.PI*g.T/L(rw)*3600;
@@ -3112,7 +3115,7 @@ function hySchema(g){
   return hySvg(W,H,s,'Schéma : source à '+g.D+' m du captage, dans le sens de l’écoulement');
 }
 function hyPerim(g,rv){
-  const W=360,H=270,cx=W/2,cy=H/2+4,mx=Math.max(g.D,g.r50*1.25,(rv||0)*1.1,60),k=110/mx*1;
+  const W=360,H=270,cx=W/2,cy=H/2+4,mx=Math.max(g.D,g.r50*1.25,g.xa*1.1,(rv||0)*1.1,60),k=110/mx*1;
   const sb=Math.sin(g.beta*Math.PI/180), cb=Math.cos(g.beta*Math.PI/180);
   HY.psc=k; HY.pcx=[cx,cy];
   const ux=-sb, uy=-cb; // la source est en amont : direction opposée à l'écoulement (est, nord)
@@ -3121,6 +3124,7 @@ function hyPerim(g,rv){
   for(const r of [50,100,150,200]) if(r*k<130) s+=`<circle cx="${cx}" cy="${cy}" r="${r*k}" fill="none" stroke="var(--line)" stroke-width=".7"/><text x="${cx+r*k*0.707+2}" y="${cy-r*k*0.707-2}" font-size="8.5" fill="var(--mute)">${r} m</text>`;
   s+=`<circle id="hyPc" cx="${cx}" cy="${cy}" r="${rv?rv*k:0}" fill="rgba(43,123,181,.14)" stroke="#2b7bb5" stroke-width="1.6" stroke-dasharray="5 3"/>`;
   if(HY.ph==='r') s+=`<circle cx="${cx}" cy="${cy}" r="${g.r50*k}" fill="none" stroke="var(--accent)" stroke-width="2"/><text x="${cx}" y="${cy-g.r50*k-5}" font-size="10" text-anchor="middle" fill="var(--accent-t,var(--accent))" font-weight="700">50 jours : ${hyF(g.r50,0)} m</text>`;
+  if(HY.ph==='r'){const ax=cx+ux*g.xa*k, ay=cy-uy*g.xa*k; s+=`<path d="M${ax} ${ay-6} L${ax+6} ${ay} L${ax} ${ay+6} L${ax-6} ${ay} Z" fill="var(--accent)" stroke="var(--ink)"/><text x="${ax}" y="${ay+18}" font-size="9.5" text-anchor="middle" fill="var(--accent-t,var(--accent))" font-weight="700">amont 50 j : ${hyF(g.xa,0)} m</text>`}
   s+=`<line x1="${sx}" y1="${sy}" x2="${cx}" y2="${cy}" stroke="var(--ink)" stroke-width="1" stroke-dasharray="3 3"/>`;
   s+=`<rect x="${sx-7}" y="${sy-7}" width="14" height="14" fill="#c4562b" stroke="var(--ink)"/><text x="${sx}" y="${sy-12}" font-size="10" text-anchor="middle" fill="var(--ink)">source · ${g.D} m</text>`;
   s+=`<circle cx="${cx}" cy="${cy}" r="9" fill="#2b7bb5" stroke="var(--ink)"/><text x="${cx}" y="${cy+4}" font-size="10" text-anchor="middle" fill="#fff" font-weight="700">P</text>`;
@@ -3174,15 +3178,15 @@ function hyView(){
     if(HY.ph==='q') h+=hyField('hyT','Transmissivité T (en 10⁻³ m²/s)','par exemple 3,2')+hyField('hyS','Coefficient d’emmagasinement S (en 10⁻³)','par exemple 1,5')+`<div class="btns"><button class="btn pri" data-hy="ok">Valider la mission</button></div>`;
     h+=HY.fb[1]||'';
   } else if(st===2){
-    h+=`<p style="font-size:13.5px;margin:0 0 8px">Une fuite de ${g.ct.nom} se produit à ${g.D} m en amont du captage. En combien d’années arrive-t-elle ? Données de la nappe : transmissivité T = ${hyS(g.T*1000,3)}·10⁻³ m²/s, épaisseur saturée ${g.b} m, porosité efficace ${hyF(g.n,2)}, gradient ${hyF(g.i*1000,1)} ‰, coefficient de distribution du polluant Kd = ${hyF(g.ct.Kd,2)} L/kg, masse volumique du sol sec 1,8 kg/L.</p>
+    h+=`<p style="font-size:13.5px;margin:0 0 8px">Une fuite de ${g.ct.nom} se produit à ${g.D} m en amont du captage. On raisonne en écoulement naturel, sans tenir compte du pompage. En combien d’années arrive-t-elle ? Données de la nappe : transmissivité T = ${hyS(g.T*1000,3)}·10⁻³ m²/s, épaisseur saturée ${g.b} m, porosité efficace ${hyF(g.n,2)}, gradient ${hyF(g.i*1000,1)} ‰, coefficient de distribution du polluant Kd = ${hyF(g.ct.Kd,2)} L/kg, masse volumique du sol sec 1,8 kg/L.</p>
     ${hySchema(g)}
     <p class="mut" style="font-size:13px;margin:0 0 6px">Perméabilité K = T ÷ b. Vitesse de Darcy v = K × i. Vitesse réelle de l’eau va = v ÷ n. Facteur de retard R = 1 + 1,8 × Kd ÷ n. Temps = distance × R ÷ va. Compte une année de 365 jours.</p>`;
     if(HY.ph==='q') h+=hyField('hyV','Vitesse réelle de l’eau va (m/an)','')+hyField('hyR','Facteur de retard R','')+hyField('hyY','Temps de transfert (années)','')+`<div class="btns"><button class="btn pri" data-hy="ok">Valider la mission</button></div>`;
     h+=HY.fb[2]||'';
   } else if(st===3){
-    h+=`<p style="font-size:13.5px;margin:0 0 8px">Le captage est pompé à ${g.Qp} m³/h. La fuite de ${g.ct.nom} de la mission précédente vient d’une installation située à ${g.D} m du captage (sa vitesse de transfert : ${hyS(g.tt,3)} ans). Le périmètre de protection rapprochée correspond au disque dont l’eau atteint le captage en 50 jours. Méthode volumétrique : rayon = √(Q × 50 jours ÷ (π × b × n)), Q en m³/jour. Épaisseur saturée ${g.b} m, porosité efficace ${hyF(g.n,2)}.</p>`;
+    h+=`<p style="font-size:13.5px;margin:0 0 8px">Le captage est pompé à ${g.Qp} m³/h. La fuite de ${g.ct.nom} de la mission précédente vient d’une installation située à ${g.D} m du captage (sa vitesse de transfert : ${hyS(g.tt,3)} ans). Le périmètre de protection rapprochée correspond à la zone dont l’eau atteint le captage en 50 jours. Premier calcul, sans écoulement naturel : un disque. Méthode volumétrique : rayon = √(Q × 50 jours ÷ (π × b × n)), Q en m³/jour. Épaisseur saturée ${g.b} m, porosité efficace ${hyF(g.n,2)}. L’écoulement naturel ajoute son effet : en amont, l’eau avance en plus de ${hyS(g.va/365.25,2)} m par jour (vitesse effective de la mission précédente, ${hyS(g.va,3)} m/an), soit ${hyS(g.va/365.25*50,2)} m en 50 jours. Pour la limite amont, retiens la règle approchée x₅₀ ≈ r₅₀ + ½ × va × 50 j, juste à 15 % près environ ; le bilan donne la valeur exacte.</p>`;
     h+=hyPerim(g,HY.ph==='r'?null:HY.ans.rv);
-    if(HY.ph==='q') h+=hyField('hyP','Rayon du périmètre (m)','')+`<div class="mut" style="font-size:13.5px;margin-top:6px">L’installation est-elle dans le périmètre ?</div><div class="btns" style="margin-top:4px"><button class="btn${HY.ans.in===1?' pri':''}" data-hy="in" data-i="1">Oui</button><button class="btn${HY.ans.in===0?' pri':''}" data-hy="in" data-i="0">Non</button></div>
+    if(HY.ph==='q') h+=hyField('hyP','Rayon volumétrique r₅₀, sans écoulement naturel (m)','')+hyField('hyX','Limite amont du périmètre à 50 jours (m)','')+`<div class="mut" style="font-size:13.5px;margin-top:6px">L’installation, en amont, est-elle dans le périmètre ?</div><div class="btns" style="margin-top:4px"><button class="btn${HY.ans.in===1?' pri':''}" data-hy="in" data-i="1">Oui</button><button class="btn${HY.ans.in===0?' pri':''}" data-hy="in" data-i="0">Non</button></div>
     <div class="mut" style="font-size:13.5px;margin-top:8px">Que recommandes-tu ?</div><div class="btns" style="margin-top:4px;flex-direction:column;align-items:stretch">${['Aucune action particulière','Encadrer ou supprimer l’installation, et surveiller le captage','Poser un piézomètre entre l’installation et le captage, sans interdiction'].map((t,k)=>`<button class="btn${HY.ans.act===k?' pri':''}" data-hy="act" data-i="${k}" style="text-align:left">${t}</button>`).join('')}</div><div class="btns" style="margin-top:8px"><button class="btn pri" data-hy="ok">Valider la mission</button></div>`;
     h+=HY.fb[3]||'';
   } else if(st===4){
@@ -3236,10 +3240,11 @@ function hyOk(){
     const py=ok(Y,g.tt,0.2)?8:(va>0&&R>0&&ok(Y,g.D*R/va,0.1)?4:0); pts=pv+pr+py;
     fb=box(`<p class="rc1">K = ${hyS(g.K,2)} m/s, v = K × i = ${hyS(g.v,3)} m/an, va = v ÷ n = ${hyS(g.va,3)} m/an. R = ${hyS(g.R,3)}. Temps = ${g.D} × ${hyS(g.R,3)} ÷ ${hyS(g.va,3)} = ${hyS(g.tt,3)} ans.</p><p class="rc1">${py===8?'Ton temps de transfert est juste.':py===4?'Ton temps est cohérent avec tes propres valeurs, mais celles-ci sont fausses.':'Ton temps de transfert est faux.'} Le retard change tout : un polluant qui s’accroche au sol arrive des dizaines de fois plus tard que l’eau, mais il reste dans le sol bien plus longtemps.</p>`);
   } else if(st===3){
-    const P=hyNum('hyP'); if(P===null||HY.ans.in===undefined||HY.ans.act===undefined){hyToast('Entre le rayon et réponds aux deux questions.');return}
-    const er=Math.abs(P-g.r50)/g.r50, pr=er<=0.2?10:er<=0.4?5:0, pi=(HY.ans.in===1)===g.dedans?5:0, best=(g.dedans||g.tt<=20)?1:2, pa=HY.ans.act===best?5:(best===1&&HY.ans.act===2?2:(!g.dedans&&g.tt>200&&HY.ans.act===0?3:0));
-    pts=pr+pi+pa;
-    fb=box(`<p class="rc1">Rayon attendu : ${hyF(g.r50,0)} m. L’installation (${g.D} m) est ${g.dedans?'dans':'hors du'} périmètre. ${g.dedans?'Dans le périmètre des 50 jours, une pollution atteindrait le captage très vite : il faut encadrer ou supprimer la source et surveiller.':g.tt<=20?'Hors des 50 jours, mais '+g.ct.nom+' arrive au captage en '+hyS(g.tt,3)+' ans : c’est dans un horizon de gestion. Il faut agir sur la source et surveiller.':g.tt>200?'Hors des 50 jours, et '+g.ct.nom+' mettrait '+hyS(g.tt,3)+' ans à arriver, car il s’accroche au sol : pas d’urgence, une surveillance suffit.':'Hors des 50 jours, mais '+g.ct.nom+' arrive en '+hyS(g.tt,3)+' ans : on surveille avec un piézomètre entre la source et le captage.'}</p><p class="rc1">Les 50 jours protègent surtout contre les agents microbiens. Pour une substance chimique, le temps de transfert de la mission 3 compte autant.</p>`);
+    const P=hyNum('hyP'),X=hyNum('hyX'); if(P===null||X===null||HY.ans.in===undefined||HY.ans.act===undefined){hyToast('Entre le rayon, la limite amont et réponds aux deux questions.');return}
+    const er=Math.abs(P-g.r50)/g.r50, pr=er<=0.2?6:er<=0.4?3:0, ex=Math.abs(X-g.xa)/g.xa, px=ex<=0.2?4:ex<=0.4?2:0, amb=Math.abs(g.D-g.xa)/g.xa<=0.1, pi=(amb||(HY.ans.in===1)===g.dedans)?5:0, best=(g.dedans||g.tt<=20)?1:2, pa=HY.ans.act===best?5:(best===1&&HY.ans.act===2?2:(!g.dedans&&g.tt>200&&HY.ans.act===0?3:0));
+    pts=pr+px+pi+pa;
+    const a_=g.Qp*24/(2*Math.PI*g.b*g.n);
+    fb=box(`<p class="rc1">Rayon volumétrique attendu (sans écoulement naturel) : ${hyF(g.r50,0)} m. Limite amont exacte à 50 jours : ${hyF(g.xa,0)} m (règle approchée : ${hyF(g.r50+0.5*g.va/365.25*50,0)} m). Elle vient de t(x) = [x − (a/va)·ln(1 + va·x/a)] ÷ va, avec a = Q ÷ (2π·b·n) = ${hyF(a_,0)} m²/jour et va = ${hyS(g.va/365.25,2)} m/jour : le pompage et l’écoulement naturel s’additionnent en amont. ${amb?'La source est à moins de 10 % de cette limite : les deux réponses sont acceptées. ':''}L’installation (${g.D} m) est ${g.dedans?'dans':'hors du'} périmètre. ${g.dedans?'Dans le périmètre des 50 jours, une pollution atteindrait le captage très vite : il faut encadrer ou supprimer la source et surveiller.':g.tt<=20?'Hors des 50 jours, mais '+g.ct.nom+' arrive au captage en '+hyS(g.tt,3)+' ans : c’est dans un horizon de gestion. Il faut agir sur la source et surveiller.':g.tt>200?'Hors des 50 jours, et '+g.ct.nom+' mettrait '+hyS(g.tt,3)+' ans à arriver, car il s’accroche au sol : pas d’urgence, une surveillance suffit.':'Hors des 50 jours, mais '+g.ct.nom+' arrive en '+hyS(g.tt,3)+' ans : on surveille avec un piézomètre entre la source et le captage.'}</p><p class="rc1">Les 50 jours protègent surtout contre les agents microbiens. Pour une substance chimique, le temps de transfert de la mission 3 compte autant.</p>`);
   } else if(st===4){
     const rw=HY.ans.rw||0.15,Q=HY.ans.Q||5, sw=Q/3600/(4*Math.PI*g.T)*g.Lw(rw), okS=sw<=g.smax;
     pts=okS?(Q>=g.Qneed?20:Math.round(18*Q/g.Qneed)):Math.min(6,Math.round(6*g.Qneed/Q));
@@ -3273,7 +3278,7 @@ function hyAct(a,t){
     case 'next': HY.step++;HY.ph='q';HY.ans={};HY.sel=HY.step===0?[]:HY.sel;if(HY.step>4)hyEnd();else hyView();break;
   }
 }
-function hyKeep(){const v=($('hyP')||{}).value;hyView();if(v&&$('hyP'))$('hyP').value=v}
+function hyKeep(){const v=($('hyP')||{}).value,w=($('hyX')||{}).value;hyView();if(v&&$('hyP'))$('hyP').value=v;if(w&&$('hyX'))$('hyX').value=w}
 document.addEventListener('input',e=>{
   if(e.target&&e.target.id==='hyP'&&HY&&HY.psc){const v=parseFloat(String(e.target.value).replace(',','.')),c=$('hyPc');if(c&&isFinite(v)){HY.ans.rv=v;c.setAttribute('r',Math.max(0,Math.min(v,400))*HY.psc)}}
   if(e.target&&e.target.id==='hyQ'&&HY){const g=HY.g,Q=+e.target.value,rw=HY.ans.rw||0.15,sw=Q/3600/(4*Math.PI*g.T)*g.Lw(rw);HY.ans.Q=Q;
