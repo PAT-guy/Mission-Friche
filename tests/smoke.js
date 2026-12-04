@@ -1,0 +1,70 @@
+// Test de fumée : ouvre le jeu dans Chromium et vérifie qu'aucune erreur JavaScript ne sort.
+// Usage : node tests/smoke.js [chemin/vers/le_jeu.html]   (Playwright doit être installé)
+const {chromium}=require('playwright');
+const path=require('path'),fs=require('fs');
+const fichier=path.resolve(process.argv[2]||fs.readdirSync(path.join(__dirname,'..')).filter(f=>/^SSP_Diagnostic_V\d+\.\d+\.html$/.test(f)).sort((a,b)=>{const v=s=>s.match(/V(\d+)\.(\d+)/).slice(1).map(Number);const [x,y]=[v(a),v(b)];return x[0]-y[0]||x[1]-y[1]}).pop());
+
+const erreurs=[];let contexte='';
+const echecs=[];
+function ok(c,msg){if(!c){echecs.push(contexte+' : '+msg)}}
+
+(async()=>{
+  try{await principal()}catch(e){console.error('ÉCHEC ['+contexte+'] '+String(e.message).split('\n')[0]);process.exit(1)}
+})();
+async function principal(){
+  const b=await chromium.launch({args:['--no-sandbox']});
+  for(const [nom,vp] of [['mobile',{width:390,height:844}],['bureau',{width:1280,height:800}]]){
+    const p=await b.newPage({viewport:vp});
+    p.on('pageerror',e=>erreurs.push(`[${contexte}] ${e.message}`));
+    p.on('console',m=>{if(m.type()==='error'&&!/fonts\.g|net::ERR|Failed to load resource/.test(m.text()))erreurs.push(`[${contexte}] console: ${m.text()}`)});
+    contexte=nom+' / démarrage';
+    await p.goto('file://'+fichier);await p.waitForTimeout(800);
+    ok(/Sous nos pieds/.test(await p.title()),'titre absent de la page');
+    ok(await p.locator('#bGo').isVisible(),'bouton Jouer introuvable');
+
+    // Jeu principal : 3 niveaux x 3 difficultés x 2 graines
+    for(const niveau of [1,2,3]) for(const diff of ['facile','normal','expert']) for(const seed of [1234,5678]){
+      contexte=`${nom} / niveau ${niveau} ${diff} graine ${seed}`;
+      await p.evaluate(([s,o])=>{startOn=false;nouvelle(s,o)},[seed,{niveau,diff,fam:'alea',terr:'alea'}]);
+      await p.waitForTimeout(150);
+      ok(await p.evaluate(()=>!!G&&!G.fini),'partie non initialisée');
+      for(const t of ['arch','cahier','mission','terrain']) await p.evaluate(t=>showTab(t),t);
+      // quelques outils et prélèvements sur la carte
+      const box=await p.locator('canvas').first().boundingBox();
+      const outils=await p.locator('[data-tool]:not([disabled])').evaluateAll(e=>e.map(x=>x.dataset.tool));
+      for(const o of outils.slice(0,3)){
+        await p.evaluate(o=>{G.outil=o;refresh()},o);
+        if(box){await p.mouse.click(box.x+box.width*0.4,box.y+box.height*0.5);await p.waitForTimeout(80);
+          if(await p.locator('#bOk').isVisible().catch(()=>false)) await p.locator('#bOk').click().catch(()=>{});}
+      }
+      // conclusion (deux clics : confirmation puis validation)
+      await p.evaluate(()=>{conclure()});
+      await p.waitForTimeout(100);
+      const sc=await p.evaluate(()=>G.lastEv&&G.lastEv.total);
+      ok(typeof sc==='number'&&sc>=0&&sc<=100,'score absent ou hors de [0,100] : '+sc);
+    }
+
+    // Modes depuis l'écran de démarrage
+    for(const [mode,motif] of [['campagne',/Campagne/],['hydro',/Hydrog/],['audit',/Audit/],['entrainement',/Entra/]]){
+      contexte=`${nom} / mode ${mode}`;
+      await p.evaluate(()=>{try{localStorage.clear();sessionStorage.clear()}catch(e){}});
+      await p.goto('file://'+fichier);await p.waitForTimeout(500);
+      await p.evaluate(()=>{startOn=true;refresh()});
+      const btn=p.locator('button',{hasText:motif}).first();
+      if(!(await btn.isVisible().catch(()=>false))){ok(false,'bouton du mode introuvable');continue}
+      await btn.click();await p.waitForTimeout(400);
+      const txt=await p.evaluate(()=>document.body.innerText.length);
+      ok(txt>200,'écran du mode quasi vide');
+    }
+    // Aide et réglages
+    contexte=nom+' / aide';
+    await p.evaluate(()=>{startOn=true;refresh()});
+    await p.evaluate(()=>{ouvrirAide()}).catch(()=>{});
+    await p.waitForTimeout(200);
+    await p.close();
+  }
+  await b.close();
+  const tous=[...new Set(erreurs)].concat(echecs);
+  if(tous.length){console.error('ÉCHEC ('+tous.length+')\n'+tous.join('\n'));process.exit(1)}
+  console.log('OK : aucune erreur JavaScript, '+path.basename(fichier));
+}
