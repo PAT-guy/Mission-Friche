@@ -34,7 +34,7 @@ Bonjour [Nom],
 
 Je développe « Sous nos pieds », un jeu pédagogique de diagnostic de site pollué pour des étudiants de niveau licence et master. J'envisage d'y ajouter un mode géotechnique : un projet sur plan, un sol caché, un budget, et l'élève choisit ses sondages et ses essais avant de choisir la fondation. Rien n'est encore codé. Je ne veux pas coder avant d'avoir votre avis, car je ne maîtrise pas ce domaine.
 
-Le document de conception tient en quelques pages : https://github.com/PAT-guy/Mission-Friche/blob/claude/conception-geotechnique/docs/Conception_mode_geotechnique_V0.1.md
+Le document de conception tient en quelques pages : https://github.com/PAT-guy/Mission-Friche/blob/claude/conception-geotechnique/docs/Conception_mode_geotechnique_V0.2.md
 
 Sept questions, une réponse par point (oui, non, ou à corriger) me suffit :
 

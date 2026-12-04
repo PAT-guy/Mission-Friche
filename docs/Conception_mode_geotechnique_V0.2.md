@@ -1,6 +1,18 @@
-# Mode Géotechnicien de « Sous nos pieds » : document de conception (V0.1)
+# Mode Géotechnicien de « Sous nos pieds » : document de conception (V0.2)
 
-Statut : conception, aucun code. Les normes et les valeurs citées sont à faire vérifier par un géotechnicien avant toute publication comme contenu validé. Public visé : licence et master, usage pédagogique et scientifique.
+Statut : conception, plus un générateur de site non jouable dans la V1.39 (aperçu du sol caché, du projet et de l'aléa, valeurs provisoires). Aucun mode de jeu n'est codé. Les normes et les valeurs citées sont à faire vérifier par un géotechnicien avant toute publication comme contenu validé. Public visé : licence et master, usage pédagogique et scientifique.
+
+## Thèmes, modes et paramètres
+
+Vocabulaire : « thème » pour l'écran d'entrée (Site pollué, Hydrogéologue, Géotechnicien), « mode » pour la façon de jouer dans un thème, « paramètres » pour les réglages d'un mode. Socle commun aux trois thèmes : budget et délais, niveau (Initiation, Diagnostic, Expertise) et difficulté, code de partage versionné, glossaire, sauvegarde, bilan à points perdus.
+
+Paramètres propres au thème Géotechnicien : projet (pavillon, entrepôt, immeuble, remblai routier), contexte géologique (alluvions argileuses avec nappe haute, remblai sur limon), aléa (au hasard, ou lentille d'argile molle, ancienne fouille remblayée, nappe plus haute qu'annoncée, ou aucun), niveau, difficulté.
+
+Niveaux : le niveau 1 se limite au choix des sondages et des essais ; le niveau 2 ajoute l'interprétation de la coupe avec sa bande de confiance ; le niveau 3 ajoute les calculs de tassement et de portance et le choix de fondation.
+
+Modes envisagés : Dossier complet (G1 puis G2) ; Campagne de trois projets avec budget commun ; Audit d'un rapport G2 contenant des erreurs réalistes (nappe oubliée, corrélation hors plage), prioritaire car il enseigne la critique et demande peu de moteur physique ; Entraînement par exercices de lecture (pénétrogramme, granulométrie, oedomètre).
+
+Écarté pour l'instant : un paramètre « rôle » (bureau d'études, entreprise, maître d'ouvrage), qui demanderait trois barèmes à valider, et les contextes à argiles gonflantes ou à cavités, qui demandent chacun un domaine de validité propre.
 
 ## Idée
 
@@ -48,6 +60,14 @@ Les coûts sont fictifs et à caler. Les réponses sont des corrélations empiri
 | Oedomètre | Cc, Cs, contrainte de préconsolidation, cv | Échantillon remanié si prélèvement non intact |
 
 Seconde version possible : cisaillement ou triaxial (c', φ').
+
+## Générateur (état dans la V1.39)
+
+Fonction `geoGen(graine, {contexte, projet, aléa})`, déterministe, version de moteur `MOTEUR.geo` inscrite dans le code de partage `GEO-M1-graine-contexte-projet-aléa`. Site de 120 m sur 80 m. Il produit : les emprises du projet et leur charge, un empilement de couches dont les épaisseurs varient par bruit lissé, une nappe, une topographie, un aléa placé sous une emprise, les paramètres de chaque couche tirés dans des plages, et l'étude documentaire (qui peut taire l'aléa ou annoncer une nappe trop basse). Un aperçu non jouable affiche le plan, la coupe et le tableau des paramètres.
+
+Contrôle automatique (`tests/geo_check.js`, 1 920 sites) : déterminisme, emprises dans le domaine et disjointes, couches jointives et d'épaisseur positive, nappe dans le profil, paramètres dans leurs plages, aléa sous une emprise et visible dans le profil, nappe réelle plus haute que l'annonce quand l'aléa est la nappe. Le contrôle échoue sur trois mutations volontaires du générateur.
+
+Limites du générateur actuel : couches continues sans variabilité à petite échelle, un seul aléa par site, pas de talus, plages de paramètres tirées de ma connaissance et à faire valider, pas encore de réponses d'essais ni d'incertitude de coupe.
 
 ## Sol caché
 
