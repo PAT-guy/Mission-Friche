@@ -1,4 +1,4 @@
-# Mode Géotechnicien de « Sous nos pieds » : document de conception (V0.2)
+# Mode Géotechnicien de « Sous nos pieds » : document de conception (V0.3)
 
 Statut : conception, plus un générateur de site non jouable dans la V1.39 (aperçu du sol caché, du projet et de l'aléa, valeurs provisoires). Aucun mode de jeu n'est codé. Les normes et les valeurs citées sont à faire vérifier par un géotechnicien avant toute publication comme contenu validé. Public visé : licence et master, usage pédagogique et scientifique.
 
@@ -10,7 +10,7 @@ Paramètres propres au thème Géotechnicien : projet (pavillon, entrepôt, imme
 
 Niveaux : le niveau 1 se limite au choix des sondages et des essais ; le niveau 2 ajoute l'interprétation de la coupe avec sa bande de confiance ; le niveau 3 ajoute les calculs de tassement et de portance et le choix de fondation.
 
-Modes envisagés : Dossier complet (G1 puis G2) ; Campagne de trois projets avec budget commun ; Audit d'un rapport G2 contenant des erreurs réalistes (nappe oubliée, corrélation hors plage), prioritaire car il enseigne la critique et demande peu de moteur physique ; Entraînement par exercices de lecture (pénétrogramme, granulométrie, oedomètre).
+Modes envisagés : Dossier complet (G1 puis G2) ; Chantier et pose des fondations (voir plus bas) ; Expertise d'un sinistre (on part d'un désordre, fissures ou affaissement, et l'élève remonte à l'aléa par des sondages ciblés, mission de type G5) ; Campagne de trois projets avec budget commun ; Audit d'un rapport G2 contenant des erreurs réalistes (nappe oubliée, corrélation hors plage), prioritaire car il enseigne la critique et demande peu de moteur physique ; Entraînement par exercices de lecture (pénétrogramme, granulométrie, oedomètre).
 
 Écarté pour l'instant : un paramètre « rôle » (bureau d'études, entreprise, maître d'ouvrage), qui demanderait trois barèmes à valider, et les contextes à argiles gonflantes ou à cavités, qui demandent chacun un domaine de validité propre.
 
@@ -69,6 +69,25 @@ Contrôle automatique (`tests/geo_check.js`, 1 920 sites) : déterminisme, empri
 
 Limites du générateur actuel : couches continues sans variabilité à petite échelle, un seul aléa par site, pas de talus, plages de paramètres tirées de ma connaissance et à faire valider, pas encore de réponses d'essais ni d'incertitude de coupe.
 
+## Chantier et pose des fondations (mode ajouté en V0.3)
+
+Principe : après l'étude, on construit. L'élève choisit la méthode de fondation et la conduit, et le sol réel (celui du générateur) se révèle par surprises là où la reconnaissance n'a pas porté. On note la sécurité, le coût, le délai et la conformité de l'ouvrage. Ce mode s'insère à la fin du Dossier complet (missions de type G3 et G4, étude et supervision d'exécution) et se joue aussi seul : on remet à l'élève un rapport G2, bon ou discutable, et il l'exécute. Couplé à l'Audit, il montre les conséquences d'une erreur de rapport sur le chantier.
+
+Familles de méthodes proposées pour la première version, à faire valider :
+
+| Famille | Exemples | Conditions d'emploi à modéliser |
+|---|---|---|
+| Fondations superficielles | Semelles filantes ou isolées, radier | Couche porteuse proche, nappe sous le fond de fouille ou pompage, stabilité des parois |
+| Purge et substitution | Remplacement d'un remblai ou d'une argile molle par un matériau compacté | Profondeur limitée, nappe, évacuation des terres (coût, pollution éventuelle) |
+| Amélioration de sol | Colonnes ballastées, inclusions rigides, compactage dynamique, préchargement avec drains verticaux | Nature du sol, épaisseur compressible, délai disponible (le préchargement demande du temps) |
+| Fondations profondes | Pieux forés (tarière creuse, tubés), pieux battus, micropieux | Ancrage suffisant dans la couche porteuse, frottement négatif dans une couche qui tasse, voisinage (vibrations), traversée d'une couche polluée |
+
+Aléas de chantier à simuler : venues d'eau (nappe plus haute qu'annoncée), instabilité d'une fouille, refus de pénétration ou ancrage insuffisant, éboulement d'un forage non tubé sous la nappe, tassement ou vibration chez les voisins, découverte d'une poche de remblai ou d'une lentille molle non reconnue.
+
+Moteur : par règles, pas par simulation physique. Chaque méthode a des conditions d'emploi (sol, nappe, charge, voisinage, délai) et des modes de défaillance dont la probabilité dépend du sol réel caché ; un aléa non reconnu déclenche l'événement correspondant. L'élève peut adapter en cours de chantier (changer de méthode, prolonger un pieu, ajouter une purge) à un coût en argent et en jours. Notation proposée : sécurité et absence de désordre 35, adéquation de la méthode au sol réel 30, coût 15, délai 10, qualité de l'adaptation face à la surprise 10.
+
+Points sensibles : les règles de choix de méthode sont du savoir de praticien, pas des formules ; elles doivent être validées par quelqu'un qui conduit des chantiers de fondations (géotechnicien d'exécution ou entreprise de fondations spéciales). Un pieu qui traverse une couche polluée jusqu'à la nappe est un cas à lier avec le thème Site pollué. Limites assumées : pas de calcul de dimensionnement structural, pas de variabilité de mise en œuvre, pas de coûts réels (ordres de grandeur fictifs), méthodes limitées à quatre familles.
+
 ## Sol caché
 
 Pile de couches à paramètres tirés par graine (poids volumique, cohésion, angle de frottement, compressibilité). Aléas, un seul par dossier au départ : lentille d'argile molle sous une emprise, remblai hétérogène, cavité, nappe plus haute qu'annoncé. L'étude G1 peut annoncer un aléa faux ou en omettre un.
@@ -125,3 +144,4 @@ Chaque étape s'accompagne d'un test de fumée et d'un contrôle de cohérence s
 3. Quelles corrélations entre essais et paramètres de calcul sont défendables, avec quelles plages de validité ?
 4. Quel aléa, parmi lentille molle, remblai, cavité et nappe haute, est le plus instructif pour un premier dossier ?
 5. La bande de confiance par krigeage d'une limite de couche est-elle un bon modèle pédagogique de l'incertitude de reconnaissance ?
+6. Pour le mode Chantier : le catalogue de quatre familles de méthodes de fondation, leurs conditions d'emploi et les aléas de chantier listés sont-ils réalistes ? Que manque-t-il d'essentiel ? Connaissez-vous quelqu'un en exécution de fondations pour relire ces règles ?
