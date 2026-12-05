@@ -1,4 +1,4 @@
-# Mode Géotechnicien de « Sous nos pieds » : document de conception (V0.3)
+# Mode Géotechnicien de « Sous nos pieds » : document de conception (V0.4)
 
 Statut : conception, plus un générateur de site non jouable dans la V1.39 (aperçu du sol caché, du projet et de l'aléa, valeurs provisoires). Aucun mode de jeu n'est codé. Les normes et les valeurs citées sont à faire vérifier par un géotechnicien avant toute publication comme contenu validé. Public visé : licence et master, usage pédagogique et scientifique.
 
@@ -88,6 +88,35 @@ Moteur : par règles, pas par simulation physique. Chaque méthode a des conditi
 
 Points sensibles : les règles de choix de méthode sont du savoir de praticien, pas des formules ; elles doivent être validées par quelqu'un qui conduit des chantiers de fondations (géotechnicien d'exécution ou entreprise de fondations spéciales). Un pieu qui traverse une couche polluée jusqu'à la nappe est un cas à lier avec le thème Site pollué. Limites assumées : pas de calcul de dimensionnement structural, pas de variabilité de mise en œuvre, pas de coûts réels (ordres de grandeur fictifs), méthodes limitées à quatre familles.
 
+## Table de causalité (premier jet, à valider en priorité)
+
+Principe : tous les modes parcourent la même chaîne (reconnaissance, décision, chantier, conséquence) et ne diffèrent que par le point d'entrée. L'Audit part d'une décision contenant des erreurs, l'Expertise d'un sinistre part du désordre et remonte à la cause, le Chantier part de la décision et joue la suite. La table ci-dessous est le cœur commun : pour chaque aléa et chaque famille de méthode, le résultat, le symptôme à deux dates (à la livraison, dix ans après), la gravité et le surcoût. Elle est aussi le contenu pédagogique : après chaque partie, le jeu en tire l'arbre des causes.
+
+Hypothèse de lecture : projet à charge modérée (pavillon, entrepôt). Pour une charge forte (immeuble, remblai routier), les semelles ne conviennent jamais avec une lentille ou une poche, et seule l'amélioration par inclusions rigides remplace les pieux. Gravité : nulle, faible, moyenne, élevée. Surcoût : référence, faible, moyen, élevé, par rapport à la méthode la moins chère adaptée. Tout est provisoire et à corriger par le relecteur.
+
+| Aléa | Méthode | Résultat | À la livraison | Dix ans après | Gravité | Surcoût |
+|---|---|---|---|---|---|---|
+| Lentille d'argile molle | Superficielle | Tassement différentiel sous l'emprise | Aucun ou léger | Fissures en escalier, portes qui coincent, dallage déformé | Élevée | Élevé (reprise en sous-œuvre) |
+| Lentille d'argile molle | Purge et substitution | Efficace si la lentille est peu profonde et hors nappe, sinon fouille instable | Aucun si purge complète | Aucun | Faible si complète, moyenne sinon | Moyen à élevé (évacuation des terres) |
+| Lentille d'argile molle | Amélioration de sol | Tassement réduit et réparti | Aucun | Tassement résiduel faible | Faible à moyenne | Moyen |
+| Lentille d'argile molle | Profonde | Charge reportée sous la lentille, pas de tassement différentiel | Aucun | Aucun (frottement négatif à vérifier si remblai récent) | Faible | Élevé |
+| Fouille remblayée | Superficielle | Affaissement localisé de la semelle posée sur la poche | Tassement rapide à la mise en charge | Poursuite du tassement, désordres localisés | Élevée | Élevé (reprise) |
+| Fouille remblayée | Purge et substitution | Poche enlevée et recompactée | Aucun | Aucun | Faible | Moyen (évacuation, filière si pollué) |
+| Fouille remblayée | Amélioration de sol | Compactage ou colonnes, moins sûr si le remblai contient des vides | Aucun ou léger | Tassement résiduel possible | Faible à moyenne | Moyen |
+| Fouille remblayée | Profonde | Pieux traversent la poche | Risque d'éboulement du forage, refus sur blocs | Aucun si tubage et ancrage corrects | Faible avec tubage | Élevé |
+| Nappe plus haute qu'annoncée | Superficielle | Fouille noyée, portance du fond réduite | Retard, pompage, parfois fond remanié | Humidité en sous-sol, poussée d'Archimède si sous-sol | Moyenne | Moyen |
+| Nappe plus haute qu'annoncée | Purge et substitution | Fouille plus profonde sous la nappe, parois instables | Rabattement nécessaire, risque d'instabilité | Aucun si bien conduite | Moyenne à élevée | Élevé |
+| Nappe plus haute qu'annoncée | Amélioration de sol | Peu sensible à la nappe | Aucun | Aucun | Faible | Moyen |
+| Nappe plus haute qu'annoncée | Profonde | Éboulement des forages non tubés sous la nappe | Béton de pieu défectueux sans tubage ou boue | Aucun avec tubage | Moyenne sans tubage, faible avec | Élevé |
+| Aucun | Superficielle | Méthode adaptée, la moins chère | Aucun | Aucun | Nulle | Référence |
+| Aucun | Purge et substitution | Inutile | Aucun | Aucun | Nulle | Moyen (sur-conception) |
+| Aucun | Amélioration de sol | Inutile | Aucun | Aucun | Nulle | Moyen (sur-conception) |
+| Aucun | Profonde | Inutile | Aucun | Aucun | Nulle | Élevé (sur-conception) |
+
+Lignes « Aucun » : elles mesurent la sobriété. Une décision prudente qui coûte trop cher est pénalisée, sans désordre associé.
+
+Usage dans le moteur : un test vérifie que chaque aléa a au moins une méthode qui échoue et une qui réussit, et que la gravité d'une case ne dépasse pas celle de la même méthode sur un sol sans aléa quand l'aléa est absent. Les symptômes de la colonne « dix ans après » ne sont pas simulés : ils sont lus dans la table.
+
 ## Sol caché
 
 Pile de couches à paramètres tirés par graine (poids volumique, cohésion, angle de frottement, compressibilité). Aléas, un seul par dossier au départ : lentille d'argile molle sous une emprise, remblai hétérogène, cavité, nappe plus haute qu'annoncé. L'étude G1 peut annoncer un aléa faux ou en omettre un.
@@ -144,4 +173,4 @@ Chaque étape s'accompagne d'un test de fumée et d'un contrôle de cohérence s
 3. Quelles corrélations entre essais et paramètres de calcul sont défendables, avec quelles plages de validité ?
 4. Quel aléa, parmi lentille molle, remblai, cavité et nappe haute, est le plus instructif pour un premier dossier ?
 5. La bande de confiance par krigeage d'une limite de couche est-elle un bon modèle pédagogique de l'incertitude de reconnaissance ?
-6. Pour le mode Chantier : le catalogue de quatre familles de méthodes de fondation, leurs conditions d'emploi et les aléas de chantier listés sont-ils réalistes ? Que manque-t-il d'essentiel ? Connaissez-vous quelqu'un en exécution de fondations pour relire ces règles ?
+6. La table de causalité (16 cases, résultat, symptôme à la livraison et à dix ans, gravité, surcoût) est-elle juste, et quelles cases corrigeriez-vous ? Pour le mode Chantier : le catalogue de quatre familles de méthodes de fondation, leurs conditions d'emploi et les aléas de chantier listés sont-ils réalistes ? Que manque-t-il d'essentiel ? Connaissez-vous quelqu'un en exécution de fondations pour relire ces règles ?

@@ -28,15 +28,15 @@ Je peux aussi vous envoyer le jeu pour que vous le jouiez dix minutes, sans obli
 
 ## Message 2 : géotechnicien
 
-**Objet : Relecture de la conception d'un jeu pédagogique de reconnaissance géotechnique (8 questions)**
+**Objet : Relecture de la conception d'un jeu pédagogique de reconnaissance géotechnique (9 questions)**
 
 Bonjour [Nom],
 
 Je développe « Sous nos pieds », un jeu pédagogique de diagnostic de site pollué pour des étudiants de niveau licence et master. J'envisage d'y ajouter un mode géotechnique : un projet sur plan, un sol caché, un budget, et l'élève choisit ses sondages et ses essais avant de choisir la fondation. Rien n'est encore codé. Je ne veux pas coder avant d'avoir votre avis, car je ne maîtrise pas ce domaine.
 
-Le document de conception tient en quelques pages : https://github.com/PAT-guy/Mission-Friche/blob/claude/conception-geotechnique/docs/Conception_mode_geotechnique_V0.3.md
+Le document de conception tient en quelques pages : https://github.com/PAT-guy/Mission-Friche/blob/claude/conception-geotechnique/docs/Conception_mode_geotechnique_V0.4.md
 
-Huit questions, une réponse par point (oui, non, ou à corriger) me suffit :
+Neuf questions, une réponse par point (oui, non, ou à corriger) me suffit :
 
 1. Les corrélations entre mesure d'essai et paramètre de calcul (résistance de pointe, module pressiométrique vers cohésion, angle de frottement, module) : lesquelles sont défendables en pédagogie, avec quelle plage de validité ?
 2. Quel jeu de facteurs de portance retenir, et un coefficient de sécurité global de 3 est-il acceptable s'il est annoncé comme différent de l'Eurocode 7 et de la norme NF P94-261 ?
@@ -45,7 +45,8 @@ Huit questions, une réponse par point (oui, non, ou à corriger) me suffit :
 5. Quel aléa rend le premier dossier le plus instructif : lentille molle, remblai hétérogène, cavité, nappe plus haute qu'annoncée ?
 6. Une bande de confiance par krigeage de la profondeur d'une limite de couche est-elle un bon modèle de l'incertitude de reconnaissance, ou donne-t-elle une fausse précision ?
 7. La notation (aléa trouvé avant le dimensionnement, couverture des emprises, choix de fondation, calculs, sobriété) reflète-t-elle ce qu'on attend d'un jeune ingénieur ?
-8. J'envisage aussi un mode Chantier (choix et pose de la fondation, avec les surprises du sol réel). Les quatre familles de méthodes, leurs conditions d'emploi et les aléas de chantier décrits dans le document sont-ils réalistes, et auriez-vous un contact en exécution de fondations pour relire ces règles ?
+8. Le document contient une table de causalité de 16 cases (quatre aléas contre quatre familles de méthodes de fondation, avec le symptôme à la livraison et dix ans après, la gravité et le surcoût). Pouvez-vous la corriger case par case ? C'est la réponse qui m'aiderait le plus.
+9. J'envisage aussi un mode Chantier (choix et pose de la fondation, avec les surprises du sol réel). Les quatre familles de méthodes, leurs conditions d'emploi et les aléas de chantier décrits dans le document sont-ils réalistes, et auriez-vous un contact en exécution de fondations pour relire ces règles ?
 
 Je ne vous demande ni de relire le code ni de tester le jeu. Merci d'avance, même une réponse partielle m'aide beaucoup.
 
