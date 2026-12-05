@@ -497,7 +497,7 @@ body.imm #tools,body.imm #hint{display:none}
       <button class="btn" id="mHelp">Coûts et références</button>
       <button class="btn" id="mNew">Abandonner et recommencer</button>
     </div>
-    <div class="mut" style="font-size:12px">Version V1.38</div>
+    <div class="mut" style="font-size:12px">Version V1.39</div>
   </div>
 </div>
 
@@ -1218,8 +1218,8 @@ function selResume(){return NIVEAUX[SEL.niveau]+' · '+DIFFS[SEL.diff].nom+' · 
 function meilleurs(){const o=[];for(const n of [1,2,3])for(const d of Object.keys(DIFFS)){const v=lsGet('ssp_best_'+n+d);if(v)o.push('N'+n+' '+DIFFS[d].nom+' '+Math.round(parseFloat(v)))}return o}
 /* Version du moteur de génération, par mode : à incrémenter dès qu'une même graine ne redonne plus le même monde.
    Elle est inscrite dans les codes de partage, qui sont refusés (avec explication) s'ils viennent d'un autre moteur.
-   ssp : inchangé depuis V1.24. hyd : 2 depuis V1.38 (tirage sur sept polluants). Les codes sans version sont le moteur 1. */
-const MOTEUR={ssp:1,hyd:2};
+   ssp : inchangé depuis V1.24. hyd : 2 depuis V1.39 (tirage sur sept polluants). Les codes sans version sont le moteur 1. */
+const MOTEUR={ssp:1,hyd:2,geo:1};
 function defiCode(){return 'SSP-'+G.seed+'-'+G.opts.niveau+'-'+G.opts.diff+'-'+G.opts.fam+'-'+G.opts.terr+'-M'+MOTEUR.ssp}
 const MSG_ANCIEN='Ce code vient d’une autre version du jeu : le site généré ne serait plus le même. Demande un nouveau code à ton camarade.';
 function parseDefi(t){
@@ -1294,23 +1294,142 @@ function couches(){
 function peutForer(){return G.opts.niveau===1||(G.dict&&G.prog)}
 function coutOutil(k,z,q,pk){return outilCout(k,z,q,pk)+(G.mob?0:FRAIS.mobilisation)}
 
+/* ---- GÉOTECHNICIEN : générateur de site, de sol caché et de projet ----
+   Version de travail : les plages de paramètres sont provisoires et attendent la relecture d'un géotechnicien.
+   Le générateur est déterministe par graine ; MOTEUR.geo est à incrémenter dès qu'une graine ne redonne plus le même site. */
+const GEO_DOM={w:120,h:80};
+const GEO_SOL={ // γ kN/m³, φ' °, c' et cu kPa, Cc et e0 sans unité, cv m²/an, Em et pl MPa
+  remblai:{nom:'Remblai',g:[17,20],phi:[25,35],c:[0,5],Em:[2,8],pl:[0.2,0.6]},
+  poche:{nom:'Remblai lâche (ancienne fouille)',g:[16,18],phi:[20,28],c:[0,3],Em:[0.5,1.5],pl:[0.1,0.3]},
+  limon:{nom:'Limon sableux',g:[18,20],phi:[27,32],c:[0,10],cu:[40,80],Em:[4,10],pl:[0.4,0.9]},
+  argile:{nom:'Argile molle alluvionnaire',g:[15.5,18],phi:[18,24],c:[0,10],cu:[15,35],Cc:[0.3,0.8],e0:[1,1.8],cv:[1,10],Em:[1,3],pl:[0.15,0.4]},
+  grave:{nom:'Sables et graviers compacts',g:[19,21],phi:[35,42],c:[0,0],Em:[20,60],pl:[1.5,4]},
+  subs:{nom:'Substratum',g:[20,22],phi:[28,35],c:[20,50],Em:[30,80],pl:[2.5,5]}
+};
+const GEO_COL={remblai:'#b99b6b',poche:'#d9a066',limon:'#d8cf9a',argile:'#8fa0a8',grave:'#c9c2b0',subs:'#8a8f7a'};
+const GEO_CTX={
+  alluv:{nom:'Alluvions argileuses, nappe haute',couches:[['remblai',0.4,1.5],['limon',1.5,3],['argile',3,7],['grave',5,8]],subs:'Marne',nappe:[1,2],aleas:['lentille','nappe'],mesure:'argile',mesureNom:'épaisseur de l’argile molle'},
+  remb:{nom:'Remblai sur limon',couches:[['remblai',2.5,5],['limon',3,6],['grave',3,6]],subs:'Calcaire altéré',nappe:[2,4],aleas:['poche','nappe'],mesure:'remblai',mesureNom:'épaisseur du remblai'}
+};
+const GEO_PROJ={pavillon:{nom:'Pavillon',q:60},entrepot:{nom:'Entrepôt',q:40},immeuble:{nom:'Immeuble',q:150},remblai:{nom:'Remblai routier',q:70}};
+const GEO_ALEA={alea:'Au hasard',lentille:'Lentille d’argile molle',poche:'Ancienne fouille remblayée',nappe:'Nappe plus haute qu’annoncée',aucun:'Aucun aléa'};
+function geoNoise(seed,lc){
+  const r=mulberry(seed),nx=Math.ceil(GEO_DOM.w/lc)+2,ny=Math.ceil(GEO_DOM.h/lc)+2,g=Array.from({length:nx*ny},()=>r()*2-1),s=t=>t*t*(3-2*t);
+  return (x,y)=>{const fx=Math.max(0,x)/lc,fy=Math.max(0,y)/lc,ix=Math.min(nx-2,Math.floor(fx)),iy=Math.min(ny-2,Math.floor(fy)),tx=fx-ix,ty=fy-iy,
+    a=g[iy*nx+ix],b=g[iy*nx+ix+1],c=g[(iy+1)*nx+ix],d=g[(iy+1)*nx+ix+1],top=a+(b-a)*s(tx),bot=c+(d-c)*s(tx);return top+(bot-top)*s(ty)};
+}
+function geoGen(seed,o){
+  o=Object.assign({ctx:'alluv',proj:'pavillon',alea:'alea'},o||{});
+  const C=GEO_CTX[o.ctx],r=mulberry(seed*13+7),U=(a,b)=>a+r()*(b-a),g={seed,opts:o,ctx:o.ctx,proj:o.proj,dom:GEO_DOM,C};
+  const q=GEO_PROJ[o.proj].q,E=[],rect=(w,h,x,y)=>E.push({x:+x.toFixed(1),y:+y.toFixed(1),w,h,q});
+  if(o.proj==='pavillon') rect(10,12,U(25,85),U(15,50));
+  else if(o.proj==='entrepot'){rect(30,40,U(8,14),U(20,28));rect(30,40,U(72,80),U(8,16))}
+  else if(o.proj==='immeuble') rect(25,30,U(40,60),U(15,30));
+  else rect(90,14,U(5,20),U(30,50));
+  g.emprises=E;
+  let al=o.alea; if(al==='alea') al=C.aleas[Math.floor(r()*C.aleas.length)];
+  if(al!=='aucun'&&!C.aleas.includes(al)) al=C.aleas[0];
+  const e=E[Math.floor(r()*E.length)];
+  g.alea={type:al,x:+(e.x+U(0.25,0.75)*e.w).toFixed(1),y:+(e.y+U(0.25,0.75)*e.h).toFixed(1),A:al==='lentille'?U(2.5,4.5):0,sigma:U(6,10),rayon:al==='poche'?U(5,9):0,prof:al==='poche'?U(4,7):0};
+  g.sol={};
+  for(const id of [...C.couches.map(c=>c[0]),'subs','poche']){const d=GEO_SOL[id],s={};for(const k of ['g','phi','c','cu','Cc','e0','cv','Em','pl']) if(d[k]) s[k]=+U(d[k][0],d[k][1]).toFixed(2);g.sol[id]=s}
+  const nz=C.couches.map((c,i)=>geoNoise(seed*31+i,22)),mean=C.couches.map(c=>U(c[1],c[2])),tn=geoNoise(seed*17+3,40),tx=U(-0.02,0.02),ty=U(-0.02,0.02);
+  g.topo=(x,y)=>+(100+tx*(x-60)+ty*(y-40)+0.3*tn(x,y)).toFixed(2);
+  const nap0=U(C.nappe[0],C.nappe[1]),dn=al==='nappe'?U(0.8,1.5):0,nn=geoNoise(seed*19+5,50);
+  g.nappe=(x,y)=>Math.max(0.3,nap0-dn+0.2*nn(x,y));
+  g.couches=(x,y,sans)=>{let z=0;const out=[];C.couches.forEach((c,i)=>{let t=mean[i]*(1+0.25*nz[i](x,y));
+    if(!sans&&al==='lentille'&&c[0]==='argile') t+=g.alea.A*Math.exp(-((x-g.alea.x)**2+(y-g.alea.y)**2)/(2*g.alea.sigma**2));
+    t=Math.max(0.2,t);out.push({id:c[0],top:z,bottom:z+t});z+=t});out.push({id:'subs',top:z,bottom:99});return out};
+  g.at=(x,y,z)=>{if(al==='poche'&&z<g.alea.prof&&((x-g.alea.x)**2+(y-g.alea.y)**2)<g.alea.rayon**2) return 'poche';for(const l of g.couches(x,y)) if(z>=l.top&&z<l.bottom) return l.id;return 'subs'};
+  const mentionne=(al==='lentille'||al==='poche')?r()<0.5:false;
+  g.doc={nappe:+nap0.toFixed(1),mentionne,lignes:['Contexte : '+C.nom+'.','Niveau de la nappe annoncé : environ '+nap0.toFixed(1).replace('.',',')+' m sous le terrain (relevé ancien).',
+    mentionne?(al==='lentille'?'Une étude voisine signale de l’argile molle par endroits.':'L’ancien cadastre mentionne une excavation comblée sur le site.'):'Aucun indice particulier dans les documents consultés.']};
+  g.code='GEO-M'+MOTEUR.geo+'-'+seed+'-'+o.ctx+'-'+o.proj+'-'+o.alea;
+  return g;
+}
+let GEO={seed:4242,ctx:'alluv',proj:'pavillon',alea:'alea'};
+function geoAct(a){
+  const [k,v]=a.split(':');
+  if(k==='ctx'){GEO.ctx=v;if(GEO.alea!=='alea'&&GEO.alea!=='aucun'&&!GEO_CTX[v].aleas.includes(GEO.alea))GEO.alea='alea'}
+  else if(k==='proj') GEO.proj=v; else if(k==='alea') GEO.alea=v;
+  else if(k==='new') GEO.seed=Math.floor(Math.random()*90000)+1000;
+  else if(k==='load'){const n=parseInt(($('geoSeed')||{}).value);if(n>=1&&n<=999999)GEO.seed=n}
+  redessinerDepart();
+}
+function geoTheme(){
+  const g=geoGen(GEO.seed,GEO),W=g.dom.w,H=g.dom.h,C=g.C,ch=(grp,val,lab)=>`<button class="chip${GEO[grp]===val?' on':''}" data-geo="${grp}:${val}">${lab}</button>`;
+  // plan : couleur selon la mesure du contexte (révèle la réalité)
+  const cells=[];let mn=1e9,mx=-1e9;
+  for(let x=0;x<W;x+=3)for(let y=0;y<H;y+=3){const L=g.couches(x+1.5,y+1.5),l=L.find(a=>a.id===C.mesure),t=l?l.bottom-l.top:0;cells.push([x,y,t]);mn=Math.min(mn,t);mx=Math.max(mx,t)}
+  let plan=cells.map(([x,y,t])=>{const v=mx>mn?(t-mn)/(mx-mn):0;return `<rect x="${x}" y="${H-y-3}" width="3.05" height="3.05" fill="hsl(${48-34*v},48%,${80-34*v}%)"/>`}).join('');
+  g.emprises.forEach((e,i)=>{plan+=`<rect x="${e.x}" y="${H-e.y-e.h}" width="${e.w}" height="${e.h}" fill="rgba(23,48,44,.15)" stroke="var(--ink)" stroke-width=".7"/><text x="${e.x+1.5}" y="${H-e.y-e.h+5}" font-size="4.5" fill="var(--ink)">E${i+1} · ${e.q} kPa</text>`});
+  const A=g.alea;
+  if(A.type==='lentille') plan+=`<circle cx="${A.x}" cy="${H-A.y}" r="${A.sigma*1.5}" fill="none" stroke="var(--bad)" stroke-width=".8" stroke-dasharray="3 2"/>`;
+  if(A.type==='poche') plan+=`<circle cx="${A.x}" cy="${H-A.y}" r="${A.rayon}" fill="none" stroke="var(--bad)" stroke-width=".8" stroke-dasharray="3 2"/>`;
+  const e0=g.emprises[0],yc=A.type!=='aucun'?A.y:e0.y+e0.h/2; // la coupe passe par l'aléa quand il existe
+  plan+=`<line x1="0" y1="${H-yc}" x2="${W}" y2="${H-yc}" stroke="var(--ink)" stroke-width=".5" stroke-dasharray="2 2"/>`;
+  // coupe le long de la ligne y=yc, exagération verticale 2
+  const D=20,sx=1,sz=2;let cp='';
+  const layersAt=x=>g.couches(x,yc).slice(0,-1);
+  const ids=[...C.couches.map(c=>c[0])];
+  for(const id of ids){let top='',bot='';for(let x=0;x<=W;x+=2){const l=layersAt(x).find(a=>a.id===id);top+=`${x},${Math.min(D,l.top)*sz} `;bot=`${x},${Math.min(D,l.bottom)*sz} `+bot}cp+=`<polygon points="${top}${bot}" fill="${GEO_COL[id]}" stroke="none"/>`}
+  cp=`<rect x="0" y="0" width="${W}" height="${D*sz}" fill="${GEO_COL.subs}"/>`+cp;
+  if(A.type==='poche'){const hw=Math.sqrt(Math.max(0,A.rayon**2-(yc-A.y)**2));if(hw>0)cp+=`<rect x="${A.x-hw}" y="0" width="${2*hw}" height="${A.prof*sz}" fill="${GEO_COL.poche}" stroke="var(--bad)" stroke-width=".4" stroke-dasharray="2 1"/>`}
+  let nl='';for(let x=0;x<=W;x+=2) nl+=`${x},${g.nappe(x,yc)*sz} `;
+  cp+=`<polyline points="${nl}" fill="none" stroke="#2F7F9E" stroke-width=".8"/>`;
+  g.emprises.forEach(e=>{if(yc>=e.y&&yc<=e.y+e.h)cp+=`<rect x="${e.x}" y="-3" width="${e.w}" height="3" fill="var(--ink)"/>`});
+  const sol=id=>{const s=g.sol[id],d=GEO_SOL[id];return `<tr><td>${id==='subs'?C.subs:d.nom}</td>${['g','phi','c','cu','Cc','e0','cv','Em','pl'].map(k=>`<td>${s[k]!==undefined?String(s[k]).replace('.',','):''}</td>`).join('')}</tr>`};
+  return `<div class="hero"><button class="btn" data-theme="hub" style="margin-bottom:8px">Changer de thème</button><h1>Sous nos pieds</h1><p class="sub" style="margin:0 0 6px;font-weight:600">Géotechnicien : aperçu du générateur</p></div>
+  <div class="panel" style="border-style:dashed"><b>Version de travail, non jouable.</b> Ce que tu vois est la réalité cachée d'un site : l'élève ne la verra pas. Les valeurs de sol sont provisoires et attendent la relecture d'un géotechnicien.</div>
+  <div style="font-size:13px;font-weight:600">Contexte</div><div class="wrapchips">${Object.keys(GEO_CTX).map(k=>ch('ctx',k,GEO_CTX[k].nom)).join('')}</div>
+  <div style="font-size:13px;font-weight:600">Projet</div><div class="wrapchips">${Object.keys(GEO_PROJ).map(k=>ch('proj',k,GEO_PROJ[k].nom)).join('')}</div>
+  <div style="font-size:13px;font-weight:600">Aléa</div><div class="wrapchips">${['alea',...C.aleas,'aucun'].map(k=>ch('alea',k,GEO_ALEA[k])).join('')}</div>
+  <div class="prog"><input class="inp" id="geoSeed" inputmode="numeric" value="${GEO.seed}" aria-label="Graine"><button class="btn" data-geo="load:0">Charger la graine</button><button class="btn" data-geo="new:0">Nouveau tirage</button></div>
+  <p class="mut mono" style="font-size:12px">${g.code}</p>
+  <div class="panel"><h2>Plan du site (${W} × ${H} m)</h2><svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Plan du site avec les emprises et la réalité cachée" style="max-width:560px;display:block">${plan}</svg>
+  <p class="mut" style="font-size:12px;margin:4px 0 0">Fond : ${C.mesureNom} (clair, mince ; foncé, épais). Aléa dans ce tirage : <b>${GEO_ALEA[A.type]||'aucun'}</b>${A.type==='nappe'?' (nappe réelle plus haute que dans les documents)':''}. Trait pointillé : ligne de la coupe.</p></div>
+  <div class="panel"><h2>Coupe le long de la ligne pointillée (profondeur exagérée 2 fois)</h2><svg viewBox="-2 -5 ${W+4} ${D*sz+8}" width="100%" role="img" aria-label="Coupe géologique avec la nappe" style="max-width:560px;display:block">${cp}</svg>
+  <p class="mut" style="font-size:12px;margin:4px 0 0">${[...ids,'subs'].map(id=>`<span class="sw" style="background:${GEO_COL[id]}"></span>${id==='subs'?C.subs:GEO_SOL[id].nom}`).join(' · ')}${A.type==='poche'?` · <span class="sw" style="background:${GEO_COL.poche}"></span>${GEO_SOL.poche.nom}`:''} · trait bleu : nappe réelle.</p></div>
+  <div class="panel"><h2>Étude documentaire (ce que l'élève lirait)</h2><p style="font-size:13.5px;margin:0">${g.doc.lignes.join('<br>')}</p><p class="mut" style="font-size:12px;margin:4px 0 0">Les documents peuvent omettre l'aléa ou annoncer une nappe trop basse.</p></div>
+  <div class="panel" style="overflow-x:auto"><h2>Paramètres des couches (provisoires)</h2><table style="font-size:12px;border-collapse:collapse;width:100%"><thead><tr><th style="text-align:left">Couche</th><th>γ kN/m³</th><th>φ' °</th><th>c' kPa</th><th>cu kPa</th><th>Cc</th><th>e0</th><th>cv m²/an</th><th>Em MPa</th><th>pl MPa</th></tr></thead><tbody>${[...ids,'subs'].map(sol).join('')}${A.type==='poche'?sol('poche'):''}</tbody></table></div>`;
+}
+const THEMES=['hub','ssp','hyd','geo'];
+let THEME=(t=>THEMES.includes(t)?t:'hub')(lsGet('ssp_theme'));
+/* refresh() ne fait rien tant qu'aucune partie n'existe : l'écran de départ se redessine alors directement */
+function redessinerDepart(){if(G)refresh();else renderStart()}
+function setTheme(t){THEME=t;try{lsSet('ssp_theme',t)}catch(e){}startOn=true;redessinerDepart();window.scrollTo({top:0})}
+function topBar(){return `<button class="btn" data-theme="hub" style="margin:0 0 8px">Changer de thème</button>`}
+function hubHtml(enCours){
+  const card=(k,t,d,b,cls)=>`<section class="dom${cls||''}"><h2>${t}</h2><p class="mut" style="font-size:12.5px">${d}</p><button class="btn${k==='ssp'?' pri':''}" data-theme="${k}" style="width:100%">${b}</button></section>`;
+  return `<div class="hero"><h1>Sous nos pieds</h1><p class="sub" style="margin:0 0 6px;font-weight:600">trois métiers du sol et de l'eau</p><p class="sub" style="margin:0">Choisis un thème. Chacun a ses propres modes de jeu et ses réglages.</p></div>`
+  +(enCours?`<div class="panel" style="margin:0 0 12px"><h2>Partie en cours</h2><p class="mut" style="font-size:13px;margin:0 0 8px">${G.site.nom} · ${G.TT.court} · ${eur(G.budget)} restants</p><button class="btn pri bigGo" id="bBack">Reprendre ma partie</button></div>`:'')
+  +card('ssp','Diagnostic de site pollué','Archives, sondages, piézomètres, budget et délais : retrouve les sources de pollution et dis si le puits du hameau est menacé.','Ouvrir le thème')
+  +card('hyd','Hydrogéologue','Un dossier de cinq missions de calcul sur une même nappe : sens d\'écoulement, essai de pompage, temps de transfert, périmètre de protection, puits.','Ouvrir le thème')
+  +card('geo','Géotechnicien','Reconnaissance d\'un sol pour un projet de construction. En conception : seul le générateur de site est visible, sans jeu.','Voir le générateur (version de travail)',' soon')
+  +`<button class="btn" data-set="open" style="width:100%;margin-top:4px">Paramètres : affichage et thème</button>`;
+}
+function hydTheme(){
+  return topBar()+`<div class="hero"><h1>Sous nos pieds</h1><p class="sub" style="margin:0 0 6px;font-weight:600">Hydrogéologue</p><p class="sub" style="margin:0">Tu es l'hydrogéologue d'un syndicat d'eau : cinq missions de calcul sur une même nappe, notées sur 100.</p></div>
+  <section class="dom"><h2>Dossier de cinq missions</h2><p class="mut" style="font-size:12.5px">Sens d'écoulement, essai de pompage, vitesse et temps de transfert, protection du captage, dimensionnement d'un puits. Un code HYD-2-NNNN permet de rejouer le même dossier.</p><button class="btn pri bigGo" data-hy="open">Ouvrir le dossier</button></section>
+  <button class="btn" data-set="open" style="width:100%">Paramètres : affichage et thème</button>`;
+}
+
 function renderStart(){
   const el=$('start'); el.hidden=!startOn; $('game').hidden=startOn; $('hdr').hidden=startOn; document.body.classList.toggle('st',startOn);
   if(!startOn) return;
+  if(THEME==='hub'){el.innerHTML=hubHtml(G&&!G.fini);return}
+  if(THEME==='hyd'){el.innerHTML=hydTheme();return}
+  if(THEME==='geo'){el.innerHTML=geoTheme();return}
   const ch=(grp,val,lab)=>`<button class="chip${SEL[grp]==val?' on':''}" data-sel-${grp}="${val}">${lab}</button>`;
   const enCours=G&&!G.fini;
   const best=meilleurs();
-  let h=`<div class="hero"><h1>Sous nos pieds</h1><p class="sub" style="margin:0 0 6px;font-weight:600">le jeu du diagnostic de sol pollué</p><p class="sub" style="margin:0">Trois métiers du sol et de l'eau, sur le terrain d'un ancien site industriel : retrouver les pollutions, suivre l'eau souterraine, reconnaître le sol avant de construire.</p></div>`;
+  let h=topBar()+`<div class="hero"><h1>Sous nos pieds</h1><p class="sub" style="margin:0 0 6px;font-weight:600">Diagnostic de site pollué</p><p class="sub" style="margin:0">Retrouve les sources de pollution d'un ancien site industriel, comprends comment l'eau les déplace, et dis si le puits du hameau est menacé.</p></div>`;
   if(enCours) h+=`<div class="panel" style="margin:0 0 12px"><h2>Partie en cours</h2><p class="mut" style="font-size:13px;margin:0 0 8px">${G.site.nom} · ${G.TT.court} · ${eur(G.budget)} restants · ${G.mes.length} mesure${G.mes.length>1?'s':''}</p><button class="btn pri bigGo" id="bBack">Reprendre ma partie</button></div>`;
   h+=`<section class="dom"><h2>Diagnostic de site pollué</h2><p class="mut" style="font-size:12.5px">Archives, sondages, piézomètres, budget et délais : retrouve les sources de pollution et dis si le puits du hameau est menacé.</p>
   <button class="btn ${enCours?'':'pri '}bigGo" id="bGo">Jouer</button>
   ${campBtns()}
   <button class="btn" data-au="open" style="width:100%;margin-top:8px">Audit : corrige le rapport d'un autre bureau</button>
   <button class="btn" data-mj="open" style="width:100%;margin-top:8px">Entraînement : 4 mini-jeux et défi du jour</button></section>
-  <section class="dom"><h2>Hydrogéologue</h2><p class="mut" style="font-size:12.5px">Un dossier de cinq missions de calcul sur une même nappe : sens d'écoulement, essai de pompage, temps de transfert, périmètre de protection, puits.</p>
-  <button class="btn" data-hy="open" style="width:100%">Hydrogéologue : un dossier de 5 missions</button></section>
-  <section class="dom soon" aria-label="Géotechnicien, en conception"><h2>Géotechnicien</h2><p class="mut" style="font-size:12.5px">Reconnaissance d'un sol pour un projet de construction : étude documentaire, sondages, essais de laboratoire, choix de la fondation. Pas encore jouable : le mode est en conception, en attente de relecture par un géotechnicien.</p>
-  <button class="btn" disabled style="width:100%">Géotechnicien : bientôt</button></section>
   <button class="btn" data-set="open" style="width:100%;margin-top:8px">Paramètres : affichage et thème</button>
   <p class="mut" style="font-size:12.5px;margin:6px 0 10px">${selResume()}${enCours?'. Lancer une nouvelle partie abandonne la partie en cours.':'.'}</p>
   <button class="btn" id="bPers" aria-expanded="${persOn}" style="width:100%">${persOn?'Masquer la personnalisation':'Personnaliser'}</button>`;
@@ -2571,6 +2690,8 @@ document.addEventListener('click',e=>{
   const t=e.target.closest('button,[data-sel]'); if(!t) return;
   if(t.dataset.set==='open'){openSet();return}
   if(t.dataset.set==='close'){closeSet();return}
+  if(t.dataset.theme){setTheme(t.dataset.theme);return}
+  if(t.dataset.geo){geoAct(t.dataset.geo);return}
   if(t.dataset.set==='imm0'){const on=lsGet('ssp_imm0')!=='1';lsSet('ssp_imm0',on?'1':'0');IMM=on;document.body.classList.toggle('imm',IMM);dockVis();dockSize();draw();renderSettings();return}
   if(t.dataset.lay){LAYS=t.dataset.lay;lsSet('ssp_lay',LAYS);applyLay(true);renderSettings();draw();return}
   if(t.dataset.fs){TXT=t.dataset.fs;lsSet('ssp_fs',TXT);document.documentElement.dataset.fs=TXT;renderSettings();dockSize();draw();return}
@@ -2632,11 +2753,11 @@ document.addEventListener('click',e=>{
       break;
     case 'bNew': startOn=true;refresh();window.scrollTo({top:0});break;
     case 'bSame': nouvelle(G.seed,G.opts);break;
-    case 'bTxt': {const e=G.lastEv;if(!e)break;const tx='Sous nos pieds V1.38, '+defiCode()+'\nScore : '+Math.round(e.total)+' / 100 (seuil '+G.diff.seuil+')\n\n'+e.lignes.map(l=>l.nom+' : '+l.pts.toFixed(1)+(l.max?' / '+l.max:'')+'\n  '+l.com).join('\n');
+    case 'bTxt': {const e=G.lastEv;if(!e)break;const tx='Sous nos pieds V1.39, '+defiCode()+'\nScore : '+Math.round(e.total)+' / 100 (seuil '+G.diff.seuil+')\n\n'+e.lignes.map(l=>l.nom+' : '+l.pts.toFixed(1)+(l.max?' / '+l.max:'')+'\n  '+l.com).join('\n');
       const ok=()=>{t.textContent='Bilan copié'},ko=()=>{t.textContent='Copie impossible ici';$('bilanTxt').hidden=false;$('bilanTxt').value=tx;$('bilanTxt').select()};
       try{navigator.clipboard.writeText(tx).then(ok,ko)}catch(x){ko()}break}
     case 'bAvis': {const g=n=>{const e=document.querySelector('input[name="'+n+'"]:checked');return e?e.value:'non répondu'};
-      const tx='Avis V1.38, '+defiCode()+', score '+Math.round(G.lastEv?G.lastEv.total:0)+'\nClarté : '+g('av1')+'\nDifficulté : '+g('av2')+'\nTéléphone : '+g('av3')+'\nPoints perdus compris : '+g('av4')+'\nRemarque : '+($('avL').value||'aucune');
+      const tx='Avis V1.39, '+defiCode()+', score '+Math.round(G.lastEv?G.lastEv.total:0)+'\nClarté : '+g('av1')+'\nDifficulté : '+g('av2')+'\nTéléphone : '+g('av3')+'\nPoints perdus compris : '+g('av4')+'\nRemarque : '+($('avL').value||'aucune');
       const ok=()=>{t.textContent='Avis copié, envoie-le à Guy'},ko=()=>{t.textContent='Copie impossible, sélectionne le texte';$('bilanTxt').hidden=false;$('bilanTxt').value=tx;$('bilanTxt').select()};
       try{navigator.clipboard.writeText(tx).then(ok,ko)}catch(x){ko()}break}
     case 'bRev': G.reveal=!G.reveal;$('corrLeg').hidden=!G.reveal;draw();break;

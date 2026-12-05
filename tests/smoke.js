@@ -20,7 +20,9 @@ async function principal(){
     contexte=nom+' / démarrage';
     await p.goto('file://'+fichier);await p.waitForTimeout(800);
     ok(/Sous nos pieds/.test(await p.title()),'titre absent de la page');
-    ok(await p.locator('#bGo').isVisible(),'bouton Jouer introuvable');
+    ok(await p.locator('[data-theme="ssp"]').first().isVisible(),'carte du thème Site pollué introuvable à l\'accueil');
+    await p.locator('[data-theme="ssp"]').first().click();await p.waitForTimeout(150);
+    ok(await p.locator('#bGo').isVisible(),'bouton Jouer introuvable après choix du thème');
 
     // Jeu principal : 3 niveaux x 3 difficultés x 2 graines
     for(const niveau of [1,2,3]) for(const diff of ['facile','normal','expert']) for(const seed of [1234,5678]){
@@ -45,16 +47,23 @@ async function principal(){
     }
 
     // Modes depuis l'écran de démarrage
-    for(const [mode,motif] of [['campagne',/Campagne/],['hydro',/Hydrog/],['audit',/Audit/],['entrainement',/Entra/]]){
+    for(const [mode,motif,theme] of [['campagne',/Campagne/,'ssp'],['hydro',/Hydrogéologue : un dossier|Ouvrir le dossier/,'hyd'],['audit',/Audit/,'ssp'],['entrainement',/Entra/,'ssp']]){
       contexte=`${nom} / mode ${mode}`;
       await p.evaluate(()=>{try{localStorage.clear();sessionStorage.clear()}catch(e){}});
       await p.goto('file://'+fichier);await p.waitForTimeout(500);
-      await p.evaluate(()=>{startOn=true;refresh()});
+      await p.evaluate(t=>{setTheme(t)},theme);
       const btn=p.locator('button',{hasText:motif}).first();
       if(!(await btn.isVisible().catch(()=>false))){ok(false,'bouton du mode introuvable');continue}
       await btn.click();await p.waitForTimeout(400);
       const txt=await p.evaluate(()=>document.body.innerText.length);
       ok(txt>200,'écran du mode quasi vide');
+    }
+    // Écran de thème et aperçu du générateur géotechnique
+    for(const t of ['hub','geo','hyd','ssp']){
+      contexte=`${nom} / thème ${t}`;
+      await p.evaluate(t=>{setTheme(t)},t);await p.waitForTimeout(150);
+      ok(await p.evaluate(()=>document.body.innerText.length)>150,'écran du thème quasi vide');
+      if(t==='geo'){for(const a of ['ctx:remb','proj:entrepot','alea:poche','new:0','ctx:alluv','alea:lentille','proj:remblai'])await p.evaluate(a=>geoAct(a),a);ok(/Version de travail/.test(await p.evaluate(()=>document.body.innerText)),'mention de version de travail absente')}
     }
     // Aide et réglages
     contexte=nom+' / aide';
