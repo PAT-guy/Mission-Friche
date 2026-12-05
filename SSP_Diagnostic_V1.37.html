@@ -492,7 +492,7 @@ body.imm #tools,body.imm #hint{display:none}
       <button class="btn" id="mHelp">Coûts et références</button>
       <button class="btn" id="mNew">Abandonner et recommencer</button>
     </div>
-    <div class="mut" style="font-size:12px">Version V1.36</div>
+    <div class="mut" style="font-size:12px">Version V1.37</div>
   </div>
 </div>
 
@@ -1211,9 +1211,15 @@ function saveSel(){try{localStorage.setItem('ssp_sel',JSON.stringify(SEL))}catch
 const FAM_COURT={metaux:'Usine (métaux)',station:'Station-service',pressing:'Pressing',remblai:'Remblai'};
 function selResume(){return NIVEAUX[SEL.niveau]+' · '+DIFFS[SEL.diff].nom+' · '+(SEL.terr==='alea'?'terrain au hasard':TERRAINS[SEL.terr].court)+' · '+(SEL.fam==='alea'?'type de site au hasard':FAM_COURT[SEL.fam])}
 function meilleurs(){const o=[];for(const n of [1,2,3])for(const d of Object.keys(DIFFS)){const v=lsGet('ssp_best_'+n+d);if(v)o.push('N'+n+' '+DIFFS[d].nom+' '+Math.round(parseFloat(v)))}return o}
-function defiCode(){return 'SSP-'+G.seed+'-'+G.opts.niveau+'-'+G.opts.diff+'-'+G.opts.fam+'-'+G.opts.terr}
+/* Version du moteur de génération, par mode : à incrémenter dès qu'une même graine ne redonne plus le même monde.
+   Elle est inscrite dans les codes de partage, qui sont refusés (avec explication) s'ils viennent d'un autre moteur.
+   ssp : inchangé depuis V1.24. hyd : 2 depuis V1.37 (tirage sur sept polluants). Les codes sans version sont le moteur 1. */
+const MOTEUR={ssp:1,hyd:2};
+function defiCode(){return 'SSP-'+G.seed+'-'+G.opts.niveau+'-'+G.opts.diff+'-'+G.opts.fam+'-'+G.opts.terr+'-M'+MOTEUR.ssp}
+const MSG_ANCIEN='Ce code vient d’une autre version du jeu : le site généré ne serait plus le même. Demande un nouveau code à ton camarade.';
 function parseDefi(t){
-  const m=/SSP-(\d+)-([123])-(facile|normal|expert)-(\w+)-(\w+)/i.exec(t||'');
+  const m=/SSP-(\d+)-([123])-(facile|normal|expert)-(\w+)-(\w+)(?:-M(\d+))?/i.exec(t||'');
+  if(m&&FAMILLES[m[4]]&&TERRAINS[m[5]]&&m[6]&&+m[6]!==MOTEUR.ssp) return {ancien:true};
   if(m&&FAMILLES[m[4]]&&TERRAINS[m[5]]) return {seed:+m[1],opts:{niveau:+m[2],diff:m[3].toLowerCase(),fam:m[4],terr:m[5]}};
   const n=/^\s*(\d{3,6})\s*$/.exec(t||''); if(n) return {seed:+n[1],opts:{niveau:SEL.niveau,diff:SEL.diff,fam:SEL.fam,terr:SEL.terr}};
   return null;
@@ -1313,8 +1319,8 @@ function renderStart(){
   <div class="wrapchips" style="margin-bottom:0">${ch('fam','alea','Au hasard')}${Object.keys(FAMILLES).map(k=>ch('fam',k,FAM_COURT[k])).join('')}</div></div>`;
   h+=`<h2 style="margin:16px 0 4px">Défi d'un camarade</h2>
   <p class="mut" style="font-size:12.5px;margin:0 0 6px">Colle le code reçu à la fin d'une partie pour jouer exactement le même site.</p>
-  <div class="prog"><input class="inp" id="defiIn" placeholder="SSP-12345-1-normal-pressing-ville" autocomplete="off" spellcheck="false"><button class="btn" id="bDefi">Jouer ce site</button></div>
-  <p class="mut" id="defiErr" style="font-size:12.5px;color:var(--bad)" hidden>Code non reconnu. Il ressemble à SSP-12345-1-normal-pressing-ville.</p>`;
+  <div class="prog"><input class="inp" id="defiIn" placeholder="SSP-12345-1-normal-pressing-ville-M1" autocomplete="off" spellcheck="false"><button class="btn" id="bDefi">Jouer ce site</button></div>
+  <p class="mut" id="defiErr" style="font-size:12.5px;color:var(--bad)" hidden>Code non reconnu. Il ressemble à SSP-12345-1-normal-pressing-ville-M1.</p>`;
   if(best.length) h+=`<h2 style="margin:16px 0 4px">Meilleurs scores</h2><p class="mut mono" style="font-size:12.5px;margin:0">${best.join(' · ')}</p>`;
   el.innerHTML=h;
 }
@@ -2589,7 +2595,7 @@ document.addEventListener('click',e=>{
   if(t.dataset.sel){const m=G.mes.concat(G.hyp).find(o=>o.id===t.dataset.sel);if(m){G.sel=m;showTab('terrain');refresh();cvEl.scrollIntoView({behavior:'smooth',block:'center'})}return}
   switch(t.id){
     case 'bPers': persOn=!persOn;renderStart();break;
-    case 'bDefi': {const d=parseDefi($('defiIn').value);if(!d){$('defiErr').hidden=false;break}nouvelle(d.seed,d.opts);break}
+    case 'bDefi': {const d=parseDefi($('defiIn').value);if(!d||d.ancien){$('defiErr').textContent=d?MSG_ANCIEN:'Code non reconnu. Il ressemble à SSP-12345-1-normal-pressing-ville-M1.';$('defiErr').hidden=false;break}nouvelle(d.seed,d.opts);break}
     case 'bCopy': {const v=$('defiCode').value;const done=()=>{t.textContent='Copié'};try{navigator.clipboard.writeText(v).then(done,()=>{$('defiCode').select();t.textContent='Sélectionné, copie à la main'})}catch(e){$('defiCode').select();t.textContent='Sélectionné, copie à la main'}break}
     case 'bGo': saveSel();nouvelle(Math.floor(Math.random()*90000)+1000,{niveau:SEL.niveau,diff:SEL.diff,fam:SEL.fam,terr:SEL.terr});break;
     case 'bBack': startOn=false;refresh();break;
@@ -2617,11 +2623,11 @@ document.addEventListener('click',e=>{
       break;
     case 'bNew': startOn=true;refresh();window.scrollTo({top:0});break;
     case 'bSame': nouvelle(G.seed,G.opts);break;
-    case 'bTxt': {const e=G.lastEv;if(!e)break;const tx='Sous nos pieds V1.36, '+defiCode()+'\nScore : '+Math.round(e.total)+' / 100 (seuil '+G.diff.seuil+')\n\n'+e.lignes.map(l=>l.nom+' : '+l.pts.toFixed(1)+(l.max?' / '+l.max:'')+'\n  '+l.com).join('\n');
+    case 'bTxt': {const e=G.lastEv;if(!e)break;const tx='Sous nos pieds V1.37, '+defiCode()+'\nScore : '+Math.round(e.total)+' / 100 (seuil '+G.diff.seuil+')\n\n'+e.lignes.map(l=>l.nom+' : '+l.pts.toFixed(1)+(l.max?' / '+l.max:'')+'\n  '+l.com).join('\n');
       const ok=()=>{t.textContent='Bilan copié'},ko=()=>{t.textContent='Copie impossible ici';$('bilanTxt').hidden=false;$('bilanTxt').value=tx;$('bilanTxt').select()};
       try{navigator.clipboard.writeText(tx).then(ok,ko)}catch(x){ko()}break}
     case 'bAvis': {const g=n=>{const e=document.querySelector('input[name="'+n+'"]:checked');return e?e.value:'non répondu'};
-      const tx='Avis V1.36, '+defiCode()+', score '+Math.round(G.lastEv?G.lastEv.total:0)+'\nClarté : '+g('av1')+'\nDifficulté : '+g('av2')+'\nTéléphone : '+g('av3')+'\nPoints perdus compris : '+g('av4')+'\nRemarque : '+($('avL').value||'aucune');
+      const tx='Avis V1.37, '+defiCode()+', score '+Math.round(G.lastEv?G.lastEv.total:0)+'\nClarté : '+g('av1')+'\nDifficulté : '+g('av2')+'\nTéléphone : '+g('av3')+'\nPoints perdus compris : '+g('av4')+'\nRemarque : '+($('avL').value||'aucune');
       const ok=()=>{t.textContent='Avis copié, envoie-le à Guy'},ko=()=>{t.textContent='Copie impossible, sélectionne le texte';$('bilanTxt').hidden=false;$('bilanTxt').value=tx;$('bilanTxt').select()};
       try{navigator.clipboard.writeText(tx).then(ok,ko)}catch(x){ko()}break}
     case 'bRev': G.reveal=!G.reveal;$('corrLeg').hidden=!G.reveal;draw();break;
@@ -3018,6 +3024,7 @@ const HY_N=['Sens d’écoulement','Essai de pompage','Vitesse et temps de trans
 const HY_CT=[{nom:'le toluène',Kd:0.15},{nom:'le tétrachloroéthylène',Kd:0.4},{nom:'le naphtalène',Kd:1.3},{nom:'le cadmium',Kd:4},{nom:'l’arsenic',Kd:10},{nom:'le zinc',Kd:30},{nom:'le plomb',Kd:200}];
 function hyDe(n){return n.startsWith('le ')?'du '+n.slice(3):n.startsWith('l’')?'de '+n:'de '+n}
 const HY_CMP=['nord','nord-est','est','sud-est','sud','sud-ouest','ouest','nord-ouest'];
+function hyParseCode(t){const m=/^\s*HYD-(?:(\d{1,2})-)?(\d{3,6})\s*$/i.exec(t||'');if(!m)return null;if(+(m[1]||1)!==MOTEUR.hyd)return {ancien:true};return {seed:+m[2]}}
 function hyBest(){return parseInt(lsGet('ssp_hy_best')||'0')||0}
 function hyF(v,d){return new Intl.NumberFormat('fr-FR',{maximumFractionDigits:d===undefined?2:d,minimumFractionDigits:0}).format(v)}
 function hyS(v,s){return new Intl.NumberFormat('fr-FR',{maximumSignificantDigits:s||2}).format(v)}
@@ -3059,7 +3066,7 @@ function hyHome(){
   HY=null;$('hyd').scrollTop=0;
   $('hydB').innerHTML=`<h2>Dossier d’hydrogéologue</h2><p class="mut" style="font-size:13.5px;margin:0 0 10px">Tu es l’hydrogéologue d’un syndicat d’eau. Sur une même nappe, cinq missions à la suite : le sens d’écoulement, un essai de pompage, la vitesse d’une pollution, le périmètre de protection du captage, le dimensionnement d’un puits. Chaque mission rapporte 20 points et se calcule avec les formules rappelées à l’écran. Une calculatrice est utile.</p>
   <div class="btns"><button class="btn pri" data-hy="new">Ouvrir un dossier</button><span class="mut" style="align-self:center;font-size:13px">Meilleur score : ${hyBest()}</span></div>
-  <p class="mut" style="font-size:13px;margin:12px 0 4px">Code d’un camarade</p><div class="prog"><input class="inp" id="hyCode" placeholder="HYD-1234"><button class="btn" data-hy="code">Ouvrir ce dossier</button></div><p id="hyErr" class="mut" style="color:var(--bad);font-size:13px" hidden>Code non reconnu. Format attendu : HYD-1234.</p>`;
+  <p class="mut" style="font-size:13px;margin:12px 0 4px">Code d’un camarade</p><div class="prog"><input class="inp" id="hyCode" placeholder="HYD-2-1234"><button class="btn" data-hy="code">Ouvrir ce dossier</button></div><p id="hyErr" class="mut" style="color:var(--bad);font-size:13px" hidden>Code non reconnu. Format attendu : HYD-2-1234.</p>`;
 }
 function hyNew(seed){
   seed=seed||Math.floor(Math.random()*90000)+1000;
@@ -3258,7 +3265,7 @@ function hyEnd(){
   const tot=HY.sc.reduce((a,b)=>a+b,0), ok=tot>=60; try{if(tot>hyBest())lsSet('ssp_hy_best',String(tot))}catch(e){}
   $('hydB').innerHTML=`<div class="score">${tot}<span class="mut" style="font-size:16px"> / 100</span></div><p style="margin:4px 0;font-weight:600;color:var(--${ok?'ok':'bad'})">${tot>=85?'Dossier remarquable.':ok?'Dossier validé.':'Dossier à reprendre.'}</p>
   ${HY.sc.map((s,k)=>`<div class="row"><span>${k+1}. ${HY_N[k]}</span><span class="v">${s} / 20</span></div>`).join('')}
-  <p class="mut" style="font-size:13px;margin:10px 0 4px">Code à partager : <b class="mono">HYD-${HY.seed}</b>. Un camarade aura la même nappe et les mêmes données.</p>
+  <p class="mut" style="font-size:13px;margin:10px 0 4px">Code à partager : <b class="mono">HYD-${MOTEUR.hyd}-${HY.seed}</b>. Un camarade aura la même nappe et les mêmes données.</p>
   <div class="btns" style="margin-top:8px"><button class="btn pri" data-hy="new">Un autre dossier</button><button class="btn" data-hy="same">Rejouer celui-ci</button><button class="btn" data-hy="home">Menu</button></div>`;
 }
 function hyAct(a,t){
@@ -3268,7 +3275,7 @@ function hyAct(a,t){
     case 'home': hyHome();break;
     case 'new': hyNew();break;
     case 'same': hyNew(HY.seed);break;
-    case 'code': {const m=/^\s*HYD-(\d{3,6})\s*$/i.exec($('hyCode').value||'');if(m)hyNew(+m[1]);else $('hyErr').hidden=false;break}
+    case 'code': {const d=hyParseCode($('hyCode').value);if(d&&d.seed)hyNew(d.seed);else{$('hyErr').textContent=d?MSG_ANCIEN:'Code non reconnu. Format attendu : HYD-2-1234.';$('hyErr').hidden=false}break}
     case 'pz': {if(HY.ph!=='q')break;const i=+t.dataset.i,k=HY.sel.indexOf(i);if(k>=0)HY.sel.splice(k,1);else if(HY.sel.length<3)HY.sel.push(i);else hyToast('Trois piézomètres au maximum.');hyView();break}
     case 'dir': HY.ans.dir=+t.dataset.i;{const v=($('hyG')||{}).value;hyView();if(v&&$('hyG'))$('hyG').value=v}break;
     case 'in': HY.ans.in=+t.dataset.i;hyKeep();break;
