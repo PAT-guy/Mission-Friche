@@ -154,6 +154,11 @@ canvas{scroll-margin-top:150px}
 .era-doss>h3{font-size:14px;margin:0 0 6px;display:flex;justify-content:space-between;align-items:center;gap:8px}
 .lockd{background:var(--panel);border:1px dashed var(--line);border-radius:10px;padding:10px 12px;display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13.5px}
 .hero{margin:6px 0 10px}
+.dom{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:0 0 10px}
+.dom h2{font-size:16px;margin:0 0 2px}
+.dom .mut{margin:0 0 8px}
+.dom .btn+.btn,.dom .btn+div,.dom div+.btn{margin-top:8px}
+.dom.soon{border-style:dashed}
 #bilan{scroll-margin-top:120px}
 .inp{flex:1 1 200px;min-width:0;font:500 13px "JetBrains Mono",monospace;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
 .rc{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:9px 11px;margin-bottom:8px}
@@ -492,7 +497,7 @@ body.imm #tools,body.imm #hint{display:none}
       <button class="btn" id="mHelp">Coûts et références</button>
       <button class="btn" id="mNew">Abandonner et recommencer</button>
     </div>
-    <div class="mut" style="font-size:12px">Version V1.37</div>
+    <div class="mut" style="font-size:12px">Version V1.38</div>
   </div>
 </div>
 
@@ -1213,7 +1218,7 @@ function selResume(){return NIVEAUX[SEL.niveau]+' · '+DIFFS[SEL.diff].nom+' · 
 function meilleurs(){const o=[];for(const n of [1,2,3])for(const d of Object.keys(DIFFS)){const v=lsGet('ssp_best_'+n+d);if(v)o.push('N'+n+' '+DIFFS[d].nom+' '+Math.round(parseFloat(v)))}return o}
 /* Version du moteur de génération, par mode : à incrémenter dès qu'une même graine ne redonne plus le même monde.
    Elle est inscrite dans les codes de partage, qui sont refusés (avec explication) s'ils viennent d'un autre moteur.
-   ssp : inchangé depuis V1.24. hyd : 2 depuis V1.37 (tirage sur sept polluants). Les codes sans version sont le moteur 1. */
+   ssp : inchangé depuis V1.24. hyd : 2 depuis V1.38 (tirage sur sept polluants). Les codes sans version sont le moteur 1. */
 const MOTEUR={ssp:1,hyd:2};
 function defiCode(){return 'SSP-'+G.seed+'-'+G.opts.niveau+'-'+G.opts.diff+'-'+G.opts.fam+'-'+G.opts.terr+'-M'+MOTEUR.ssp}
 const MSG_ANCIEN='Ce code vient d’une autre version du jeu : le site généré ne serait plus le même. Demande un nouveau code à ton camarade.';
@@ -1295,13 +1300,17 @@ function renderStart(){
   const ch=(grp,val,lab)=>`<button class="chip${SEL[grp]==val?' on':''}" data-sel-${grp}="${val}">${lab}</button>`;
   const enCours=G&&!G.fini;
   const best=meilleurs();
-  let h=`<div class="hero"><h1>Sous nos pieds</h1><p class="sub" style="margin:0 0 6px;font-weight:600">le jeu du diagnostic de sol pollué</p><p class="sub" style="margin:0">Retrouve les sources de pollution d'un ancien site industriel, comprends comment l'eau les déplace, et dis si le puits du hameau est menacé.</p></div>`;
+  let h=`<div class="hero"><h1>Sous nos pieds</h1><p class="sub" style="margin:0 0 6px;font-weight:600">le jeu du diagnostic de sol pollué</p><p class="sub" style="margin:0">Trois métiers du sol et de l'eau, sur le terrain d'un ancien site industriel : retrouver les pollutions, suivre l'eau souterraine, reconnaître le sol avant de construire.</p></div>`;
   if(enCours) h+=`<div class="panel" style="margin:0 0 12px"><h2>Partie en cours</h2><p class="mut" style="font-size:13px;margin:0 0 8px">${G.site.nom} · ${G.TT.court} · ${eur(G.budget)} restants · ${G.mes.length} mesure${G.mes.length>1?'s':''}</p><button class="btn pri bigGo" id="bBack">Reprendre ma partie</button></div>`;
-  h+=`<button class="btn ${enCours?'':'pri '}bigGo" id="bGo">Jouer</button>
+  h+=`<section class="dom"><h2>Diagnostic de site pollué</h2><p class="mut" style="font-size:12.5px">Archives, sondages, piézomètres, budget et délais : retrouve les sources de pollution et dis si le puits du hameau est menacé.</p>
+  <button class="btn ${enCours?'':'pri '}bigGo" id="bGo">Jouer</button>
   ${campBtns()}
-  <button class="btn" data-hy="open" style="width:100%;margin-top:8px">Hydrogéologue : un dossier de 5 missions</button>
   <button class="btn" data-au="open" style="width:100%;margin-top:8px">Audit : corrige le rapport d'un autre bureau</button>
-  <button class="btn" data-mj="open" style="width:100%;margin-top:8px">Entraînement : 4 mini-jeux et défi du jour</button>
+  <button class="btn" data-mj="open" style="width:100%;margin-top:8px">Entraînement : 4 mini-jeux et défi du jour</button></section>
+  <section class="dom"><h2>Hydrogéologue</h2><p class="mut" style="font-size:12.5px">Un dossier de cinq missions de calcul sur une même nappe : sens d'écoulement, essai de pompage, temps de transfert, périmètre de protection, puits.</p>
+  <button class="btn" data-hy="open" style="width:100%">Hydrogéologue : un dossier de 5 missions</button></section>
+  <section class="dom soon" aria-label="Géotechnicien, en conception"><h2>Géotechnicien</h2><p class="mut" style="font-size:12.5px">Reconnaissance d'un sol pour un projet de construction : étude documentaire, sondages, essais de laboratoire, choix de la fondation. Pas encore jouable : le mode est en conception, en attente de relecture par un géotechnicien.</p>
+  <button class="btn" disabled style="width:100%">Géotechnicien : bientôt</button></section>
   <button class="btn" data-set="open" style="width:100%;margin-top:8px">Paramètres : affichage et thème</button>
   <p class="mut" style="font-size:12.5px;margin:6px 0 10px">${selResume()}${enCours?'. Lancer une nouvelle partie abandonne la partie en cours.':'.'}</p>
   <button class="btn" id="bPers" aria-expanded="${persOn}" style="width:100%">${persOn?'Masquer la personnalisation':'Personnaliser'}</button>`;
@@ -2623,11 +2632,11 @@ document.addEventListener('click',e=>{
       break;
     case 'bNew': startOn=true;refresh();window.scrollTo({top:0});break;
     case 'bSame': nouvelle(G.seed,G.opts);break;
-    case 'bTxt': {const e=G.lastEv;if(!e)break;const tx='Sous nos pieds V1.37, '+defiCode()+'\nScore : '+Math.round(e.total)+' / 100 (seuil '+G.diff.seuil+')\n\n'+e.lignes.map(l=>l.nom+' : '+l.pts.toFixed(1)+(l.max?' / '+l.max:'')+'\n  '+l.com).join('\n');
+    case 'bTxt': {const e=G.lastEv;if(!e)break;const tx='Sous nos pieds V1.38, '+defiCode()+'\nScore : '+Math.round(e.total)+' / 100 (seuil '+G.diff.seuil+')\n\n'+e.lignes.map(l=>l.nom+' : '+l.pts.toFixed(1)+(l.max?' / '+l.max:'')+'\n  '+l.com).join('\n');
       const ok=()=>{t.textContent='Bilan copié'},ko=()=>{t.textContent='Copie impossible ici';$('bilanTxt').hidden=false;$('bilanTxt').value=tx;$('bilanTxt').select()};
       try{navigator.clipboard.writeText(tx).then(ok,ko)}catch(x){ko()}break}
     case 'bAvis': {const g=n=>{const e=document.querySelector('input[name="'+n+'"]:checked');return e?e.value:'non répondu'};
-      const tx='Avis V1.37, '+defiCode()+', score '+Math.round(G.lastEv?G.lastEv.total:0)+'\nClarté : '+g('av1')+'\nDifficulté : '+g('av2')+'\nTéléphone : '+g('av3')+'\nPoints perdus compris : '+g('av4')+'\nRemarque : '+($('avL').value||'aucune');
+      const tx='Avis V1.38, '+defiCode()+', score '+Math.round(G.lastEv?G.lastEv.total:0)+'\nClarté : '+g('av1')+'\nDifficulté : '+g('av2')+'\nTéléphone : '+g('av3')+'\nPoints perdus compris : '+g('av4')+'\nRemarque : '+($('avL').value||'aucune');
       const ok=()=>{t.textContent='Avis copié, envoie-le à Guy'},ko=()=>{t.textContent='Copie impossible, sélectionne le texte';$('bilanTxt').hidden=false;$('bilanTxt').value=tx;$('bilanTxt').select()};
       try{navigator.clipboard.writeText(tx).then(ok,ko)}catch(x){ko()}break}
     case 'bRev': G.reveal=!G.reveal;$('corrLeg').hidden=!G.reveal;draw();break;
