@@ -497,7 +497,7 @@ body.imm #tools,body.imm #hint{display:none}
       <button class="btn" id="mHelp">Coûts et références</button>
       <button class="btn" id="mNew">Abandonner et recommencer</button>
     </div>
-    <div class="mut" style="font-size:12px">Version V1.42</div>
+    <div class="mut" style="font-size:12px">Version V1.43</div>
   </div>
 </div>
 
@@ -1448,7 +1448,8 @@ function auditGen(o){
 let GEO={seed:4242,ctx:'alluv',proj:'pavillon',alea:'alea'};
 function geoAct(a){
   const [k,v]=a.split(':');
-  if(k==='mode'){GEOMODE=v;ADT=v==='audit'?auditGen(GEO):null;redessinerDepart();return}
+  if(k==='mode'){GEOMODE=v;ADT=v==='audit'?auditGen(GEO):null;EXP=v==='sinistre'?expGen(GEO):null;redessinerDepart();return}
+  if(k==='xs'||k==='xu'||k==='xd'||k==='xr'||k==='xok'){expAct(k,v);redessinerDepart();if(k==='xok')window.scrollTo({top:document.body.scrollHeight});return}
   if(k==='aus'){if(ADT&&!ADT.rendu){const [i,x]=v.split('-');ADT.rep[i]=x}redessinerDepart();return}
   if(k==='auok'){if(ADT&&ADT.claims.every((c,i)=>ADT.rep[i]!==undefined))ADT.rendu=true;redessinerDepart();window.scrollTo({top:document.body.scrollHeight});return}
   if(k==='ctx'){GEO.ctx=v;if(GEO.alea!=='alea'&&GEO.alea!=='aucun'&&!GEO_CTX[v].aleas.includes(GEO.alea))GEO.alea='alea'}
@@ -1456,11 +1457,85 @@ function geoAct(a){
   else if(k==='new') GEO.seed=Math.floor(Math.random()*90000)+1000;
   else if(k==='load'){const n=parseInt(($('geoSeed')||{}).value);if(n>=1&&n<=999999)GEO.seed=n}
   if(GEOMODE==='audit')ADT=auditGen(GEO);
+  if(GEOMODE==='sinistre')EXP=expGen(GEO);
   redessinerDepart();
 }
+/* ---- GÉOTECHNICIEN : Expertise d'un sinistre (mission de type G5), à faire valider ---- */
+const EXP_MAX=5, EXP_CELL=5;
+const EXP_CAUSES={lentille:'Lentille d’argile molle',poche:'Ancienne fouille mal remblayée',nappe:'Nappe plus haute que prévu',autre:'Aucun aléa : défaut d’exécution'};
+const EXP_REM={ // adéquation de la réparation à la cause réelle (0 à 1), provisoire
+  lentille:{prof:1,amel:0.7,drain:0,rien:0.2},
+  poche:{prof:0.8,amel:1,drain:0,rien:0.2},
+  nappe:{prof:0,amel:0,drain:1,rien:0.2}};
+const EXP_REMNOM={prof:'Micropieux sous l’ouvrage (reprise en sous-œuvre)',amel:'Injection de comblement et de consolidation',drain:'Drainage périphérique et cuvelage du sous-sol',rien:'Surveiller sans intervenir'};
+function expDir(dx,dy){if(Math.hypot(dx,dy)<2.5)return 'au centre';const a=Math.atan2(dy,dx)*180/Math.PI,n=['l’est','le nord-est','le nord','le nord-ouest','l’ouest','le sud-ouest','le sud','le sud-est'];return 'vers '+n[Math.round(((a+360)%360)/45)%8]}
+function expGen(o){
+  const g=geoGen(o.seed,Object.assign({},o,{alea:o.alea==='aucun'?'alea':o.alea})),A=g.alea,r=mulberry(o.seed*11+57),R=geoRayonVu(g),dom=g.dom;
+  const bat=g.emprises.find(e=>A.x>=e.x&&A.x<=e.x+e.w&&A.y>=e.y&&A.y<=e.y+e.h)||g.emprises[0];
+  // étude initiale : un seul sondage, loin de l'aléa
+  let e0=null;for(let i=0;i<500&&!e0;i++){const x=+(2+r()*(dom.w-4)).toFixed(1),y=+(2+r()*(dom.h-4)).toFixed(1);if(Math.hypot(x-A.x,y-A.y)>=R+12&&(Math.hypot(x-A.x,y-A.y)<=Math.max(R+40,45)||i>350))e0={x,y}}
+  if(!e0)e0={x:+Math.min(dom.w-2,A.x+R+14).toFixed(1),y:A.y};
+  const sondage=(id,x,y)=>{const d=Math.hypot(x-A.x,y-A.y);return {id,x,y,log:geoLog(g,x,y),eau:+g.nappe(x,y).toFixed(1),d,vu:(A.type==='lentille'||A.type==='poche')&&d<R}};
+  const E0=sondage('E0',e0.x,e0.y);
+  const cx=bat.x+bat.w/2,cy=bat.y+bat.h/2,dir=expDir(A.x-cx,A.y-cy),fis=[];
+  if(A.type!=='nappe')for(let i=0;i<6;i++)fis.push({x:+Math.max(bat.x+1,Math.min(bat.x+bat.w-1,A.x+gauss(r)*2.5)).toFixed(1),y:+Math.max(bat.y+1,Math.min(bat.y+bat.h-1,A.y+gauss(r)*2.5)).toFixed(1),a:r()*3.14});
+  const constat=A.type==='lentille'?['Dix ans après la livraison : fissures en escalier sur les murs, portes qui coincent, dallage déformé en cuvette.','Les désordres se concentrent '+dir+' du bâtiment.']
+    :A.type==='poche'?['Dix ans après la livraison : le tassement se poursuit, avec des désordres localisés : fissures et marche dans le dallage.','Les désordres se concentrent '+dir+' du bâtiment.']
+    :['Dix ans après la livraison : humidité et salpêtre au sous-sol, remontées d’eau après les pluies.','Les désordres touchent tout le sous-sol, sans zone privilégiée.'];
+  return {g,A,R,bat,E0,fis,constat,sond:[],diag:null,rem:null,rendu:false,code:g.code+'-EXP1'};
+}
+function expScore(){const E=EXP,A=E.A,dOk=E.diag===A.type,vu=E.sond.some(s=>s.vu),near=E.sond.some(s=>s.d<2*E.R);
+  const rec=A.type==='nappe'?(E.sond.length?25:0):vu?25:near?10:0,eco=dOk?(E.sond.length<=3?10:E.sond.length===4?6:3):0,rem=Math.round(EXP_REM[A.type][E.rem]*15);
+  return {diag:dOk?50:0,rec,eco,rem,total:(dOk?50:0)+rec+eco+rem,dOk,vu}}
+function expAct(k,v){
+  if(!EXP||EXP.rendu)return;
+  if(k==='xs'){const [X,Y]=v.split('-').map(Number),x=+(X*EXP_CELL+EXP_CELL/2).toFixed(1),y=+(Y*EXP_CELL+EXP_CELL/2).toFixed(1);
+    if(EXP.sond.length<EXP_MAX&&!EXP.sond.some(s=>s.x===x&&s.y===y)){const g=EXP.g,A=EXP.A,d=Math.hypot(x-A.x,y-A.y);EXP.sond.push({id:'S'+(EXP.sond.length+1),x,y,log:geoLog(g,x,y),eau:+g.nappe(x,y).toFixed(1),d,vu:(A.type==='lentille'||A.type==='poche')&&d<EXP.R})}}
+  else if(k==='xu'){EXP.sond.pop()}
+  else if(k==='xd')EXP.diag=v;else if(k==='xr')EXP.rem=v;
+  else if(k==='xok'&&EXP.sond.length&&EXP.diag&&EXP.rem)EXP.rendu=true;
+}
+function geoSinistre(){
+  const E=EXP,g=E.g,W=g.dom.w,H=g.dom.h,A=E.A,rendu=E.rendu,ch=(grp,val,lab)=>`<button class="chip${GEO[grp]===val?' on':''}" data-geo="${grp}:${val}">${lab}</button>`;
+  let plan=`<rect x="0" y="0" width="${W}" height="${H}" fill="#e7e1cc"/>`;
+  g.emprises.forEach(e=>{if(e!==E.bat)plan+=`<rect x="${e.x}" y="${H-e.y-e.h}" width="${e.w}" height="${e.h}" fill="rgba(23,48,44,.06)" stroke="var(--ink)" stroke-width=".3" stroke-dasharray="2 1"/>`});
+  plan+=`<rect x="${E.bat.x}" y="${H-E.bat.y-E.bat.h}" width="${E.bat.w}" height="${E.bat.h}" fill="rgba(23,48,44,.18)" stroke="var(--ink)" stroke-width=".8"/><text x="${E.bat.x+E.bat.w/2}" y="${H-E.bat.y-E.bat.h-1.6}" font-size="4.5" text-anchor="middle" fill="var(--ink)" stroke="#e7e1cc" stroke-width="1.4" paint-order="stroke">Bâtiment sinistré</text>`;
+  E.fis.forEach(f=>{const dx=Math.cos(f.a)*1.6,dy=Math.sin(f.a)*1.6;plan+=`<path d="M${f.x-dx} ${H-f.y+dy}l${dx} ${-dy*.3}l${-dx*.4} ${-dy*.6}l${dx*1.4} ${-dy*.2}" fill="none" stroke="var(--bad)" stroke-width=".6"/>`});
+  [E.E0,...E.sond].forEach(s=>{plan+=`<circle cx="${s.x}" cy="${H-s.y}" r="1.7" fill="${s===E.E0?'var(--mute)':'var(--ink)'}"/><text x="${s.x+2.6}" y="${H-s.y-2}" font-size="5" font-weight="700" fill="var(--ink)">${s.id}</text>`});
+  if(rendu){plan+=A.type==='nappe'?'':`<circle cx="${A.x}" cy="${H-A.y}" r="${E.R}" fill="none" stroke="var(--bad)" stroke-width=".8" stroke-dasharray="3 2"/>`}
+  let grid='';if(!rendu&&E.sond.length<EXP_MAX)for(let X=0;X<W/EXP_CELL;X++)for(let Y=0;Y<H/EXP_CELL;Y++)grid+=`<rect x="${X*EXP_CELL}" y="${H-(Y+1)*EXP_CELL}" width="${EXP_CELL}" height="${EXP_CELL}" fill="rgba(0,0,0,0.001)" data-geo="xs:${X}-${Y}" style="cursor:crosshair"/>`;
+  const nom=id=>id==='subs'?g.C.subs:GEO_SOL[id].nom;
+  const logs=[E.E0,...E.sond].map(s=>`<tr><td style="vertical-align:top"><b>${s.id}</b><br><span class="mut">x ${geoVirg(s.x)}<br>y ${geoVirg(s.y)}</span></td><td>${s.log.map(l=>`${geoVirg(l.top)} à ${geoVirg(l.bottom)} m : ${nom(l.id)}`).join('<br>')}</td><td style="white-space:nowrap">${geoVirg(s.eau)} m</td></tr>`).join('');
+  const b=(grp,val,lab,cur)=>`<button class="chip${cur===val?' on':''}" data-geo="${grp}:${val}"${rendu?' disabled':''}>${lab}</button>`;
+  const pret=E.sond.length&&E.diag&&E.rem;
+  let fin='';
+  if(rendu){
+    const S=expScore(),K=GEO_CAUS[A.type].sup,B=GEO_CAUS[A.type][geoMeilleure(A.type)],V=geoVues(g);
+    fin=`<div class="panel"><h2>Score : ${S.total} / 100</h2><p style="font-size:13.5px;margin:0">Diagnostic : ${S.diag} / 50 · reconnaissance : ${S.rec} / 25 · sobriété : ${S.eco} / 10 · réparation : ${S.rem} / 15.</p></div>
+    <div class="panel"><h2>Ce qui s’est passé</h2><p style="font-size:13.5px;margin:0">Cause réelle : <b>${EXP_CAUSES[A.type]}</b>${S.dOk?' (ton diagnostic est juste)':' (ton diagnostic : '+EXP_CAUSES[E.diag].toLowerCase()+')'}.<br>L’étude initiale avait un seul sondage (E0), loin de la cause : ${A.type==='nappe'?'elle a repris un niveau d’eau ancien, trop bas ('+geoVirg(g.doc.nappe)+' m contre '+geoVirg(+g.nappe(A.x,A.y).toFixed(1))+' m environ).':'il ne pouvait pas la voir.'} Le bâtiment a été posé sur ${GEO_METH.sup}.<br>Symptôme attendu à dix ans (table de causalité) : ${K.dix}. Gravité : ${K.gl}. Surcoût : ${K.sl}.<br>Méthode adaptée dès l’origine : ${GEO_METH[geoMeilleure(A.type)]} (${B.dix.toLowerCase()} ; gravité ${B.gl}).</p>
+    <p style="font-size:13.5px;margin:8px 0 0">Réparation choisie : <b>${EXP_REMNOM[E.rem]}</b> (adéquation ${Math.round(EXP_REM[A.type][E.rem]*100)} %).${S.vu||A.type==='nappe'?'':' Aucun de tes sondages n’a traversé la cause : tu as diagnostiqué sans la voir.'}</p><p class="mut" style="font-size:12px;margin:6px 0 0">Table de causalité et adéquation des réparations provisoires, à faire valider par un géotechnicien.</p></div>
+    <div class="panel"><h2>La réalité cachée</h2><svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Plan avec la réalité cachée" style="max-width:560px;display:block">${V.plan}</svg><svg viewBox="-2 -5 ${W+4} ${V.D*V.sz+8}" width="100%" role="img" aria-label="Coupe géologique avec la nappe" style="max-width:560px;display:block;margin-top:8px">${V.cp}</svg></div>`}
+  return `<div class="hero"><button class="btn" data-theme="hub" style="margin-bottom:8px">Changer de thème</button><h1>Sous nos pieds</h1><p class="sub" style="margin:0 0 6px;font-weight:600">Géotechnicien : expertise d’un sinistre</p></div>
+  ${geoModes()}
+  <div class="panel"><b>Mission.</b> Un bâtiment (${GEO_PROJ[g.proj].nom.toLowerCase()}, ${g.C.nom.toLowerCase()}) présente des désordres. Tu es l’expert : place jusqu’à ${EXP_MAX} sondages sur le plan en touchant la carte, remonte à la cause, puis choisis la réparation. Moins de sondages donnent une meilleure note de sobriété, mais il faut voir la cause. Version de travail : valeurs de sol provisoires, non validées par un géotechnicien.</div>
+  <div class="panel"><h2>Constat</h2><p style="font-size:13.5px;margin:0">${E.constat.join('<br>')}</p></div>
+  <div class="panel"><h2>Plan (touche pour placer un sondage)</h2><svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Plan du site : touche une case pour placer un sondage" style="max-width:560px;display:block">${plan}${grid}</svg><p class="mut" style="font-size:12px;margin:4px 0 0">Traits rouges : désordres relevés sur le bâtiment. E0 : seul sondage de l’étude initiale. Sondages posés : ${E.sond.length} sur ${EXP_MAX}.</p>${rendu?'':`<div class="prog"><button class="btn" data-geo="xu:0"${E.sond.length?'':' disabled'}>Retirer le dernier sondage</button></div>`}</div>
+  <div class="panel" style="overflow-x:auto"><h2>Logs</h2><table style="font-size:12.5px;border-collapse:collapse;width:100%"><thead><tr><th style="text-align:left">Sondage</th><th style="text-align:left">Coupe</th><th>Eau</th></tr></thead><tbody>${logs}</tbody></table></div>
+  <div class="panel"><h2>Documents de l’étude initiale</h2><p style="font-size:13.5px;margin:0">${g.doc.lignes.join('<br>')}</p></div>
+  <div class="panel"><h2>Ton diagnostic</h2><div class="wrapchips">${Object.keys(EXP_CAUSES).map(k=>b('xd',k,EXP_CAUSES[k],E.diag)).join('')}</div></div>
+  <div class="panel"><h2>Ta réparation</h2><div class="wrapchips">${Object.keys(EXP_REMNOM).map(k=>b('xr',k,EXP_REMNOM[k],E.rem)).join('')}</div></div>
+  ${rendu?'':`<div class="prog"><button class="btn pri" data-geo="xok:0"${pret?'':' disabled'}>Rendre mon expertise</button></div>`}
+  ${fin}
+  <div style="font-size:13px;font-weight:600;margin-top:10px">Contexte</div><div class="wrapchips">${Object.keys(GEO_CTX).map(k=>ch('ctx',k,GEO_CTX[k].nom)).join('')}</div>
+  <div style="font-size:13px;font-weight:600">Projet</div><div class="wrapchips">${Object.keys(GEO_PROJ).map(k=>ch('proj',k,GEO_PROJ[k].nom)).join('')}</div>
+  <div style="font-size:13px;font-weight:600">Aléa</div><div class="wrapchips">${['alea',...g.C.aleas].map(k=>ch('alea',k,GEO_ALEA[k])).join('')}</div>
+  <div class="prog"><input class="inp" id="geoSeed" inputmode="numeric" value="${GEO.seed}" aria-label="Graine"><button class="btn" data-geo="load:0">Charger la graine</button><button class="btn" data-geo="new:0">Nouveau sinistre</button></div>
+  <p class="mut mono" style="font-size:12px">${E.code}</p>`;
+}
+let EXP=null;
 let GEOMODE='apercu', ADT=null;
 function auScore(){return ADT.claims.reduce((a,c,i)=>a+((ADT.rep[i]==='ok')===c.ok?20:0),0)}
-function geoModes(){const b=(m,l)=>`<button class="chip${GEOMODE===m?' on':''}" data-geo="mode:${m}">${l}</button>`;return `<div class="wrapchips">${b('audit','Audit d’un rapport')}${b('apercu','Aperçu du générateur')}</div>`}
+function geoModes(){const b=(m,l)=>`<button class="chip${GEOMODE===m?' on':''}" data-geo="mode:${m}">${l}</button>`;return `<div class="wrapchips">${b('audit','Audit d’un rapport')}${b('sinistre','Expertise d’un sinistre')}${b('apercu','Aperçu du générateur')}</div>`}
 function geoAudit(){
   const g=ADT.g,W=g.dom.w,H=g.dom.h,A=g.alea,rendu=ADT.rendu,ch=(grp,val,lab)=>`<button class="chip${GEO[grp]===val?' on':''}" data-geo="${grp}:${val}">${lab}</button>`;
   let plan=`<rect x="0" y="0" width="${W}" height="${H}" fill="#e7e1cc"/>`;
@@ -1519,6 +1594,7 @@ function geoVues(g){
 }
 function geoTheme(){
   if(GEOMODE==='audit'&&ADT) return geoAudit();
+  if(GEOMODE==='sinistre'&&EXP) return geoSinistre();
   const g=geoGen(GEO.seed,GEO),W=g.dom.w,H=g.dom.h,C=g.C,ch=(grp,val,lab)=>`<button class="chip${GEO[grp]===val?' on':''}" data-geo="${grp}:${val}">${lab}</button>`;
   const V=geoVues(g),{plan,cp,D,ids,A,sz}=V;
   const sol=id=>{const s=g.sol[id],d=GEO_SOL[id];return `<tr><td>${id==='subs'?C.subs:d.nom}</td>${['g','phi','c','cu','Cc','e0','cv','Em','pl'].map(k=>`<td>${s[k]!==undefined?String(s[k]).replace('.',','):''}</td>`).join('')}</tr>`};
@@ -1549,7 +1625,7 @@ function hubHtml(enCours){
   +(enCours?`<div class="panel" style="margin:0 0 12px"><h2>Partie en cours</h2><p class="mut" style="font-size:13px;margin:0 0 8px">${G.site.nom} · ${G.TT.court} · ${eur(G.budget)} restants</p><button class="btn pri bigGo" id="bBack">Reprendre ma partie</button></div>`:'')
   +card('ssp','Diagnostic de site pollué','Archives, sondages, piézomètres, budget et délais : retrouve les sources de pollution et dis si le puits du hameau est menacé.','Ouvrir le thème')
   +card('hyd','Hydrogéologue','Un dossier de cinq missions de calcul sur une même nappe : sens d\'écoulement, essai de pompage, temps de transfert, périmètre de protection, puits.','Ouvrir le thème')
-  +card('geo','Géotechnicien','Reconnaissance d\'un sol pour un projet de construction. Un premier mode est jouable : l\'audit d\'un rapport de reconnaissance (version de travail). Le reste est en conception.','Jouer l\'audit (version de travail)',' soon')
+  +card('geo','Géotechnicien','Reconnaissance d\'un sol pour un projet de construction. Deux modes sont jouables (version de travail) : l\'audit d\'un rapport de reconnaissance et l\'expertise d\'un sinistre. Le reste est en conception.','Jouer (version de travail)',' soon')
   +`<button class="btn" data-set="open" style="width:100%;margin-top:4px">Paramètres : affichage et thème</button>`;
 }
 function hydTheme(){
@@ -2954,7 +3030,7 @@ document.addEventListener('click',e=>{
   if(gs){const g=GLOSS[gs.dataset.g];gp.innerHTML='<b>'+g[0]+'</b>'+g[1];gp.hidden=false;clearTimeout(gp._t);gp._t=setTimeout(()=>{gp.hidden=true},9000);e.stopPropagation();return}
   if(!gp.hidden) gp.hidden=true;
 
-  const t=e.target.closest('button,[data-sel]'); if(!t) return;
+  const t=e.target.closest('button,[data-sel],[data-geo]'); if(!t) return;
   if(t.dataset.set==='open'){openSet();return}
   if(t.dataset.set==='close'){closeSet();return}
   if(t.dataset.theme){setTheme(t.dataset.theme);return}
@@ -3020,11 +3096,11 @@ document.addEventListener('click',e=>{
       break;
     case 'bNew': startOn=true;refresh();window.scrollTo({top:0});break;
     case 'bSame': nouvelle(G.seed,G.opts);break;
-    case 'bTxt': {const e=G.lastEv;if(!e)break;const tx='Sous nos pieds V1.42, '+defiCode()+'\nScore : '+Math.round(e.total)+' / 100 (seuil '+G.diff.seuil+')\n\n'+e.lignes.map(l=>l.nom+' : '+l.pts.toFixed(1)+(l.max?' / '+l.max:'')+'\n  '+l.com).join('\n');
+    case 'bTxt': {const e=G.lastEv;if(!e)break;const tx='Sous nos pieds V1.43, '+defiCode()+'\nScore : '+Math.round(e.total)+' / 100 (seuil '+G.diff.seuil+')\n\n'+e.lignes.map(l=>l.nom+' : '+l.pts.toFixed(1)+(l.max?' / '+l.max:'')+'\n  '+l.com).join('\n');
       const ok=()=>{t.textContent='Bilan copié'},ko=()=>{t.textContent='Copie impossible ici';$('bilanTxt').hidden=false;$('bilanTxt').value=tx;$('bilanTxt').select()};
       try{navigator.clipboard.writeText(tx).then(ok,ko)}catch(x){ko()}break}
     case 'bAvis': {const g=n=>{const e=document.querySelector('input[name="'+n+'"]:checked');return e?e.value:'non répondu'};
-      const tx='Avis V1.42, '+defiCode()+', score '+Math.round(G.lastEv?G.lastEv.total:0)+'\nClarté : '+g('av1')+'\nDifficulté : '+g('av2')+'\nTéléphone : '+g('av3')+'\nPoints perdus compris : '+g('av4')+'\nRemarque : '+($('avL').value||'aucune');
+      const tx='Avis V1.43, '+defiCode()+', score '+Math.round(G.lastEv?G.lastEv.total:0)+'\nClarté : '+g('av1')+'\nDifficulté : '+g('av2')+'\nTéléphone : '+g('av3')+'\nPoints perdus compris : '+g('av4')+'\nRemarque : '+($('avL').value||'aucune');
       const ok=()=>{t.textContent='Avis copié, envoie-le à Guy'},ko=()=>{t.textContent='Copie impossible, sélectionne le texte';$('bilanTxt').hidden=false;$('bilanTxt').value=tx;$('bilanTxt').select()};
       try{navigator.clipboard.writeText(tx).then(ok,ko)}catch(x){ko()}break}
     case 'bRev': G.reveal=!G.reveal;$('corrLeg').hidden=!G.reveal;draw();break;

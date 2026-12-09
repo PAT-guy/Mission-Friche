@@ -1,6 +1,6 @@
-# Mode Géotechnicien de « Sous nos pieds » : document de conception (V0.5)
+# Mode Géotechnicien de « Sous nos pieds » : document de conception (V0.6)
 
-Statut : conception, plus un générateur de site et un premier mode jouable, l'Audit d'un rapport G2 (V1.41, valeurs et règles provisoires). Les autres modes ne sont pas codés. Les normes et les valeurs citées sont à faire vérifier par un géotechnicien avant toute publication comme contenu validé. Public visé : licence et master, usage pédagogique et scientifique.
+Statut : conception, plus un générateur de site et deux modes jouables, l'Audit d'un rapport G2 (V1.41) et l'Expertise d'un sinistre (V1.43), à valeurs et règles provisoires. Les autres modes ne sont pas codés. Les normes et les valeurs citées sont à faire vérifier par un géotechnicien avant toute publication comme contenu validé. Public visé : licence et master, usage pédagogique et scientifique.
 
 ## Thèmes, modes et paramètres
 
@@ -70,6 +70,16 @@ Trois saveurs de rapport : sain ; anomalie niée alors qu'un sondage la voit (ou
 Contrôle automatique (`tests/audit_check.js`, 1 280 parties) : table de causalité complète, déterminisme, sondages dans le site, vérité des affirmations cohérente avec les logs, score parfait à 100 et score inversé à 0, part d'affirmations fausses dans des bornes. Quatre mutations volontaires sont détectées.
 
 Limites : une seule couche citée pour la cohésion, pas de corrélation hors plage ni de nappe oubliée dans un seul sondage, sondages posés sans choix de l'élève, table de causalité provisoire.
+
+## Expertise d'un sinistre (codé en V1.43, à faire valider)
+
+Un bâtiment présente des désordres dix ans après sa livraison, posé sur des semelles. Le constat décrit les symptômes (fissures en escalier, tassement localisé, humidité du sous-sol) et leur côté d'apparition sur le bâtiment. L'élève pose jusqu'à 5 sondages en touchant le plan, lit leurs logs et compare avec l'étude initiale, qui n'avait qu'un sondage (E0) loin de la cause et un niveau de nappe ancien. Il choisit ensuite le diagnostic (lentille d'argile molle, ancienne fouille mal remblayée, nappe plus haute que prévu, défaut d'exécution) et la réparation (micropieux, injection, drainage et cuvelage, surveillance).
+
+Notation sur 100 : diagnostic 50, reconnaissance 25 (un sondage a traversé la cause ; pour la nappe, au moins un sondage), sobriété 10 (3 sondages ou moins si le diagnostic est juste), adéquation de la réparation 15 (coefficients provisoires). La correction rappelle pourquoi l'étude initiale a raté la cause, le symptôme attendu dans la table de causalité et la méthode qui aurait convenu, puis montre la réalité cachée.
+
+Contrôle (`tests/expertise_check.js`, 960 sinistres) : cause toujours sous le bâtiment, E0 hors de portée de la cause, un sondage sur la cause la voit, argile plus épaisse que dans E0 pour les lentilles, nappe lisible contre le niveau annoncé, jeu parfait à 100, mauvais diagnostic plafonné à 50, plafond de 5 sondages, rendu impossible sans diagnostic. Cinq mutations volontaires sont détectées.
+
+Limites : le sinistre a toujours la même origine (fondations superficielles posées sur un aléa non vu), pas de défaut d'exécution réel derrière l'option correspondante, pas de coût de réparation chiffré, cellules de 5 m peu précises sur téléphone.
 
 ## Générateur (état dans la V1.39)
 
