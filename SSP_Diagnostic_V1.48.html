@@ -1449,7 +1449,8 @@ function auditGen(o){
 let GEO={seed:4242,ctx:'alluv',proj:'pavillon',alea:'alea'};
 function geoAct(a){
   const [k,v]=a.split(':');
-  if(k==='mode'){GEOMODE=v;ADT=v==='audit'?auditGen(GEO):null;EXP=v==='sinistre'?expGen(GEO):null;CH=v==='chantier'?chGen(GEO):null;DU=v==='duel'?duelGen(GEO):null;OF=v==='forer'?ofGen(GEO):null;CF=v==='carotte'?cfGen(CF?CF.niv:1,GEO.seed,cfMem()):null;redessinerDepart();return}
+  if(k==='mode'){GEOMODE=v;ADT=v==='audit'?auditGen(GEO):null;EXP=v==='sinistre'?expGen(GEO):null;CH=v==='chantier'?chGen(GEO):null;DU=v==='duel'?duelGen(GEO):null;OF=v==='forer'?ofGen(GEO):null;CF=v==='carotte'?cfGen(CF?CF.niv:1,GEO.seed,cfMem()):null;TS=v==='tassement'?tsGen(GEO.seed,GEO.proj):null;redessinerDepart();return}
+  if(k==='tc'||k==='tv'||k==='to'||k==='tn'){tsAct(k,v);redessinerDepart();return}
   if(k==='fl'){CF=cfGen(+v,GEO.seed,cfMem());redessinerDepart();return}
   if(k==='fa'||k==='fn'){cfAct(k,v);redessinerDepart();return}
   if(k==='os'||k==='ou'||k==='op'||k==='ook'){ofAct(k,v);redessinerDepart();if(k==='ook')window.scrollTo({top:document.body.scrollHeight});return}
@@ -1468,6 +1469,7 @@ function geoAct(a){
   if(GEOMODE==='duel')DU=duelGen(GEO);
   if(GEOMODE==='forer')OF=ofGen(GEO);
   if(GEOMODE==='carotte')CF=cfGen(CF?CF.niv:1,GEO.seed,cfMem());
+  if(GEOMODE==='tassement')TS=tsGen(GEO.seed,GEO.proj);
   redessinerDepart();
 }
 /* ---- GÉOTECHNICIEN : Expertise d'un sinistre (mission de type G5), à faire valider ---- */
@@ -1798,9 +1800,82 @@ function geoCarotte(){
   return entete+`<div class="panel"><h2>Question ${C.i+1} / ${C.qs.length}</h2><p style="font-size:14px;margin:0 0 6px">${q.txt}</p>${extra}${opts}
   ${fait?`<p style="font-size:13.5px;margin:8px 0 0"><b>${q.opts[rep].ok?'Juste.':'Raté.'}</b> ${q.expl}</p><div class="prog"><button class="btn pri" data-geo="fn:0">${C.i<C.qs.length-1?'Question suivante':'Voir mon score'}</button></div>`:''}</div>`+pied}
 let CF=null;
+/* ---- GÉOTECHNICIEN : Tassement guidé (contexte alluvial, argile molle sous charge, formules simplifiées à faire valider) ---- */
+const TS_SADM={pavillon:0.05,entrepot:0.25,immeuble:0.06,remblai:0.30}, // tassement admissible en m selon l’ouvrage, provisoire
+   TS_GW=10, TS_TV90=0.848, TS_PTS={cc:15,s0:15,s:25,dr:10,t:15,dec:20};
+const TS_DEC={accepter:'Accepter le tassement : fondations superficielles',precharger:'Précharger (remblai provisoire) puis construire',ameliorer:'Améliorer le sol (inclusions rigides ou drains)'};
+const tsFmt=(x,n)=>geoVirg(+x.toFixed(n));
+function tsCalc(g,P){
+  const L=g.couches(P.x,P.y),ar=L.find(a=>a.id==='argile'),w=+g.nappe(P.x,P.y).toFixed(2),S=g.sol.argile,H=+(ar.bottom-ar.top).toFixed(2),zm=(ar.top+ar.bottom)/2;
+  const sv=z=>L.reduce((a,l)=>l.id==='subs'?a:a+g.sol[l.id].g*Math.max(0,Math.min(z,l.bottom)-l.top),0),sp=z=>sv(z)-TS_GW*Math.max(0,z-w);
+  const e=g.emprises[0],B=e.w,Ll=e.h,q=e.q,dq=q*B*Ll/((B+zm)*(Ll+zm)),s0=sp(zm),Cc=S.Cc,e0=S.e0,cv=S.cv;
+  const tass=(sig0,c)=>c*H/(1+e0)*Math.log10((sig0+dq)/sig0);
+  const hdr=H/2,t90=TS_TV90*hdr*hdr/cv;
+  return {L,ar,w,H,zm,sv,sp,B,Ll,q,dq,s0,Cc,e0,cv,s:tass(s0,Cc),tass,hdr,t90,top:sp(ar.top),bot:sp(ar.bottom),svm:sv(zm)}
+}
+function tsClasse(c,pj){const s=c.s,t=c.t90,a=TS_SADM[pj];return s<=0.8*a?'accepter':(s>=1.2*a&&t<=1)?'precharger':(s>=1.2*a&&t>=3)?'ameliorer':null}
+function tsChoix(r,bonne,pool,seuil,fmt){ // trois leurres tirés dans la liste, tous distants d'au moins "seuil" en rapport entre eux et de la bonne valeur
+  const ordre=cfShuffle(r,pool),sel=[{k:'ok',v:bonne,lab:fmt(bonne),ok:true}];
+  for(const p of ordre){if(sel.length>=4)break;const lab=fmt(p.v);if(sel.every(o=>Math.max(o.v,p.v)/Math.min(o.v,p.v)>=seuil&&fmt(o.v)!==lab))sel.push({k:p.k,v:p.v,lab,ok:false,why:p.why})}
+  return sel.length===4?cfShuffle(r,sel):null}
+function tsGen(seed,proj){
+  const rr=mulberry(seed*29+1),cible=['precharger','ameliorer','accepter'][Math.floor(rr()*3)],pr=[proj,...Object.keys(GEO_PROJ).filter(k=>k!==proj)];
+  for(let t=0;t<900;t++){
+    const s=seed*53+t,pj=pr[t%pr.length],g=geoGen(s,{ctx:'alluv',proj:pj,alea:'alea'}),e=g.emprises[0],P={x:+(e.x+e.w/2).toFixed(1),y:+(e.y+e.h/2).toFixed(1)},c=tsCalc(g,P);
+    if(tsClasse(c,pj)!==cible)continue;
+    const r=mulberry(s*7+3),f1=x=>tsFmt(x,0)+' kPa',fs=x=>tsFmt(x*100,1)+' cm',ft=x=>x<10?tsFmt(x,1)+(x<2?' an':' ans'):tsFmt(x,0)+' ans';
+    const s0o=tsChoix(r,c.s0,[{k:'tot',v:c.svm,why:'contrainte totale : l’eau n’est pas retranchée'},{k:'bas',v:c.bot,why:'contrainte au bas de la couche, pas à mi-hauteur'},{k:'haut',v:c.top,why:'contrainte en tête de couche, pas à mi-hauteur'}],1.15,f1);
+    const so=tsChoix(r,c.s,[{k:'ln',v:c.s*Math.LN10,why:'logarithme népérien au lieu du décimal (facteur 2,3)'},{k:'e0',v:c.s*(1+c.e0),why:'oubli de la division par (1 + e0)'},{k:'tot',v:c.tass(c.svm,c.Cc),why:'contrainte totale au lieu de la contrainte effective'},{k:'cs',v:c.s*0.2,why:'indice de gonflement au lieu de l’indice de compression'},{k:'demi',v:c.s*0.5,why:'moitié de l’épaisseur de la couche seulement'}],1.3,fs);
+    const to=tsChoix(r,c.t90,[{k:'t99',v:c.t90*2.1,why:'temps de 99 % de consolidation au lieu de 90 %'},{k:'simple',v:c.t90*4,why:'drainage simple (Hdr = H) au lieu de double'},{k:'h4',v:c.t90*0.25,why:'chemin de drainage H/4 au lieu de H/2'},{k:'tv',v:c.t90*0.59,why:'Tv = 0,5 au lieu de 0,848'}],1.3,ft);
+    if(!s0o||!so||!to)continue;
+    const dec=tsClasse(c,pj),pts=[100,200,400,800].map(sig=>({sig,e:+(c.e0-c.Cc*Math.log10(sig/100)).toFixed(3)}));
+    const decTxt={accepter:'Le tassement ('+fs(c.s)+') reste sous la limite de '+tsFmt(TS_SADM[pj]*100,0)+' cm : fondations superficielles, sans traitement.',precharger:'Le tassement ('+fs(c.s)+') dépasse la limite de '+tsFmt(TS_SADM[pj]*100,0)+' cm, mais l’argile se consolide vite (t90 de '+ft(c.t90)+') : un remblai de préchargement réalise le tassement avant la construction.',ameliorer:'Le tassement ('+fs(c.s)+') dépasse la limite de '+tsFmt(TS_SADM[pj]*100,0)+' cm et l’argile met '+ft(c.t90)+' à se consolider : attendre est impossible, il faut traiter le sol.'}[dec];
+    return {g,P,c,dec,pts,proj:pj,seed,s,steps:{s0:s0o,s:so,t:to},decTxt,ans:{},step:0,cc:0.1,fin:false,code:g.code+'-TAS1'}}
+  return null}
+function tsOk(T,id){const a=T.ans[id];if(a===undefined)return false;
+  if(id==='cc')return Math.abs(a-T.c.Cc)/T.c.Cc<=0.15;
+  if(id==='dr')return a==='double';
+  if(id==='dec')return a===T.dec;
+  return T.steps[id][a].ok}
+function tsScore(T){let tot=0,det={};for(const id of Object.keys(TS_PTS)){let p=0;if(id==='cc'){const a=T.ans.cc;if(a!==undefined){const er=Math.abs(a-T.c.Cc)/T.c.Cc;p=er<=0.15?TS_PTS.cc:er<=0.30?8:0}}else p=tsOk(T,id)?TS_PTS[id]:0;det[id]=p;tot+=p}return {tot,det}}
+const TS_ORDRE=['cc','s0','s','dr','t','dec'];
+function tsAct(k,v){const T=TS;if(!T||T.fin)return;const id=TS_ORDRE[T.step];
+  if(k==='tc'){if(T.ans.cc===undefined&&id==='cc')T.cc=+Math.max(0.05,Math.min(1.5,T.cc+(+v)/100)).toFixed(2)}
+  else if(k==='tv'){if(id==='cc'&&T.ans.cc===undefined)T.ans.cc=T.cc}
+  else if(k==='to'){if(id!=='cc'&&T.ans[id]===undefined)T.ans[id]=id==='dr'||id==='dec'?v:+v}
+  else if(k==='tn'){if(T.ans[id]===undefined)return;if(T.step<TS_ORDRE.length-1)T.step++;else T.fin=true}}
+function geoTassement(){
+  const T=TS,ch=(grp,val,lab)=>`<button class="chip${GEO[grp]===val?' on':''}" data-geo="${grp}:${val}">${lab}</button>`;
+  const entete=`<div class="hero"><button class="btn" data-theme="hub" style="margin-bottom:8px">Changer de thème</button><h1>Sous nos pieds</h1><p class="sub" style="margin:0 0 6px;font-weight:600">Géotechnicien : tassement guidé</p></div>${geoModes()}`;
+  if(!T)return entete+`<div class="panel">Aucun site adapté trouvé pour cette graine : change de graine.</div>`;
+  const c=T.c,g=T.g,pied=`<div style="font-size:13px;font-weight:600;margin-top:10px">Projet</div><div class="wrapchips">${Object.keys(GEO_PROJ).map(k=>ch('proj',k,GEO_PROJ[k].nom)).join('')}</div><div class="prog"><input class="inp" id="geoSeed" inputmode="numeric" value="${GEO.seed}" aria-label="Graine"><button class="btn" data-geo="load:0">Charger la graine</button><button class="btn" data-geo="new:0">Nouveau site</button></div><p class="mut mono" style="font-size:12px">${T.code}</p>`;
+  const nom=id=>GEO_SOL[id].nom;
+  const site=`<div class="panel"><h2>Le site</h2><p style="font-size:13.5px;margin:0">${GEO_PROJ[T.proj].nom}, emprise ${c.B} × ${c.Ll} m, charge ${c.q} kPa. Coupe sous l’ouvrage : ${c.L.filter(l=>l.id!=='subs').map(l=>nom(l.id).toLowerCase()+' de '+tsFmt(l.top,1)+' à '+tsFmt(l.bottom,1)+' m').join(' ; ')}. Nappe à ${tsFmt(c.w,1)} m. Poids volumiques : ${c.L.filter(l=>l.id!=='subs').map(l=>nom(l.id).toLowerCase()+' '+tsFmt(g.sol[l.id].g,1)+' kN/m³').join(', ')} ; γw = 10 kN/m³. e0 = ${tsFmt(c.e0,2)} ; cv = ${tsFmt(c.cv,1)} m²/an. Charge répartie à mi-couche : Δσ = ${tsFmt(c.dq,0)} kPa (diffusion simplifiée). Limite admissible pour cet ouvrage : ${tsFmt(TS_SADM[T.proj]*100,0)} cm.</p></div>`;
+  if(T.fin){const S=tsScore(T);
+    return entete+site+`<div class="panel"><h2>Score : ${S.tot} / 100</h2><p style="font-size:13.5px;margin:0">Cc ${S.det.cc} / ${TS_PTS.cc} · σ'0 ${S.det.s0} / ${TS_PTS.s0} · tassement ${S.det.s} / ${TS_PTS.s} · drainage ${S.det.dr} / ${TS_PTS.dr} · t90 ${S.det.t} / ${TS_PTS.t} · décision ${S.det.dec} / ${TS_PTS.dec}.</p><p class="mut" style="font-size:12px;margin:6px 0 0">Formules simplifiées (contrainte au milieu de la couche, tassement unique de consolidation primaire, diffusion 2:1) et limites admissibles par ouvrage provisoires, à faire valider par un géotechnicien.</p><div class="prog"><button class="btn pri" data-geo="new:0">Nouveau site</button></div></div>`+pied}
+  const id=TS_ORDRE[T.step],fait=T.ans[id]!==undefined,etape=`Étape ${T.step+1} / ${TS_ORDRE.length}`;
+  const opt=(lab,i,ok,sel)=>`<button class="chip${sel?' on':''}" data-geo="to:${i}"${fait?' disabled':''} style="display:block;width:100%;text-align:left;margin:4px 0${fait&&ok?';border-color:var(--good,#2a7)':''}${fait&&sel&&!ok?';border-color:var(--bad)':''}">${lab}${fait&&ok?' ✓':''}</button>`;
+  let corps='',expl='';
+  if(id==='cc'){const tab=`<table style="font-size:12.5px;border-collapse:collapse"><tr><th style="text-align:left;padding-right:10px">σ' (kPa)</th>${T.pts.map(p=>`<td style="padding:0 8px">${p.sig}</td>`).join('')}</tr><tr><th style="text-align:left">e</th>${T.pts.map(p=>`<td style="padding:0 8px">${geoVirg(p.e)}</td>`).join('')}</tr></table>`;
+    const bt=(d,l)=>`<button class="chip" data-geo="tc:${d}"${fait?' disabled':''}>${l}</button>`;
+    corps=`<p style="font-size:14px;margin:0 0 6px">Essai œdométrique sur l’argile : relève l’indice de compression Cc (pente de e en fonction du logarithme décimal de σ').</p>${tab}<p style="font-size:20px;font-weight:700;margin:8px 0">Cc = ${tsFmt(T.cc,2)}</p><div class="wrapchips">${bt(-10,'−0,10')}${bt(-1,'−0,01')}${bt(1,'+0,01')}${bt(10,'+0,10')}</div>${fait?'':`<div class="prog"><button class="btn pri" data-geo="tv:0">Valider ce Cc</button></div>`}`;
+    expl=`Cc = (e à 100 kPa − e à 800 kPa) / log10(8) = ${tsFmt((T.pts[0].e-T.pts[3].e)/Math.log10(8),2)}. Tolérance acceptée : 15 %.${fait?' Tu as retenu '+tsFmt(T.ans.cc,2)+'.':''}`}
+  else if(id==='s0'){const o=T.steps.s0;corps=`<p style="font-size:14px;margin:0 0 6px">Quelle est la contrainte effective verticale initiale σ'0 au milieu de l’argile (profondeur ${tsFmt(c.zm,1)} m) ?</p>${o.map((x,i)=>opt(x.lab,i,x.ok,T.ans.s0===i)).join('')}`;
+    expl=`σ'0 = Σ γ·h − γw·(z − nappe) = ${tsFmt(c.svm,0)} − ${TS_GW} × (${tsFmt(c.zm,1)} − ${tsFmt(c.w,1)}) = ${tsFmt(c.s0,0)} kPa.`+(T.ans.s0!==undefined&&!o[T.ans.s0].ok?' Ton choix : '+o[T.ans.s0].why+'.':'')}
+  else if(id==='s'){const o=T.steps.s;corps=`<p style="font-size:14px;margin:0 0 6px">Avec Cc = ${tsFmt(c.Cc,2)}, e0 = ${tsFmt(c.e0,2)}, H = ${tsFmt(c.H,1)} m, σ'0 = ${tsFmt(c.s0,0)} kPa et Δσ = ${tsFmt(c.dq,0)} kPa, quel est le tassement de consolidation ?</p><p class="mut" style="font-size:12.5px;margin:0 0 6px">s = Cc · H / (1 + e0) · log10((σ'0 + Δσ) / σ'0)</p>${o.map((x,i)=>opt(x.lab,i,x.ok,T.ans.s===i)).join('')}`;
+    expl=`s = ${tsFmt(c.Cc,2)} × ${tsFmt(c.H,1)} / ${tsFmt(1+c.e0,2)} × log10(${tsFmt(c.s0+c.dq,0)} / ${tsFmt(c.s0,0)}) = ${tsFmt(c.s*100,1)} cm.`+(T.ans.s!==undefined&&!o[T.ans.s].ok?' Ton choix : '+o[T.ans.s].why+'.':'')}
+  else if(id==='dr'){const bt=(v,l)=>`<button class="chip${T.ans.dr===v?' on':''}" data-geo="to:${v}"${fait?' disabled':''} style="display:block;width:100%;text-align:left;margin:4px 0${fait&&v==='double'?';border-color:var(--good,#2a7)':''}${fait&&T.ans.dr===v&&v!=='double'?';border-color:var(--bad)':''}">${l}${fait&&v==='double'?' ✓':''}</button>`;
+    corps=`<p style="font-size:14px;margin:0 0 6px">L’argile (${tsFmt(c.ar.top,1)} à ${tsFmt(c.ar.bottom,1)} m) est encadrée par le limon au-dessus et la grave en dessous, deux couches perméables. Quel drainage retenir pour le calcul du temps ?</p>${bt('simple','Drainage simple : chemin de drainage Hdr = H')}${bt('double','Drainage double : chemin de drainage Hdr = H / 2')}`;
+    expl='L’eau s’échappe par le haut et par le bas : le chemin de drainage est la demi-épaisseur, Hdr = '+tsFmt(c.hdr,2)+' m.'}
+  else if(id==='t'){const o=T.steps.t;corps=`<p style="font-size:14px;margin:0 0 6px">Avec Hdr = ${tsFmt(c.hdr,2)} m et cv = ${tsFmt(c.cv,1)} m²/an, quel est le temps pour atteindre 90 % de la consolidation ?</p><p class="mut" style="font-size:12.5px;margin:0 0 6px">t90 = 0,848 · Hdr² / cv</p>${o.map((x,i)=>opt(x.lab,i,x.ok,T.ans.t===i)).join('')}`;
+    expl=`t90 = 0,848 × ${tsFmt(c.hdr,2)}² / ${tsFmt(c.cv,1)} = ${tsFmt(c.t90,1)} an${c.t90>=2?'s':''}.`+(T.ans.t!==undefined&&!o[T.ans.t].ok?' Ton choix : '+o[T.ans.t].why+'.':'')}
+  else{const bt=(v)=>`<button class="chip${T.ans.dec===v?' on':''}" data-geo="to:${v}"${fait?' disabled':''} style="display:block;width:100%;text-align:left;margin:4px 0${fait&&v===T.dec?';border-color:var(--good,#2a7)':''}${fait&&T.ans.dec===v&&v!==T.dec?';border-color:var(--bad)':''}">${TS_DEC[v]}${fait&&v===T.dec?' ✓':''}</button>`;
+    corps=`<p style="font-size:14px;margin:0 0 6px">Tassement de ${tsFmt(c.s*100,1)} cm (limite ${tsFmt(TS_SADM[T.proj]*100,0)} cm), temps de consolidation à 90 % de ${tsFmt(c.t90,1)} an${c.t90>=2?'s':''}. Quelle décision ?</p>${Object.keys(TS_DEC).map(bt).join('')}`;expl=T.decTxt}
+  return entete+site+`<div class="panel"><h2>${etape}</h2>${corps}${fait?`<p style="font-size:13.5px;margin:8px 0 0"><b>${tsOk(T,id)?'Juste.':'Raté.'}</b> ${expl}</p><div class="prog"><button class="btn pri" data-geo="tn:0">${T.step<TS_ORDRE.length-1?'Étape suivante':'Voir mon score'}</button></div>`:''}</div>`+pied}
+let TS=null;
 let GEOMODE='apercu', ADT=null;
 function auScore(){return ADT.claims.reduce((a,c,i)=>a+((ADT.rep[i]==='ok')===c.ok?20:0),0)}
-function geoModes(){const b=(m,l)=>`<button class="chip${GEOMODE===m?' on':''}" data-geo="mode:${m}">${l}</button>`;return `<div class="wrapchips">${b('audit','Audit d’un rapport')}${b('sinistre','Expertise d’un sinistre')}${b('chantier','Chantier')}${b('duel','Duel de rapports')}${b('forer','Où forer ?')}${b('carotte','Carotte flash')}${b('apercu','Aperçu du générateur')}</div>`}
+function geoModes(){const b=(m,l)=>`<button class="chip${GEOMODE===m?' on':''}" data-geo="mode:${m}">${l}</button>`;return `<div class="wrapchips">${b('audit','Audit d’un rapport')}${b('sinistre','Expertise d’un sinistre')}${b('chantier','Chantier')}${b('duel','Duel de rapports')}${b('forer','Où forer ?')}${b('carotte','Carotte flash')}${b('tassement','Tassement guidé')}${b('apercu','Aperçu du générateur')}</div>`}
 function geoAudit(){
   const g=ADT.g,W=g.dom.w,H=g.dom.h,A=g.alea,rendu=ADT.rendu,ch=(grp,val,lab)=>`<button class="chip${GEO[grp]===val?' on':''}" data-geo="${grp}:${val}">${lab}</button>`;
   let plan=`<rect x="0" y="0" width="${W}" height="${H}" fill="#e7e1cc"/>`;
@@ -1864,6 +1939,7 @@ function geoTheme(){
   if(GEOMODE==='duel'&&DU) return geoDuel();
   if(GEOMODE==='forer'&&OF) return geoForer();
   if(GEOMODE==='carotte'&&CF) return geoCarotte();
+  if(GEOMODE==='tassement') return geoTassement();
   const g=geoGen(GEO.seed,GEO),W=g.dom.w,H=g.dom.h,C=g.C,ch=(grp,val,lab)=>`<button class="chip${GEO[grp]===val?' on':''}" data-geo="${grp}:${val}">${lab}</button>`;
   const V=geoVues(g),{plan,cp,D,ids,A,sz}=V;
   const sol=id=>{const s=g.sol[id],d=GEO_SOL[id];return `<tr><td>${id==='subs'?C.subs:d.nom}</td>${['g','phi','c','cu','Cc','e0','cv','Em','pl'].map(k=>`<td>${s[k]!==undefined?String(s[k]).replace('.',','):''}</td>`).join('')}</tr>`};
@@ -1894,7 +1970,7 @@ function hubHtml(enCours){
   +(enCours?`<div class="panel" style="margin:0 0 12px"><h2>Partie en cours</h2><p class="mut" style="font-size:13px;margin:0 0 8px">${G.site.nom} · ${G.TT.court} · ${eur(G.budget)} restants</p><button class="btn pri bigGo" id="bBack">Reprendre ma partie</button></div>`:'')
   +card('ssp','Diagnostic de site pollué','Archives, sondages, piézomètres, budget et délais : retrouve les sources de pollution et dis si le puits du hameau est menacé.','Ouvrir le thème')
   +card('hyd','Hydrogéologue','Un dossier de cinq missions de calcul sur une même nappe : sens d\'écoulement, essai de pompage, temps de transfert, périmètre de protection, puits.','Ouvrir le thème')
-  +card('geo','Géotechnicien','Reconnaissance d\'un sol pour un projet de construction. Sept modes sont jouables (version de travail) : l\'audit d\'un rapport, le duel de rapports, l\'expertise d\'un sinistre, le chantier de fondations, le choix des sondages (Où forer ?), la lecture rapide de sols (Carotte flash) et l\'aperçu du générateur. Le reste est en conception.','Jouer (version de travail)',' soon')
+  +card('geo','Géotechnicien','Reconnaissance d\'un sol pour un projet de construction. Huit modes sont jouables (version de travail) : l\'audit d\'un rapport, le duel de rapports, l\'expertise d\'un sinistre, le chantier de fondations, le choix des sondages (Où forer ?), la lecture rapide de sols (Carotte flash), le calcul de tassement (Tassement guidé) et l\'aperçu du générateur. Le reste est en conception.','Jouer (version de travail)',' soon')
   +`<button class="btn" data-set="open" style="width:100%;margin-top:4px">Paramètres : affichage et thème</button>`;
 }
 function hydTheme(){

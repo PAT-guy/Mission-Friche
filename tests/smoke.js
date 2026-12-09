@@ -112,6 +112,12 @@ async function principal(){
         ok(/Série terminée : \d+ \/ 10/.test(await p.evaluate(()=>document.body.innerText)),'score Carotte flash absent');
         await p.evaluate(()=>{geoAct('fl:3')});
         ok(/Question 1 \/ 10/.test(await p.evaluate(()=>document.body.innerText)),'niveau 3 absent');
+        await p.evaluate(()=>geoAct('mode:tassement'));
+        ok(/Étape 1 \/ 6/.test(await p.evaluate(()=>document.body.innerText)),'écran Tassement guidé absent');
+        const clic=sel=>p.evaluate(sel=>document.querySelector(sel).dispatchEvent(new MouseEvent('click',{bubbles:true})),sel);
+        await clic('[data-geo="tc:10"]');await clic('[data-geo="tv:0"]');await clic('[data-geo="tn:0"]');
+        for(let i=0;i<5;i++){await clic('[data-geo^="to:"]');await clic('[data-geo="tn:0"]')}
+        ok(/Score : \d+ \/ 100/.test(await p.evaluate(()=>document.body.innerText)),'score Tassement guidé absent');
         await p.evaluate(()=>geoAct('mode:apercu'));
       }
     }
