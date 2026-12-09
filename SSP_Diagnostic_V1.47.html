@@ -1449,7 +1449,9 @@ function auditGen(o){
 let GEO={seed:4242,ctx:'alluv',proj:'pavillon',alea:'alea'};
 function geoAct(a){
   const [k,v]=a.split(':');
-  if(k==='mode'){GEOMODE=v;ADT=v==='audit'?auditGen(GEO):null;EXP=v==='sinistre'?expGen(GEO):null;CH=v==='chantier'?chGen(GEO):null;DU=v==='duel'?duelGen(GEO):null;OF=v==='forer'?ofGen(GEO):null;redessinerDepart();return}
+  if(k==='mode'){GEOMODE=v;ADT=v==='audit'?auditGen(GEO):null;EXP=v==='sinistre'?expGen(GEO):null;CH=v==='chantier'?chGen(GEO):null;DU=v==='duel'?duelGen(GEO):null;OF=v==='forer'?ofGen(GEO):null;CF=v==='carotte'?cfGen(CF?CF.niv:1,GEO.seed,cfMem()):null;redessinerDepart();return}
+  if(k==='fl'){CF=cfGen(+v,GEO.seed,cfMem());redessinerDepart();return}
+  if(k==='fa'||k==='fn'){cfAct(k,v);redessinerDepart();return}
   if(k==='os'||k==='ou'||k==='op'||k==='ook'){ofAct(k,v);redessinerDepart();if(k==='ook')window.scrollTo({top:document.body.scrollHeight});return}
   if(k==='dv'||k==='dc'||k==='de'||k==='dok'){duelAct(k,v);redessinerDepart();if(k==='dok')window.scrollTo({top:document.body.scrollHeight});return}
   if(k==='cm'||k==='ct'||k==='cr'||k==='cc'||k==='cgo'||k==='ce'){chAct(k,v);redessinerDepart();if(k==='ce'||k==='cgo')window.scrollTo({top:document.body.scrollHeight});return}
@@ -1465,6 +1467,7 @@ function geoAct(a){
   if(GEOMODE==='chantier')CH=chGen(GEO);
   if(GEOMODE==='duel')DU=duelGen(GEO);
   if(GEOMODE==='forer')OF=ofGen(GEO);
+  if(GEOMODE==='carotte')CF=cfGen(CF?CF.niv:1,GEO.seed,cfMem());
   redessinerDepart();
 }
 /* ---- GÉOTECHNICIEN : Expertise d'un sinistre (mission de type G5), à faire valider ---- */
@@ -1716,9 +1719,88 @@ function geoForer(){
   <p class="mut mono" style="font-size:12px">${F.code}</p>`;
 }
 let OF=null;
+/* ---- GÉOTECHNICIEN : Carotte flash (lecture rapide de sols, tables provisoires à faire valider) ---- */
+const CF_SOLS=['remblai','poche','limon','argile','grave','subs'];
+const CF_NOM=id=>id==='subs'?'Substratum (marne ou calcaire altéré)':GEO_SOL[id].nom;
+const GEO_DESC={ // chaque phrase n'appartient qu'à un seul sol : deux phrases du même sol suffisent à trancher
+  remblai:['Matériau hétérogène où l’on voit des briques, des gravats et des cailloux anguleux','Mélange de sable et de blocs, dur à entamer à la main','Fragments de béton et de mâchefer noyés dans une matrice terreuse'],
+  poche:['Terre très lâche avec des vides visibles ; les parois du forage s’éboulent','Débris mêlés de matière organique, la carotte s’effrite sous le doigt','Odeur de terre fermentée et tassement net à chaque passe de carottage'],
+  limon:['Matériau fin et sableux, beige à ocre, qui fait de la poussière en séchant','Un boudin roulé entre les doigts se brise tout de suite : plasticité très faible','Se délite entre les doigts, se creuse à l’ongle'],
+  argile:['Très plastique : un boudin fin se roule sans se casser','Gris bleuté, luisante à la coupe, le pouce s’y enfonce sans effort','Collante, brillante, d’aspect molle : elle garde l’empreinte du doigt'],
+  grave:['Cailloux roulés de rivière dans une matrice de sable, presque sans fines','Aucune cohésion, impossible à remodeler, ça roule sous le pied','Granulométrie étalée de quelques millimètres à plusieurs centimètres, éléments arrondis'],
+  subs:['Roche tendre fracturée qui se rompt au marteau en plaquettes','Compacte, grise ou blanchâtre, résiste au pouce, sans aucune plasticité','Se débite en blocs plats et ne se laisse pas pétrir']};
+const GEO_QC={argile:[0.3,0.9],poche:[1,1.7],limon:[1.9,3.5],remblai:[3.8,6],subs:[7,12],grave:[14,28]}; // MPa, plages disjointes pour que les leurres soient sans ambiguïté
+const CF_KEY='ssp_carotte';
+function cfMem(){try{return JSON.parse(lsGet(CF_KEY)||'{}')||{}}catch(e){return {}}}
+function cfSave(k,ok){const m=cfMem();m[k]=m[k]||{ok:0,ko:0};m[k][ok?'ok':'ko']++;lsSet(CF_KEY,JSON.stringify(m))}
+const CF_LABEL=k=>CF_SOLS.includes(k)?CF_NOM(k):GEO_ALEA[k];
+function cfDeck(r,pool,n,faibles){ // tirage pondéré par les erreurs passées, trois fois au plus le même élément
+  const w=k=>1+3*(((faibles||{})[k]||{ko:0}).ko/(1+((faibles||{})[k]||{ok:0,ko:0}).ok+((faibles||{})[k]||{ko:0}).ko)),cnt={},out=[];
+  while(out.length<n){const cand=pool.filter(k=>(cnt[k]||0)<3),tot=cand.reduce((a,k)=>a+w(k),0);let u=r()*tot,pick=cand[cand.length-1];for(const k of cand){u-=w(k);if(u<=0){pick=k;break}}cnt[pick]=(cnt[pick]||0)+1;out.push(pick)}
+  return out}
+function cfShuffle(r,a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function cfQcVal(r,id){const [lo,hi]=GEO_QC[id];return +Math.min(hi,Math.max(lo,+(lo+r()*(hi-lo)).toFixed(1))).toFixed(1)}
+function cfLevel3(r,type,seed){
+  const ctx=type==='lentille'?'alluv':type==='poche'?'remb':(r()<0.5?'alluv':'remb');
+  for(let t=0;t<200;t++){
+    const s=seed*97+t*13+Math.floor(r()*1000),g=geoGen(s,{ctx,proj:'pavillon',alea:type==='aucun'?'aucun':type});
+    if(g.alea.type!==type)continue;const A=g.alea,e=g.emprises[0],R=geoRayonVu(g);
+    const P2=(type==='lentille'||type==='poche')?{x:A.x,y:A.y}:{x:+(e.x+r()*e.w).toFixed(1),y:+(e.y+r()*e.h).toFixed(1)};
+    let P1=null;for(let i=0;i<200&&!P1;i++){const x=+(3+r()*114).toFixed(1),y=+(3+r()*74).toFixed(1);if(Math.hypot(x-A.x,y-A.y)>=R+15&&Math.hypot(x-P2.x,y-P2.y)>=30)P1={x,y}}
+    if(!P1)continue;
+    const l1=geoLog(g,P1.x,P1.y),l2=geoLog(g,P2.x,P2.y),ep=(l,id)=>+l.filter(a=>a.id===id).reduce((z,a)=>z+a.bottom-a.top,0).toFixed(1);
+    const e1=+g.nappe(P1.x,P1.y).toFixed(1),e2=+g.nappe(P2.x,P2.y).toFixed(1),doc=g.doc.nappe,idM=g.C.mesure;
+    const dEp=ep(l2,idM)-ep(l1,idM),pocheL2=ep(l2,'poche')>0,pocheL1=ep(l1,'poche')>0;
+    let ok=false;
+    if(type==='lentille')ok=dEp>=1.5&&!pocheL2&&Math.abs(e2-doc)<=0.4&&Math.abs(e1-doc)<=0.4;
+    else if(type==='poche')ok=pocheL2&&!pocheL1&&Math.abs(e2-doc)<=0.4&&Math.abs(e1-doc)<=0.4;
+    else if(type==='nappe')ok=!pocheL2&&!pocheL1&&e2<=doc-0.5&&e1<=doc-0.5&&Math.abs(dEp)<=1.0;
+    else ok=!pocheL2&&!pocheL1&&Math.abs(dEp)<=1.0&&Math.abs(e2-doc)<=0.4&&Math.abs(e1-doc)<=0.4;
+    if(!ok)continue;
+    const expl={lentille:'Sous S2, l’argile molle est nettement plus épaisse que sous S1 ('+geoVirg(ep(l2,'argile'))+' m contre '+geoVirg(ep(l1,'argile'))+' m) alors que l’eau est au niveau annoncé : c’est une lentille d’argile molle, source de tassement différentiel.',
+      poche:'S2 traverse un remblai lâche que S1 ne montre pas, et l’eau est conforme aux documents : c’est une ancienne fouille mal remblayée.',
+      nappe:'Les deux sondages trouvent l’eau vers '+geoVirg(e2)+' m alors que les documents annoncent '+geoVirg(doc)+' m, sans anomalie de couche : la nappe est plus haute que prévu.',
+      aucun:'Les deux coupes sont comparables et l’eau est conforme aux documents ('+geoVirg(e2)+' m contre '+geoVirg(doc)+' m annoncés) : rien d’anormal.'}[type];
+    return {g,P1,P2,l1,l2,e1,e2,doc,expl,seed:s}}
+  return null}
+function cfGen(niv,seed,faibles){
+  const r=mulberry(seed*23+5+niv*101),qs=[];
+  if(niv===3){for(const type of cfDeck(r,['lentille','poche','nappe','aucun'],10,faibles)){const L=cfLevel3(r,type,seed);
+    qs.push({t:'lec',cle:type,txt:'Voici deux sondages du même terrain et le niveau d’eau annoncé par les documents. Que montre le sondage S2 ?',L,opts:cfShuffle(r,['lentille','poche','nappe','aucun']).map(k=>({k,lab:GEO_ALEA[k],ok:k===type})),expl:L.expl})}}
+  else{const deck=cfDeck(r,CF_SOLS,10,faibles);
+    deck.forEach((id,i)=>{
+      if(niv===1){const d=cfShuffle(r,GEO_DESC[id]).slice(0,2),autres=cfShuffle(r,CF_SOLS.filter(k=>k!==id)).slice(0,3);
+        qs.push({t:'desc',cle:id,txt:'Description de la carotte : '+d.join(' ; ')+'.',opts:cfShuffle(r,[id,...autres]).map(k=>({k,lab:CF_NOM(k),ok:k===id})),expl:'C’est : '+CF_NOM(id)+'. Indices décisifs : '+d.join(' ; ')+'.'})}
+      else if(i%2===0){const v=cfQcVal(r,id),autres=cfShuffle(r,CF_SOLS.filter(k=>k!==id)).slice(0,3);
+        qs.push({t:'qc',cle:id,txt:'Un essai de pénétration donne une résistance de pointe qc = '+geoVirg(v)+' MPa. Quel sol est le plus probable ?',opts:cfShuffle(r,[id,...autres]).map(k=>({k,lab:CF_NOM(k),ok:k===id})),expl:'qc = '+geoVirg(v)+' MPa est dans la plage du sol suivant : '+CF_NOM(id)+' ('+geoVirg(GEO_QC[id][0])+' à '+geoVirg(GEO_QC[id][1])+' MPa).'})}
+      else{const autres=cfShuffle(r,CF_SOLS.filter(k=>k!==id)).slice(0,3),vals=[id,...autres].map(k=>({k,v:cfQcVal(r,k)}));
+        qs.push({t:'qcinv',cle:id,txt:'Quelle résistance de pointe attends-tu dans : '+CF_NOM(id)+' ?',opts:cfShuffle(r,vals).map(o=>({k:o.k,lab:'qc = '+geoVirg(o.v)+' MPa',ok:o.k===id})),expl:CF_NOM(id)+' : qc de '+geoVirg(GEO_QC[id][0])+' à '+geoVirg(GEO_QC[id][1])+' MPa. Les autres valeurs correspondent à d’autres sols.'})}})}
+  return {niv,seed,qs,i:0,rep:[],fin:false,code:'GEO-CAR-'+niv+'-'+seed}
+}
+function cfAct(k,v){const C=CF;if(!C)return;
+  if(k==='fa'){if(C.rep[C.i]!==undefined||C.fin)return;const q=C.qs[C.i],o=q.opts[+v];if(!o)return;C.rep[C.i]=+v;cfSave(q.cle,o.ok)}
+  else if(k==='fn'){if(C.rep[C.i]===undefined)return;if(C.i<C.qs.length-1)C.i++;else C.fin=true}}
+function cfScore(){return CF.qs.reduce((a,q,i)=>a+(CF.rep[i]!==undefined&&q.opts[CF.rep[i]].ok?1:0),0)}
+function cfLogTable(g,s,l,e,id){const nom=i=>i==='subs'?g.C.subs:GEO_SOL[i].nom;return `<div style="font-size:12.5px;margin:6px 0"><b>${id}</b> (x ${geoVirg(s.x)}, y ${geoVirg(s.y)}) · eau à ${geoVirg(e)} m<br>${l.map(a=>`${geoVirg(a.top)} à ${geoVirg(a.bottom)} m : ${nom(a.id)}`).join('<br>')}</div>`}
+function geoCarotte(){
+  const C=CF,ch=(grp,val,lab)=>`<button class="chip${GEO[grp]===val?' on':''}" data-geo="${grp}:${val}">${lab}</button>`,
+    niv=(n,l)=>`<button class="chip${C.niv===n?' on':''}" data-geo="fl:${n}">${l}</button>`;
+  const entete=`<div class="hero"><button class="btn" data-theme="hub" style="margin-bottom:8px">Changer de thème</button><h1>Sous nos pieds</h1><p class="sub" style="margin:0 0 6px;font-weight:600">Géotechnicien : carotte flash</p></div>${geoModes()}
+  <div class="wrapchips">${niv(1,'Niveau 1 : observer')}${niv(2,'Niveau 2 : mesurer')}${niv(3,'Niveau 3 : interpréter')}</div>`;
+  const pied=`<div class="prog"><input class="inp" id="geoSeed" inputmode="numeric" value="${GEO.seed}" aria-label="Graine"><button class="btn" data-geo="load:0">Charger la graine</button><button class="btn" data-geo="new:0">Nouvelle série</button></div><p class="mut mono" style="font-size:12px">${C.code}</p>`;
+  if(C.fin){const sc=cfScore(),m=cfMem(),faibles=Object.keys(m).filter(k=>m[k].ko>0).sort((a,b)=>m[b].ko/(m[b].ok+m[b].ko)-m[a].ko/(m[a].ok+m[a].ko)).slice(0,3);
+    return entete+`<div class="panel"><h2>Série terminée : ${sc} / 10</h2><p style="font-size:13.5px;margin:0">${sc>=9?'Lecture très sûre.':sc>=7?'Bonne lecture, quelques confusions.':sc>=5?'Lecture fragile : refais une série.':'Les bases ne sont pas acquises : reprends le niveau 1.'}</p>
+    ${faibles.length?`<p style="font-size:13.5px;margin:8px 0 0"><b>Tes points faibles (cumul sur cet appareil) :</b><br>${faibles.map(k=>CF_LABEL(k)+' : '+m[k].ko+' erreur'+(m[k].ko>1?'s':'')+' sur '+(m[k].ok+m[k].ko)).join('<br>')}<br><span class="mut">La prochaine série reviendra davantage sur eux.</span></p>`:''}
+    <p class="mut" style="font-size:12px;margin:8px 0 0">Descriptions et plages de qc provisoires, à faire valider par un géotechnicien.</p><div class="prog"><button class="btn pri" data-geo="new:0">Rejouer une série</button></div></div>`+pied}
+  const q=C.qs[C.i],rep=C.rep[C.i],fait=rep!==undefined;
+  let extra='';if(q.t==='lec'){const L=q.L;extra=`<div class="panel" style="margin:6px 0">${cfLogTable(L.g,L.P1,L.l1,L.e1,'S1')}${cfLogTable(L.g,L.P2,L.l2,L.e2,'S2')}<div style="font-size:12.5px">Niveau d’eau annoncé par les documents : ${geoVirg(L.doc)} m.</div></div>`}
+  const opts=q.opts.map((o,i)=>`<button class="chip${fait&&i===rep?' on':''}" data-geo="fa:${i}"${fait?' disabled':''} style="display:block;width:100%;text-align:left;margin:4px 0${fait&&o.ok?';border-color:var(--good,#2a7)':''}${fait&&i===rep&&!o.ok?';border-color:var(--bad)':''}">${o.lab}${fait&&o.ok?' ✓':''}</button>`).join('');
+  return entete+`<div class="panel"><h2>Question ${C.i+1} / ${C.qs.length}</h2><p style="font-size:14px;margin:0 0 6px">${q.txt}</p>${extra}${opts}
+  ${fait?`<p style="font-size:13.5px;margin:8px 0 0"><b>${q.opts[rep].ok?'Juste.':'Raté.'}</b> ${q.expl}</p><div class="prog"><button class="btn pri" data-geo="fn:0">${C.i<C.qs.length-1?'Question suivante':'Voir mon score'}</button></div>`:''}</div>`+pied}
+let CF=null;
 let GEOMODE='apercu', ADT=null;
 function auScore(){return ADT.claims.reduce((a,c,i)=>a+((ADT.rep[i]==='ok')===c.ok?20:0),0)}
-function geoModes(){const b=(m,l)=>`<button class="chip${GEOMODE===m?' on':''}" data-geo="mode:${m}">${l}</button>`;return `<div class="wrapchips">${b('audit','Audit d’un rapport')}${b('sinistre','Expertise d’un sinistre')}${b('chantier','Chantier')}${b('duel','Duel de rapports')}${b('forer','Où forer ?')}${b('apercu','Aperçu du générateur')}</div>`}
+function geoModes(){const b=(m,l)=>`<button class="chip${GEOMODE===m?' on':''}" data-geo="mode:${m}">${l}</button>`;return `<div class="wrapchips">${b('audit','Audit d’un rapport')}${b('sinistre','Expertise d’un sinistre')}${b('chantier','Chantier')}${b('duel','Duel de rapports')}${b('forer','Où forer ?')}${b('carotte','Carotte flash')}${b('apercu','Aperçu du générateur')}</div>`}
 function geoAudit(){
   const g=ADT.g,W=g.dom.w,H=g.dom.h,A=g.alea,rendu=ADT.rendu,ch=(grp,val,lab)=>`<button class="chip${GEO[grp]===val?' on':''}" data-geo="${grp}:${val}">${lab}</button>`;
   let plan=`<rect x="0" y="0" width="${W}" height="${H}" fill="#e7e1cc"/>`;
@@ -1781,6 +1863,7 @@ function geoTheme(){
   if(GEOMODE==='chantier'&&CH) return geoChantier();
   if(GEOMODE==='duel'&&DU) return geoDuel();
   if(GEOMODE==='forer'&&OF) return geoForer();
+  if(GEOMODE==='carotte'&&CF) return geoCarotte();
   const g=geoGen(GEO.seed,GEO),W=g.dom.w,H=g.dom.h,C=g.C,ch=(grp,val,lab)=>`<button class="chip${GEO[grp]===val?' on':''}" data-geo="${grp}:${val}">${lab}</button>`;
   const V=geoVues(g),{plan,cp,D,ids,A,sz}=V;
   const sol=id=>{const s=g.sol[id],d=GEO_SOL[id];return `<tr><td>${id==='subs'?C.subs:d.nom}</td>${['g','phi','c','cu','Cc','e0','cv','Em','pl'].map(k=>`<td>${s[k]!==undefined?String(s[k]).replace('.',','):''}</td>`).join('')}</tr>`};
@@ -1811,7 +1894,7 @@ function hubHtml(enCours){
   +(enCours?`<div class="panel" style="margin:0 0 12px"><h2>Partie en cours</h2><p class="mut" style="font-size:13px;margin:0 0 8px">${G.site.nom} · ${G.TT.court} · ${eur(G.budget)} restants</p><button class="btn pri bigGo" id="bBack">Reprendre ma partie</button></div>`:'')
   +card('ssp','Diagnostic de site pollué','Archives, sondages, piézomètres, budget et délais : retrouve les sources de pollution et dis si le puits du hameau est menacé.','Ouvrir le thème')
   +card('hyd','Hydrogéologue','Un dossier de cinq missions de calcul sur une même nappe : sens d\'écoulement, essai de pompage, temps de transfert, périmètre de protection, puits.','Ouvrir le thème')
-  +card('geo','Géotechnicien','Reconnaissance d\'un sol pour un projet de construction. Six modes sont jouables (version de travail) : l\'audit d\'un rapport, le duel de rapports, l\'expertise d\'un sinistre, le chantier de fondations, le choix des sondages (Où forer ?) et l\'aperçu du générateur. Le reste est en conception.','Jouer (version de travail)',' soon')
+  +card('geo','Géotechnicien','Reconnaissance d\'un sol pour un projet de construction. Sept modes sont jouables (version de travail) : l\'audit d\'un rapport, le duel de rapports, l\'expertise d\'un sinistre, le chantier de fondations, le choix des sondages (Où forer ?), la lecture rapide de sols (Carotte flash) et l\'aperçu du générateur. Le reste est en conception.','Jouer (version de travail)',' soon')
   +`<button class="btn" data-set="open" style="width:100%;margin-top:4px">Paramètres : affichage et thème</button>`;
 }
 function hydTheme(){

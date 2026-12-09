@@ -103,6 +103,15 @@ async function principal(){
         await p.evaluate(()=>document.querySelector('[data-geo="os:20-5"]').dispatchEvent(new MouseEvent('click',{bubbles:true})));
         await p.evaluate(()=>document.querySelector('[data-geo="ook:0"]').click());
         ok(/Score : \d+ \/ 100/.test(await p.evaluate(()=>document.body.innerText)),'score Où forer absent');
+        await p.evaluate(()=>geoAct('mode:carotte'));
+        ok(/Question 1 \/ 10/.test(await p.evaluate(()=>document.body.innerText)),'écran Carotte flash absent');
+        for(let i=0;i<10;i++){
+          await p.evaluate(()=>document.querySelector('[data-geo="fa:0"]').dispatchEvent(new MouseEvent('click',{bubbles:true})));
+          await p.evaluate(()=>document.querySelector('[data-geo="fn:0"]').dispatchEvent(new MouseEvent('click',{bubbles:true})));
+        }
+        ok(/Série terminée : \d+ \/ 10/.test(await p.evaluate(()=>document.body.innerText)),'score Carotte flash absent');
+        await p.evaluate(()=>{geoAct('fl:3')});
+        ok(/Question 1 \/ 10/.test(await p.evaluate(()=>document.body.innerText)),'niveau 3 absent');
         await p.evaluate(()=>geoAct('mode:apercu'));
       }
     }
