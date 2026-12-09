@@ -204,3 +204,7 @@ Chaque étape s'accompagne d'un test de fumée et d'un contrôle de cohérence s
 4. Quel aléa, parmi lentille molle, remblai, cavité et nappe haute, est le plus instructif pour un premier dossier ?
 5. La bande de confiance par krigeage d'une limite de couche est-elle un bon modèle pédagogique de l'incertitude de reconnaissance ?
 6. La table de causalité (16 cases, résultat, symptôme à la livraison et à dix ans, gravité, surcoût) est-elle juste, et quelles cases corrigeriez-vous ? Pour le mode Chantier : le catalogue de quatre familles de méthodes de fondation, leurs conditions d'emploi et les aléas de chantier listés sont-ils réalistes ? Que manque-t-il d'essentiel ? Connaissez-vous quelqu'un en exécution de fondations pour relire ces règles ?
+
+## Mode Duel de rapports (V1.45)
+
+Deux rapports G2 portent sur le même site : l'un est fiable, l'autre contient une seule erreur grave (nappe ignorée, anomalie manquée ou maille trop lâche). Le joueur désigne le rapport fiable (60 points) puis nomme l'erreur (40 points, seulement si le choix est juste). Le tirage A/B est indépendant de la génération des rapports ; sur 600 graines, le rapport fiable est le A dans 50 % des cas. Le code de partage porte le suffixe -DUE1, purement informatif. Test : tests/duel_check.js (cohérence, déterminisme, barème, équilibre, mutation).

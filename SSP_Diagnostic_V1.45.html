@@ -497,7 +497,7 @@ body.imm #tools,body.imm #hint{display:none}
       <button class="btn" id="mHelp">Coûts et références</button>
       <button class="btn" id="mNew">Abandonner et recommencer</button>
     </div>
-    <div class="mut" style="font-size:12px">Version V1.44</div>
+    <div class="mut" style="font-size:12px">Version V1.45</div>
   </div>
 </div>
 
@@ -1401,11 +1401,12 @@ function geoEmpriseDist(g,pts){ // plus grande distance d'un point d'emprise au 
   let m=0;for(const e of g.emprises)for(let x=e.x;x<=e.x+e.w+1e-6;x+=2)for(let y=e.y;y<=e.y+e.h+1e-6;y+=2){let d=1e9;for(const p of pts)d=Math.min(d,Math.hypot(p.x-x,p.y-y));m=Math.max(m,d)}return m}
 function geoRayonVu(g){const A=g.alea;if(A.type==='lentille')return A.sigma*Math.sqrt(2*Math.log(A.A/1.5));if(A.type==='poche')return A.rayon*0.9;return 0}
 function auditGen(o){
-  const g=geoGen(o.seed,o), r=mulberry(o.seed*7+99), A=g.alea, vu=A.type==='lentille'||A.type==='poche', R=geoRayonVu(g);
+  const g=geoGen(o.seed,o), r=mulberry(o.seed*7+99+(o.salt||0)*1013), A=g.alea, vu=A.type==='lentille'||A.type==='poche', R=geoRayonVu(g);
   const dom=g.dom, clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
   // saveur : sain, ignoree (l'anomalie est dans les sondages mais le rapport la nie), lacune (le maillage rate l'anomalie)
   let flavor='sain'; const u=r();
   if(vu) flavor=u<0.34?'sain':u<0.67?'ignoree':'lacune'; else if(A.type==='nappe') flavor=u<0.4?'sain':'ignoree'; else flavor='sain';
+  if(o.force) flavor=o.force;
   // sondages : recouvrement glouton de l'emprise
   const cand=[];for(const e of g.emprises)for(let x=e.x;x<=e.x+e.w+1e-6;x+=2)for(let y=e.y;y<=e.y+e.h+1e-6;y+=2)cand.push({x:+x.toFixed(1),y:+y.toFixed(1)});
   let pts=[{x:cand[0].x,y:cand[0].y}];
@@ -1428,8 +1429,8 @@ function auditGen(o){
   const best=geoMeilleure(A.type);
   const nappeRapp=(A.type==='nappe'&&flavor==='ignoree')?g.doc.nappe:eauMes;
   const dit=(vu&&flavor==='sain')?'signalee':'aucune';
-  const paramFaux=r()<0.4, cuRapp=Math.round(paramFaux?cuMoy*2.2:cuMoy);
-  let reco=best; if(flavor==='ignoree'||flavor==='lacune') reco='sup'; if(A.type==='nappe'&&flavor==='ignoree') reco='sup'; if(A.type==='aucun'&&r()<0.4) reco='prof';
+  const pf=r()<0.4, paramFaux=pf&&!o.paramOk, cuRapp=Math.round(paramFaux?cuMoy*2.2:cuMoy);
+  let reco=best; if(flavor==='ignoree'||flavor==='lacune') reco='sup'; if(A.type==='nappe'&&flavor==='ignoree') reco='sup'; if(A.type==='aucun'&&r()<0.4&&!o.bon) reco='prof';
   const C=GEO_CAUS[A.type];
   const claims=[
    {id:'nappe',txt:'Niveau de la nappe retenu : '+geoVirg(nappeRapp)+' m sous le terrain.',ok:Math.abs(nappeRapp-eauMes)<=0.5,
@@ -1448,7 +1449,8 @@ function auditGen(o){
 let GEO={seed:4242,ctx:'alluv',proj:'pavillon',alea:'alea'};
 function geoAct(a){
   const [k,v]=a.split(':');
-  if(k==='mode'){GEOMODE=v;ADT=v==='audit'?auditGen(GEO):null;EXP=v==='sinistre'?expGen(GEO):null;CH=v==='chantier'?chGen(GEO):null;redessinerDepart();return}
+  if(k==='mode'){GEOMODE=v;ADT=v==='audit'?auditGen(GEO):null;EXP=v==='sinistre'?expGen(GEO):null;CH=v==='chantier'?chGen(GEO):null;DU=v==='duel'?duelGen(GEO):null;redessinerDepart();return}
+  if(k==='dv'||k==='dc'||k==='de'||k==='dok'){duelAct(k,v);redessinerDepart();if(k==='dok')window.scrollTo({top:document.body.scrollHeight});return}
   if(k==='cm'||k==='ct'||k==='cr'||k==='cc'||k==='cgo'||k==='ce'){chAct(k,v);redessinerDepart();if(k==='ce'||k==='cgo')window.scrollTo({top:document.body.scrollHeight});return}
   if(k==='xs'||k==='xu'||k==='xd'||k==='xr'||k==='xok'){expAct(k,v);redessinerDepart();if(k==='xok')window.scrollTo({top:document.body.scrollHeight});return}
   if(k==='aus'){if(ADT&&!ADT.rendu){const [i,x]=v.split('-');ADT.rep[i]=x}redessinerDepart();return}
@@ -1460,6 +1462,7 @@ function geoAct(a){
   if(GEOMODE==='audit')ADT=auditGen(GEO);
   if(GEOMODE==='sinistre')EXP=expGen(GEO);
   if(GEOMODE==='chantier')CH=chGen(GEO);
+  if(GEOMODE==='duel')DU=duelGen(GEO);
   redessinerDepart();
 }
 /* ---- GÉOTECHNICIEN : Expertise d'un sinistre (mission de type G5), à faire valider ---- */
@@ -1607,9 +1610,57 @@ function geoChantier(){
   return h;
 }
 let CH=null;
+/* ---- GÉOTECHNICIEN : Duel de rapports (deux rapports G2 pour un même site, un seul est fiable) ---- */
+const DU_ERR={nappe:'Nappe oubliée (niveau ancien repris sans vérification)',anom:'Anomalie niée alors que les sondages la montrent',maille:'Maille de reconnaissance insuffisante',cu:'Cohésion surestimée par rapport aux essais',sur:'Sur-conception de la fondation'};
+function duelGen(o){
+  const o2=Object.assign({},o,{alea:o.alea==='aucun'?'alea':o.alea}),rr=mulberry(o.seed*5+3);
+  let good=null;for(let s=1;s<30&&!good;s++){const c=auditGen(Object.assign({},o2,{salt:s,force:'sain',bon:true,paramOk:true}));if(c.claims.every(x=>x.ok))good=c}
+  const al=good.g.alea.type;let bad=null;
+  for(let s=40;s<120&&!bad;s++){const fl=al==='nappe'?'ignoree':(rr()<0.5?'ignoree':'lacune');
+    const c=auditGen(Object.assign({},o2,{salt:s,force:fl,bon:true,paramOk:true}));const k=c.claims.map(x=>x.ok);
+    if([0,1,3].filter(i=>!k[i]).length===1)bad=c}
+  const main=!bad.claims[0].ok?'nappe':!bad.claims[1].ok?'anom':'maille';
+  const ro=mulberry((o.seed*2654435761+17)>>>0);ro();ro();const badEstA=ro()<0.5;
+  return {g:good.g,A:badEstA?bad:good,B:badEstA?good:bad,bonId:badEstA?'B':'A',main,bad,good,vue:'A',choix:null,err:null,rendu:false,code:good.g.code+'-DUE1'};
+}
+function duelScore(){const D=DU,pick=D.choix===D.bonId,er=pick&&D.err===D.main;return {pick:pick?60:0,err:er?40:0,total:(pick?60:0)+(er?40:0)}}
+function duelAct(k,v){const D=DU;if(!D||D.rendu)return;
+  if(k==='dv')D.vue=v;else if(k==='dc')D.choix=v;else if(k==='de')D.err=v;else if(k==='dok'&&D.choix&&D.err)D.rendu=true}
+function duelRapport(R,g,id){
+  const W=g.dom.w,H=g.dom.h,nom=i=>i==='subs'?g.C.subs:GEO_SOL[i].nom;
+  let plan=`<rect x="0" y="0" width="${W}" height="${H}" fill="#e7e1cc"/>`;
+  g.emprises.forEach((e,i)=>{plan+=`<rect x="${e.x}" y="${H-e.y-e.h}" width="${e.w}" height="${e.h}" fill="rgba(23,48,44,.15)" stroke="var(--ink)" stroke-width=".7"/>`});
+  R.sond.forEach(s=>{plan+=`<circle cx="${s.x}" cy="${H-s.y}" r="1.7" fill="var(--ink)"/><text x="${s.x+2.6}" y="${H-s.y-2}" font-size="5" font-weight="700" fill="var(--ink)">${s.id}</text>`});
+  const logs=R.sond.map(s=>`<tr><td style="vertical-align:top"><b>${s.id}</b></td><td>${s.log.map(l=>`${geoVirg(l.top)} à ${geoVirg(l.bottom)} m : ${nom(l.id)}`).join('<br>')}</td><td style="white-space:nowrap">${geoVirg(s.eau)} m</td><td>${s.cu!==null?s.cu+' kPa':'<span class="mut">non mesuré</span>'}</td></tr>`).join('');
+  return `<div class="panel"><h2>Rapport ${id} : ${R.sond.length} sondages</h2><svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Plan des sondages du rapport ${id}" style="max-width:560px;display:block">${plan}</svg>
+  <div style="overflow-x:auto;margin-top:6px"><table style="font-size:12.5px;border-collapse:collapse;width:100%"><thead><tr><th style="text-align:left">Sondage</th><th style="text-align:left">Coupe</th><th>Eau</th><th>cu</th></tr></thead><tbody>${logs}</tbody></table></div>
+  <p style="font-size:13.5px;margin:8px 0 0">${R.claims.map(c=>'• '+c.txt).join('<br>')}</p></div>`}
+function geoDuel(){
+  const D=DU,g=D.g,rendu=D.rendu,ch=(grp,val,lab)=>`<button class="chip${GEO[grp]===val?' on':''}" data-geo="${grp}:${val}">${lab}</button>`;
+  const b=(k,v,lab,cur,off)=>`<button class="chip${cur===v?' on':''}" data-geo="${k}:${v}"${off?' disabled':''}>${lab}</button>`;
+  let fin='';
+  if(rendu){const S=duelScore(),B=D.bad,K=GEO_CAUS[g.alea.type][B.reco],bonne=D.bonId==='A'?'A':'B',mauv=bonne==='A'?'B':'A';
+    const w=B.claims[D.main==='nappe'?0:D.main==='anom'?1:3],V=geoVues(g);
+    fin=`<div class="panel"><h2>Score : ${S.total} / 100</h2><p style="font-size:13.5px;margin:0">Choix du rapport fiable : ${S.pick} / 60 · erreur nommée : ${S.err} / 40.</p></div>
+    <div class="panel"><h2>Ce qui distinguait les rapports</h2><p style="font-size:13.5px;margin:0">Le rapport fiable était le <b>${bonne}</b>. Le rapport ${mauv} contenait une erreur : <b>${DU_ERR[D.main]}</b>. ${w.why}<br>Si on suivait le rapport ${mauv} : ${K.liv.toLowerCase()} à la livraison ; dix ans après, ${K.dix.toLowerCase()} (gravité ${K.gl}).</p><p class="mut" style="font-size:12px;margin:6px 0 0">Table de causalité provisoire, à faire valider par un géotechnicien.</p></div>
+    <div class="panel"><h2>La réalité cachée</h2><svg viewBox="0 0 ${g.dom.w} ${g.dom.h}" width="100%" role="img" aria-label="Plan avec la réalité cachée" style="max-width:560px;display:block">${V.plan}</svg><svg viewBox="-2 -5 ${g.dom.w+4} ${V.D*V.sz+8}" width="100%" role="img" aria-label="Coupe géologique avec la nappe" style="max-width:560px;display:block;margin-top:8px">${V.cp}</svg></div>`}
+  return `<div class="hero"><button class="btn" data-theme="hub" style="margin-bottom:8px">Changer de thème</button><h1>Sous nos pieds</h1><p class="sub" style="margin:0 0 6px;font-weight:600">Géotechnicien : duel de rapports</p></div>${geoModes()}
+  <div class="panel"><b>Mission.</b> Deux bureaux d’études ont rendu un rapport G2 pour le même site (${GEO_PROJ[g.proj].nom.toLowerCase()}, ${g.C.nom.toLowerCase()}). Un seul est fiable. Lis les deux, retiens le bon, puis nomme l’erreur de l’autre. Version de travail : valeurs de sol provisoires, non validées par un géotechnicien.</div>
+  <div class="panel"><h2>Documents communs</h2><p style="font-size:13.5px;margin:0">${g.doc.lignes.join('<br>')}</p></div>
+  <div class="wrapchips">${b('dv','A','Voir le rapport A',D.vue)}${b('dv','B','Voir le rapport B',D.vue)}</div>
+  ${duelRapport(D.vue==='A'?D.A:D.B,g,D.vue)}
+  <div class="panel"><h2>Ton choix</h2><div class="wrapchips">${b('dc','A','Je retiens le rapport A',D.choix,rendu)}${b('dc','B','Je retiens le rapport B',D.choix,rendu)}</div>
+  <div style="font-size:13px;font-weight:600;margin-top:8px">Quelle est l’erreur de l’autre rapport ?</div><div class="wrapchips">${Object.keys(DU_ERR).map(k=>b('de',k,DU_ERR[k],D.err,rendu)).join('')}</div></div>
+  ${rendu?'':`<div class="prog"><button class="btn pri" data-geo="dok:0"${D.choix&&D.err?'':' disabled'}>Rendre mon avis</button></div>`}${fin}
+  <div style="font-size:13px;font-weight:600;margin-top:10px">Contexte</div><div class="wrapchips">${Object.keys(GEO_CTX).map(k=>ch('ctx',k,GEO_CTX[k].nom)).join('')}</div>
+  <div style="font-size:13px;font-weight:600">Projet</div><div class="wrapchips">${Object.keys(GEO_PROJ).map(k=>ch('proj',k,GEO_PROJ[k].nom)).join('')}</div>
+  <div style="font-size:13px;font-weight:600">Aléa</div><div class="wrapchips">${['alea',...g.C.aleas].map(k=>ch('alea',k,GEO_ALEA[k])).join('')}</div>
+  <div class="prog"><input class="inp" id="geoSeed" inputmode="numeric" value="${GEO.seed}" aria-label="Graine"><button class="btn" data-geo="load:0">Charger la graine</button><button class="btn" data-geo="new:0">Nouveau duel</button></div><p class="mut mono" style="font-size:12px">${D.code}</p>`;
+}
+let DU=null;
 let GEOMODE='apercu', ADT=null;
 function auScore(){return ADT.claims.reduce((a,c,i)=>a+((ADT.rep[i]==='ok')===c.ok?20:0),0)}
-function geoModes(){const b=(m,l)=>`<button class="chip${GEOMODE===m?' on':''}" data-geo="mode:${m}">${l}</button>`;return `<div class="wrapchips">${b('audit','Audit d’un rapport')}${b('sinistre','Expertise d’un sinistre')}${b('chantier','Chantier')}${b('apercu','Aperçu du générateur')}</div>`}
+function geoModes(){const b=(m,l)=>`<button class="chip${GEOMODE===m?' on':''}" data-geo="mode:${m}">${l}</button>`;return `<div class="wrapchips">${b('audit','Audit d’un rapport')}${b('sinistre','Expertise d’un sinistre')}${b('chantier','Chantier')}${b('duel','Duel de rapports')}${b('apercu','Aperçu du générateur')}</div>`}
 function geoAudit(){
   const g=ADT.g,W=g.dom.w,H=g.dom.h,A=g.alea,rendu=ADT.rendu,ch=(grp,val,lab)=>`<button class="chip${GEO[grp]===val?' on':''}" data-geo="${grp}:${val}">${lab}</button>`;
   let plan=`<rect x="0" y="0" width="${W}" height="${H}" fill="#e7e1cc"/>`;
@@ -1670,6 +1721,7 @@ function geoTheme(){
   if(GEOMODE==='audit'&&ADT) return geoAudit();
   if(GEOMODE==='sinistre'&&EXP) return geoSinistre();
   if(GEOMODE==='chantier'&&CH) return geoChantier();
+  if(GEOMODE==='duel'&&DU) return geoDuel();
   const g=geoGen(GEO.seed,GEO),W=g.dom.w,H=g.dom.h,C=g.C,ch=(grp,val,lab)=>`<button class="chip${GEO[grp]===val?' on':''}" data-geo="${grp}:${val}">${lab}</button>`;
   const V=geoVues(g),{plan,cp,D,ids,A,sz}=V;
   const sol=id=>{const s=g.sol[id],d=GEO_SOL[id];return `<tr><td>${id==='subs'?C.subs:d.nom}</td>${['g','phi','c','cu','Cc','e0','cv','Em','pl'].map(k=>`<td>${s[k]!==undefined?String(s[k]).replace('.',','):''}</td>`).join('')}</tr>`};
@@ -3171,11 +3223,11 @@ document.addEventListener('click',e=>{
       break;
     case 'bNew': startOn=true;refresh();window.scrollTo({top:0});break;
     case 'bSame': nouvelle(G.seed,G.opts);break;
-    case 'bTxt': {const e=G.lastEv;if(!e)break;const tx='Sous nos pieds V1.44, '+defiCode()+'\nScore : '+Math.round(e.total)+' / 100 (seuil '+G.diff.seuil+')\n\n'+e.lignes.map(l=>l.nom+' : '+l.pts.toFixed(1)+(l.max?' / '+l.max:'')+'\n  '+l.com).join('\n');
+    case 'bTxt': {const e=G.lastEv;if(!e)break;const tx='Sous nos pieds V1.45, '+defiCode()+'\nScore : '+Math.round(e.total)+' / 100 (seuil '+G.diff.seuil+')\n\n'+e.lignes.map(l=>l.nom+' : '+l.pts.toFixed(1)+(l.max?' / '+l.max:'')+'\n  '+l.com).join('\n');
       const ok=()=>{t.textContent='Bilan copié'},ko=()=>{t.textContent='Copie impossible ici';$('bilanTxt').hidden=false;$('bilanTxt').value=tx;$('bilanTxt').select()};
       try{navigator.clipboard.writeText(tx).then(ok,ko)}catch(x){ko()}break}
     case 'bAvis': {const g=n=>{const e=document.querySelector('input[name="'+n+'"]:checked');return e?e.value:'non répondu'};
-      const tx='Avis V1.44, '+defiCode()+', score '+Math.round(G.lastEv?G.lastEv.total:0)+'\nClarté : '+g('av1')+'\nDifficulté : '+g('av2')+'\nTéléphone : '+g('av3')+'\nPoints perdus compris : '+g('av4')+'\nRemarque : '+($('avL').value||'aucune');
+      const tx='Avis V1.45, '+defiCode()+', score '+Math.round(G.lastEv?G.lastEv.total:0)+'\nClarté : '+g('av1')+'\nDifficulté : '+g('av2')+'\nTéléphone : '+g('av3')+'\nPoints perdus compris : '+g('av4')+'\nRemarque : '+($('avL').value||'aucune');
       const ok=()=>{t.textContent='Avis copié, envoie-le à Guy'},ko=()=>{t.textContent='Copie impossible, sélectionne le texte';$('bilanTxt').hidden=false;$('bilanTxt').value=tx;$('bilanTxt').select()};
       try{navigator.clipboard.writeText(tx).then(ok,ko)}catch(x){ko()}break}
     case 'bRev': G.reveal=!G.reveal;$('corrLeg').hidden=!G.reveal;draw();break;

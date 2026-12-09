@@ -88,6 +88,13 @@ async function principal(){
         await p.evaluate(()=>document.querySelector('[data-geo="cgo:0"]').click());
         if(await p.evaluate(()=>!!document.querySelector('[data-geo^="ce:"]')))await p.evaluate(()=>document.querySelector('[data-geo^="ce:"]').click());
         ok(/Score : \d+ \/ 100/.test(await p.evaluate(()=>document.body.innerText)),'score de chantier absent');
+        await p.evaluate(()=>geoAct('mode:duel'));
+        ok(/Rapport A/.test(await p.evaluate(()=>document.body.innerText)),'écran de duel absent');
+        ok(await p.evaluate(()=>document.querySelector('[data-geo="dok:0"]').disabled),'rendre l\'avis doit être bloqué sans choix');
+        await p.evaluate(()=>document.querySelector('[data-geo="dc:A"]').click());
+        await p.evaluate(()=>document.querySelector('[data-geo^="de:"]').click());
+        await p.evaluate(()=>document.querySelector('[data-geo="dok:0"]').click());
+        ok(/Score : \d+ \/ 100/.test(await p.evaluate(()=>document.body.innerText)),'score de duel absent');
         await p.evaluate(()=>geoAct('mode:apercu'));
       }
     }
