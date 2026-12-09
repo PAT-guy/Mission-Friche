@@ -118,6 +118,14 @@ async function principal(){
         await clic('[data-geo="tc:10"]');await clic('[data-geo="tv:0"]');await clic('[data-geo="tn:0"]');
         for(let i=0;i<5;i++){await clic('[data-geo^="to:"]');await clic('[data-geo="tn:0"]')}
         ok(/Score : \d+ \/ 100/.test(await p.evaluate(()=>document.body.innerText)),'score Tassement guidé absent');
+        await p.evaluate(()=>geoAct('mode:campagne'));
+        ok(/Commencer une campagne/.test(await p.evaluate(()=>document.body.innerText)),'accueil de la campagne absent');
+        await p.evaluate(()=>geoAct('cps:0'));
+        ok(/étape 1 \/ 3/.test(await p.evaluate(()=>document.body.innerText)),'étape 1 de la campagne absente');
+        await p.evaluate(()=>{ADT.claims.forEach((c,i)=>geoAct('aus:'+i+'-ok'));geoAct('auok:0')});
+        await p.evaluate(()=>document.querySelector('[data-geo="cpn:0"]').dispatchEvent(new MouseEvent('click',{bubbles:true})));
+        ok(/étape 2 \/ 3/.test(await p.evaluate(()=>document.body.innerText)),'étape 2 de la campagne absente');
+        await p.evaluate(()=>geoAct('cpx:0'));
         await p.evaluate(()=>geoAct('mode:apercu'));
       }
     }

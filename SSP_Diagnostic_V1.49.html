@@ -1449,7 +1449,8 @@ function auditGen(o){
 let GEO={seed:4242,ctx:'alluv',proj:'pavillon',alea:'alea'};
 function geoAct(a){
   const [k,v]=a.split(':');
-  if(k==='mode'){GEOMODE=v;ADT=v==='audit'?auditGen(GEO):null;EXP=v==='sinistre'?expGen(GEO):null;CH=v==='chantier'?chGen(GEO):null;DU=v==='duel'?duelGen(GEO):null;OF=v==='forer'?ofGen(GEO):null;CF=v==='carotte'?cfGen(CF?CF.niv:1,GEO.seed,cfMem()):null;TS=v==='tassement'?tsGen(GEO.seed,GEO.proj):null;redessinerDepart();return}
+  if(k==='mode'){GEOMODE=v;ADT=v==='audit'?auditGen(GEO):null;EXP=v==='sinistre'?expGen(GEO):null;CH=v==='chantier'?chGen(GEO):null;DU=v==='duel'?duelGen(GEO):null;OF=v==='forer'?ofGen(GEO):null;CF=v==='carotte'?cfGen(CF?CF.niv:1,GEO.seed,cfMem()):null;TS=v==='tassement'?tsGen(GEO.seed,GEO.proj):null;if(v!=='campagne'){CP=null}redessinerDepart();return}
+  if(k==='cps'||k==='cpr'||k==='cpn'||k==='cpx'){cpAct(k,v);redessinerDepart();window.scrollTo({top:0});return}
   if(k==='tc'||k==='tv'||k==='to'||k==='tn'){tsAct(k,v);redessinerDepart();return}
   if(k==='fl'){CF=cfGen(+v,GEO.seed,cfMem());redessinerDepart();return}
   if(k==='fa'||k==='fn'){cfAct(k,v);redessinerDepart();return}
@@ -1502,7 +1503,7 @@ function expScore(){const E=EXP,A=E.A,dOk=E.diag===A.type,vu=E.sond.some(s=>s.vu
 function expAct(k,v){
   if(!EXP||EXP.rendu)return;
   if(k==='xs'){const [X,Y]=v.split('-').map(Number),x=+(X*EXP_CELL+EXP_CELL/2).toFixed(1),y=+(Y*EXP_CELL+EXP_CELL/2).toFixed(1);
-    if(EXP.sond.length<EXP_MAX&&!EXP.sond.some(s=>s.x===x&&s.y===y)){const g=EXP.g,A=EXP.A,d=Math.hypot(x-A.x,y-A.y);EXP.sond.push({id:'S'+(EXP.sond.length+1),x,y,log:geoLog(g,x,y),eau:+g.nappe(x,y).toFixed(1),d,vu:(A.type==='lentille'||A.type==='poche')&&d<EXP.R})}}
+    if(EXP.sond.length<(EXP.max||EXP_MAX)&&!EXP.sond.some(s=>s.x===x&&s.y===y)){const g=EXP.g,A=EXP.A,d=Math.hypot(x-A.x,y-A.y);EXP.sond.push({id:'S'+(EXP.sond.length+1),x,y,log:geoLog(g,x,y),eau:+g.nappe(x,y).toFixed(1),d,vu:(A.type==='lentille'||A.type==='poche')&&d<EXP.R})}}
   else if(k==='xu'){EXP.sond.pop()}
   else if(k==='xd')EXP.diag=v;else if(k==='xr')EXP.rem=v;
   else if(k==='xok'&&EXP.sond.length&&EXP.diag&&EXP.rem)EXP.rendu=true;
@@ -1515,7 +1516,7 @@ function geoSinistre(){
   E.fis.forEach(f=>{const dx=Math.cos(f.a)*1.6,dy=Math.sin(f.a)*1.6;plan+=`<path d="M${f.x-dx} ${H-f.y+dy}l${dx} ${-dy*.3}l${-dx*.4} ${-dy*.6}l${dx*1.4} ${-dy*.2}" fill="none" stroke="var(--bad)" stroke-width=".6"/>`});
   [E.E0,...E.sond].forEach(s=>{plan+=`<circle cx="${s.x}" cy="${H-s.y}" r="1.7" fill="${s===E.E0?'var(--mute)':'var(--ink)'}"/><text x="${s.x+2.6}" y="${H-s.y-2}" font-size="5" font-weight="700" fill="var(--ink)">${s.id}</text>`});
   if(rendu){plan+=A.type==='nappe'?'':`<circle cx="${A.x}" cy="${H-A.y}" r="${E.R}" fill="none" stroke="var(--bad)" stroke-width=".8" stroke-dasharray="3 2"/>`}
-  let grid='';if(!rendu&&E.sond.length<EXP_MAX)for(let X=0;X<W/EXP_CELL;X++)for(let Y=0;Y<H/EXP_CELL;Y++)grid+=`<rect x="${X*EXP_CELL}" y="${H-(Y+1)*EXP_CELL}" width="${EXP_CELL}" height="${EXP_CELL}" fill="rgba(0,0,0,0.001)" data-geo="xs:${X}-${Y}" style="cursor:crosshair"/>`;
+  let grid='';if(!rendu&&E.sond.length<(E.max||EXP_MAX))for(let X=0;X<W/EXP_CELL;X++)for(let Y=0;Y<H/EXP_CELL;Y++)grid+=`<rect x="${X*EXP_CELL}" y="${H-(Y+1)*EXP_CELL}" width="${EXP_CELL}" height="${EXP_CELL}" fill="rgba(0,0,0,0.001)" data-geo="xs:${X}-${Y}" style="cursor:crosshair"/>`;
   const nom=id=>id==='subs'?g.C.subs:GEO_SOL[id].nom;
   const logs=[E.E0,...E.sond].map(s=>`<tr><td style="vertical-align:top"><b>${s.id}</b><br><span class="mut">x ${geoVirg(s.x)}<br>y ${geoVirg(s.y)}</span></td><td>${s.log.map(l=>`${geoVirg(l.top)} à ${geoVirg(l.bottom)} m : ${nom(l.id)}`).join('<br>')}</td><td style="white-space:nowrap">${geoVirg(s.eau)} m</td></tr>`).join('');
   const b=(grp,val,lab,cur)=>`<button class="chip${cur===val?' on':''}" data-geo="${grp}:${val}"${rendu?' disabled':''}>${lab}</button>`;
@@ -1529,7 +1530,7 @@ function geoSinistre(){
     <div class="panel"><h2>La réalité cachée</h2><svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Plan avec la réalité cachée" style="max-width:560px;display:block">${V.plan}</svg><svg viewBox="-2 -5 ${W+4} ${V.D*V.sz+8}" width="100%" role="img" aria-label="Coupe géologique avec la nappe" style="max-width:560px;display:block;margin-top:8px">${V.cp}</svg></div>`}
   return `<div class="hero"><button class="btn" data-theme="hub" style="margin-bottom:8px">Changer de thème</button><h1>Sous nos pieds</h1><p class="sub" style="margin:0 0 6px;font-weight:600">Géotechnicien : expertise d’un sinistre</p></div>
   ${geoModes()}
-  <div class="panel"><b>Mission.</b> Un bâtiment (${GEO_PROJ[g.proj].nom.toLowerCase()}, ${g.C.nom.toLowerCase()}) présente des désordres. Tu es l’expert : place jusqu’à ${EXP_MAX} sondages sur le plan en touchant la carte, remonte à la cause, puis choisis la réparation. Moins de sondages donnent une meilleure note de sobriété, mais il faut voir la cause. Version de travail : valeurs de sol provisoires, non validées par un géotechnicien.</div>
+  <div class="panel"><b>Mission.</b> Un bâtiment (${GEO_PROJ[g.proj].nom.toLowerCase()}, ${g.C.nom.toLowerCase()}) présente des désordres. Tu es l’expert : place jusqu’à ${E.max||EXP_MAX} sondages sur le plan en touchant la carte, remonte à la cause, puis choisis la réparation. Moins de sondages donnent une meilleure note de sobriété, mais il faut voir la cause. Version de travail : valeurs de sol provisoires, non validées par un géotechnicien.</div>
   <div class="panel"><h2>Constat</h2><p style="font-size:13.5px;margin:0">${E.constat.join('<br>')}</p></div>
   <div class="panel"><h2>Plan (touche pour placer un sondage)</h2><svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Plan du site : touche une case pour placer un sondage" style="max-width:560px;display:block">${plan}${grid}</svg><p class="mut" style="font-size:12px;margin:4px 0 0">Traits rouges : désordres relevés sur le bâtiment. E0 : seul sondage de l’étude initiale. Sondages posés : ${E.sond.length} sur ${EXP_MAX}.</p>${rendu?'':`<div class="prog"><button class="btn" data-geo="xu:0"${E.sond.length?'':' disabled'}>Retirer le dernier sondage</button></div>`}</div>
   <div class="panel" style="overflow-x:auto"><h2>Logs</h2><table style="font-size:12.5px;border-collapse:collapse;width:100%"><thead><tr><th style="text-align:left">Sondage</th><th style="text-align:left">Coupe</th><th>Eau</th></tr></thead><tbody>${logs}</tbody></table></div>
@@ -1873,9 +1874,57 @@ function geoTassement(){
     corps=`<p style="font-size:14px;margin:0 0 6px">Tassement de ${tsFmt(c.s*100,1)} cm (limite ${tsFmt(TS_SADM[T.proj]*100,0)} cm), temps de consolidation à 90 % de ${tsFmt(c.t90,1)} an${c.t90>=2?'s':''}. Quelle décision ?</p>${Object.keys(TS_DEC).map(bt).join('')}`;expl=T.decTxt}
   return entete+site+`<div class="panel"><h2>${etape}</h2>${corps}${fait?`<p style="font-size:13.5px;margin:8px 0 0"><b>${tsOk(T,id)?'Juste.':'Raté.'}</b> ${expl}</p><div class="prog"><button class="btn pri" data-geo="tn:0">${T.step<TS_ORDRE.length-1?'Étape suivante':'Voir mon score'}</button></div>`:''}</div>`+pied}
 let TS=null;
+/* ---- GÉOTECHNICIEN : Campagne de la ville (trois étapes enchaînées, enveloppe de sondages commune, sauvegarde sur l'appareil) ---- */
+const CP_ENV=12, CP_KEY='ssp_camp', CP_KEYETAT='ssp_camp_etat';
+const CP_ETAPES=['Audit du rapport d’un confrère','Où forer pour le projet suivant','Expertise d’un sinistre'];
+function cpProj(i){const ks=Object.keys(GEO_PROJ),k=ks.indexOf(GEO.proj);return ks[(Math.max(0,k)+i)%ks.length]}
+function cpSite(i){return {seed:CP.seed*3+i+1,ctx:CP.ctx,proj:CP.projs[i],alea:'alea'}}
+function cpCharge(i){
+  CP.etape=i;ADT=null;OF=null;EXP=null;const o=cpSite(i);
+  if(i===0)ADT=auditGen(o);
+  else if(i===1)OF=ofGen(o);
+  else{EXP=expGen(o);EXP.max=cpReste()}
+  cpSauve()}
+function cpReste(){return Math.max(2,Math.min(EXP_MAX,CP_ENV-CP.used-CP.dette))}
+function cpStart(){CP={seed:GEO.seed,ctx:GEO.ctx,projs:[cpProj(0),cpProj(1),cpProj(2)],etape:0,sc:[null,null,null],used:0,dette:0,fin:false,code:'GEO-CAMP-'+GEO.seed+'-'+GEO.ctx};cpCharge(0)}
+function cpSauve(){if(CP)lsSet(CP_KEYETAT,JSON.stringify({seed:CP.seed,ctx:CP.ctx,projs:CP.projs,etape:CP.etape,sc:CP.sc,used:CP.used,dette:CP.dette,fin:CP.fin,code:CP.code}))}
+function cpEtat(){try{const e=JSON.parse(lsGet(CP_KEYETAT)||'null');return e&&!e.fin&&Array.isArray(e.sc)&&e.projs&&e.etape>=0&&e.etape<=2?e:null}catch(x){return null}}
+function cpBest(){try{return JSON.parse(lsGet(CP_KEY)||'null')}catch(e){return null}}
+function cpFini(){return CP&&((CP.etape===0&&ADT&&ADT.rendu)||(CP.etape===1&&OF&&OF.rendu)||(CP.etape===2&&EXP&&EXP.rendu))}
+function cpScoreEtape(){return CP.etape===0?auScore():CP.etape===1?ofScore().total:expScore().total}
+function cpTotal(){return Math.round(CP.sc.reduce((a,x)=>a+x,0)/3)}
+function cpNext(){if(!cpFini()||CP.sc[CP.etape]!==null)return;
+  CP.sc[CP.etape]=cpScoreEtape();
+  if(CP.etape===0)CP.dette=ADT.claims.filter((c,i)=>ADT.rep[i]==='ok'&&!c.ok).length;
+  if(CP.etape===1)CP.used=OF.sond.length}
+function cpAvance(){if(!CP||CP.sc[CP.etape]===null)return;
+  if(CP.etape<2)cpCharge(CP.etape+1);
+  else{CP.fin=true;const t=cpTotal(),b=cpBest();lsSet(CP_KEY,JSON.stringify({best:Math.max(t,b?b.best:0),last:t,n:(b?b.n:0)+1}));lsSet(CP_KEYETAT,'')}
+  if(!CP.fin)cpSauve()}
+function cpAct(k,v){
+  if(k==='cps'){cpStart()}
+  else if(k==='cpr'){const e=cpEtat();if(e){CP=Object.assign({},e);cpCharge(CP.etape)}}
+  else if(k==='cpn'){cpNext();cpAvance()}
+  else if(k==='cpx'){CP=null;ADT=null;OF=null;EXP=null;lsSet(CP_KEYETAT,'')}}
+function geoCampagne(){
+  const entete=`<div class="hero"><button class="btn" data-theme="hub" style="margin-bottom:8px">Changer de thème</button><h1>Sous nos pieds</h1><p class="sub" style="margin:0 0 6px;font-weight:600">Géotechnicien : campagne de la ville</p></div>`;
+  if(!CP){const e=cpEtat(),b=cpBest();
+    return entete+geoModes()+`<div class="panel"><b>Trois projets, une enveloppe.</b> La ville te confie trois missions à la suite : auditer un rapport, choisir où forer pour un projet, puis expertiser un sinistre. Les sondages que tu dépenses à l’étape 2 sont retirés de l’enveloppe commune de ${CP_ENV} sondages, et chaque erreur que tu as validée à l’étape 1 en retire un de plus : une étape 3 mal dotée est difficile à conclure. Le score final est la moyenne des trois étapes. Version de travail, valeurs provisoires.</div>
+    ${b?`<p class="mut" style="font-size:13px">Meilleure campagne sur cet appareil : ${b.best} / 100 (${b.n} terminée${b.n>1?'s':''}).</p>`:''}
+    <div class="prog"><button class="btn pri" data-geo="cps:0">Commencer une campagne (site ${GEO.seed})</button>${e?`<button class="btn" data-geo="cpr:0">Reprendre la campagne en cours (étape ${e.etape+1})</button>`:''}</div>
+    <div style="font-size:13px;font-weight:600;margin-top:10px">Contexte</div><div class="wrapchips">${Object.keys(GEO_CTX).map(k=>`<button class="chip${GEO.ctx===k?' on':''}" data-geo="ctx:${k}">${GEO_CTX[k].nom}</button>`).join('')}</div>
+    <div class="prog"><input class="inp" id="geoSeed" inputmode="numeric" value="${GEO.seed}" aria-label="Graine"><button class="btn" data-geo="load:0">Charger la graine</button><button class="btn" data-geo="new:0">Nouvelle ville</button></div>`}
+  if(CP.fin){const t=cpTotal();
+    return entete+`<div class="panel"><h2>Campagne terminée : ${t} / 100</h2><p style="font-size:13.5px;margin:0">${CP.sc.map((s,i)=>CP_ETAPES[i]+' : '+s+' / 100').join('<br>')}<br>Enveloppe de sondages : ${CP.used} dépensés à l’étape 2, ${CP.dette} retirés pour erreurs validées, ${cpReste()} disponibles pour l’expertise.</p><p style="font-size:13.5px;margin:8px 0 0">${t>=80?'Campagne maîtrisée.':t>=60?'Campagne correcte : une étape a fragilisé la suivante.':'Campagne difficile : les erreurs du début ont pesé sur la fin.'}</p><p class="mut mono" style="font-size:12px;margin:8px 0 0">${CP.code}</p><div class="prog"><button class="btn pri" data-geo="cpx:0">Nouvelle campagne</button></div></div>`}
+  const e=CP.etape,inner=(e===0?geoAudit():e===1?geoForer():geoSinistre()).replace(/<div class="hero">[\s\S]*?<\/div>/,'').replace(/<div style="font-size:13px;font-weight:600;margin-top:10px">Contexte<\/div>[\s\S]*?(?=<p class="mut mono")/,'');
+  const reste=e===2?cpReste():CP_ENV-CP.used-CP.dette;
+  const ban=`<div class="panel" style="border-style:dashed"><b>Campagne de la ville · étape ${e+1} / 3 : ${CP_ETAPES[e]}.</b><br><span style="font-size:13px">${e===0?'Enveloppe commune : '+CP_ENV+' sondages. Chaque erreur validée ici en retirera un à l’étape 3.':e===1?'Enveloppe restante : '+(CP_ENV-CP.dette)+' sondages (dette de l’étape 1 : '+CP.dette+'). Chaque sondage posé ici sera retiré de l’étape 3.':'Sondages disponibles pour l’expertise : '+reste+' (enveloppe '+CP_ENV+', '+CP.used+' utilisés à l’étape 2, '+CP.dette+' retirés pour erreurs validées).'}</span></div>`;
+  const suite=cpFini()?`<div class="panel"><h2>Étape ${e+1} : ${cpScoreEtape()} / 100</h2><div class="prog"><button class="btn pri" data-geo="cpn:0">${e<2?'Passer à l’étape '+(e+2):'Voir le bilan de la campagne'}</button></div></div>`:'';
+  return entete+ban+inner+suite+`<div class="prog"><button class="btn" data-geo="cpx:0">Abandonner la campagne</button></div>`}
+let CP=null;
 let GEOMODE='apercu', ADT=null;
 function auScore(){return ADT.claims.reduce((a,c,i)=>a+((ADT.rep[i]==='ok')===c.ok?20:0),0)}
-function geoModes(){const b=(m,l)=>`<button class="chip${GEOMODE===m?' on':''}" data-geo="mode:${m}">${l}</button>`;return `<div class="wrapchips">${b('audit','Audit d’un rapport')}${b('sinistre','Expertise d’un sinistre')}${b('chantier','Chantier')}${b('duel','Duel de rapports')}${b('forer','Où forer ?')}${b('carotte','Carotte flash')}${b('tassement','Tassement guidé')}${b('apercu','Aperçu du générateur')}</div>`}
+function geoModes(){if(GEOMODE==='campagne'&&CP&&!CP.fin)return '';const b=(m,l)=>`<button class="chip${GEOMODE===m?' on':''}" data-geo="mode:${m}">${l}</button>`;return `<div class="wrapchips">${b('audit','Audit d’un rapport')}${b('sinistre','Expertise d’un sinistre')}${b('chantier','Chantier')}${b('duel','Duel de rapports')}${b('forer','Où forer ?')}${b('carotte','Carotte flash')}${b('tassement','Tassement guidé')}${b('campagne','Campagne de la ville')}${b('apercu','Aperçu du générateur')}</div>`}
 function geoAudit(){
   const g=ADT.g,W=g.dom.w,H=g.dom.h,A=g.alea,rendu=ADT.rendu,ch=(grp,val,lab)=>`<button class="chip${GEO[grp]===val?' on':''}" data-geo="${grp}:${val}">${lab}</button>`;
   let plan=`<rect x="0" y="0" width="${W}" height="${H}" fill="#e7e1cc"/>`;
@@ -1940,6 +1989,7 @@ function geoTheme(){
   if(GEOMODE==='forer'&&OF) return geoForer();
   if(GEOMODE==='carotte'&&CF) return geoCarotte();
   if(GEOMODE==='tassement') return geoTassement();
+  if(GEOMODE==='campagne') return geoCampagne();
   const g=geoGen(GEO.seed,GEO),W=g.dom.w,H=g.dom.h,C=g.C,ch=(grp,val,lab)=>`<button class="chip${GEO[grp]===val?' on':''}" data-geo="${grp}:${val}">${lab}</button>`;
   const V=geoVues(g),{plan,cp,D,ids,A,sz}=V;
   const sol=id=>{const s=g.sol[id],d=GEO_SOL[id];return `<tr><td>${id==='subs'?C.subs:d.nom}</td>${['g','phi','c','cu','Cc','e0','cv','Em','pl'].map(k=>`<td>${s[k]!==undefined?String(s[k]).replace('.',','):''}</td>`).join('')}</tr>`};
@@ -1970,7 +2020,7 @@ function hubHtml(enCours){
   +(enCours?`<div class="panel" style="margin:0 0 12px"><h2>Partie en cours</h2><p class="mut" style="font-size:13px;margin:0 0 8px">${G.site.nom} · ${G.TT.court} · ${eur(G.budget)} restants</p><button class="btn pri bigGo" id="bBack">Reprendre ma partie</button></div>`:'')
   +card('ssp','Diagnostic de site pollué','Archives, sondages, piézomètres, budget et délais : retrouve les sources de pollution et dis si le puits du hameau est menacé.','Ouvrir le thème')
   +card('hyd','Hydrogéologue','Un dossier de cinq missions de calcul sur une même nappe : sens d\'écoulement, essai de pompage, temps de transfert, périmètre de protection, puits.','Ouvrir le thème')
-  +card('geo','Géotechnicien','Reconnaissance d\'un sol pour un projet de construction. Huit modes sont jouables (version de travail) : l\'audit d\'un rapport, le duel de rapports, l\'expertise d\'un sinistre, le chantier de fondations, le choix des sondages (Où forer ?), la lecture rapide de sols (Carotte flash), le calcul de tassement (Tassement guidé) et l\'aperçu du générateur. Le reste est en conception.','Jouer (version de travail)',' soon')
+  +card('geo','Géotechnicien','Reconnaissance d\'un sol pour un projet de construction. Neuf modes sont jouables (version de travail) : l\'audit d\'un rapport, le duel de rapports, l\'expertise d\'un sinistre, le chantier de fondations, le choix des sondages (Où forer ?), la lecture rapide de sols (Carotte flash), le calcul de tassement (Tassement guidé), la campagne de la ville (trois missions enchaînées) et l\'aperçu du générateur. Le reste est en conception.','Jouer (version de travail)',' soon')
   +`<button class="btn" data-set="open" style="width:100%;margin-top:4px">Paramètres : affichage et thème</button>`;
 }
 function hydTheme(){
