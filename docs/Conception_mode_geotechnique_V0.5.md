@@ -1,6 +1,6 @@
-# Mode Géotechnicien de « Sous nos pieds » : document de conception (V0.4)
+# Mode Géotechnicien de « Sous nos pieds » : document de conception (V0.5)
 
-Statut : conception, plus un générateur de site non jouable dans la V1.39 (aperçu du sol caché, du projet et de l'aléa, valeurs provisoires). Aucun mode de jeu n'est codé. Les normes et les valeurs citées sont à faire vérifier par un géotechnicien avant toute publication comme contenu validé. Public visé : licence et master, usage pédagogique et scientifique.
+Statut : conception, plus un générateur de site et un premier mode jouable, l'Audit d'un rapport G2 (V1.41, valeurs et règles provisoires). Les autres modes ne sont pas codés. Les normes et les valeurs citées sont à faire vérifier par un géotechnicien avant toute publication comme contenu validé. Public visé : licence et master, usage pédagogique et scientifique.
 
 ## Thèmes, modes et paramètres
 
@@ -60,6 +60,16 @@ Les coûts sont fictifs et à caler. Les réponses sont des corrélations empiri
 | Oedomètre | Cc, Cs, contrainte de préconsolidation, cv | Échantillon remanié si prélèvement non intact |
 
 Seconde version possible : cisaillement ou triaxial (c', φ').
+
+## Audit d'un rapport G2 (codé en V1.41, à faire valider)
+
+L'élève voit le plan avec les emprises et 2 à 9 sondages, les logs (couches, niveau d'eau, cohésion non drainée mesurée au laboratoire) et les documents consultés. Le rapport contient cinq affirmations : niveau de la nappe, anomalie sous l'emprise, cohésion retenue, suffisance de la maille de reconnaissance (25 m, valeur indicative à valider), méthode de fondation retenue. Pour chacune il valide ou conteste, 20 points chacune, qu'il se trompe en validant un faux ou en contestant un vrai. La correction donne l'explication de chaque affirmation, les conséquences du rapport lues dans la table de causalité (à la livraison, dix ans après, gravité, surcoût), puis la réalité cachée (plan et coupe).
+
+Trois saveurs de rapport : sain ; anomalie niée alors qu'un sondage la voit (ou nappe oubliée, le rapport reprenant le niveau ancien des documents) ; lacune (les sondages sont tous loin de l'anomalie, la maille est dépassée, et l'affirmation « aucune anomalie dans les sondages » est vraie au sens strict : l'absence de preuve n'est pas la preuve de l'absence). La vérité de chaque affirmation est calculée à partir des faits du site (logs, distances), pas de la saveur.
+
+Contrôle automatique (`tests/audit_check.js`, 1 280 parties) : table de causalité complète, déterminisme, sondages dans le site, vérité des affirmations cohérente avec les logs, score parfait à 100 et score inversé à 0, part d'affirmations fausses dans des bornes. Quatre mutations volontaires sont détectées.
+
+Limites : une seule couche citée pour la cohésion, pas de corrélation hors plage ni de nappe oubliée dans un seul sondage, sondages posés sans choix de l'élève, table de causalité provisoire.
 
 ## Générateur (état dans la V1.39)
 

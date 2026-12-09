@@ -64,6 +64,17 @@ async function principal(){
       await p.evaluate(t=>{setTheme(t)},t);await p.waitForTimeout(150);
       ok(await p.evaluate(()=>document.body.innerText.length)>150,'écran du thème quasi vide');
       if(t==='geo'){for(const a of ['ctx:remb','proj:entrepot','alea:poche','new:0','ctx:alluv','alea:lentille','proj:remblai'])await p.evaluate(a=>geoAct(a),a);ok(/Version de travail/.test(await p.evaluate(()=>document.body.innerText)),'mention de version de travail absente')}
+      if(t==='geo'){
+        await p.evaluate(()=>geoAct('mode:audit'));
+        ok(/audit d.un rapport G2/i.test(await p.evaluate(()=>document.body.innerText)),'écran d\'audit absent');
+        ok(await p.evaluate(()=>document.querySelector('[data-geo="auok:0"]').disabled),'rendre l\'avis doit être bloqué tant que tout n\'est pas répondu');
+        await p.evaluate(()=>{for(let i=0;i<5;i++)document.querySelector('[data-geo="aus:'+i+'-ok"]').click()});
+        await p.evaluate(()=>document.querySelector('[data-geo="auok:0"]').click());
+        ok(/Score : \d+ \/ 100/.test(await p.evaluate(()=>document.body.innerText)),'score d\'audit absent');
+        ok(/Si le chantier suit ce rapport/.test(await p.evaluate(()=>document.body.innerText)),'conséquences absentes');
+        await p.evaluate(()=>geoAct('new:0'));
+        await p.evaluate(()=>geoAct('mode:apercu'));
+      }
     }
     // Aide et réglages
     contexte=nom+' / aide';
