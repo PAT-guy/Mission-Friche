@@ -497,7 +497,7 @@ body.imm #tools,body.imm #hint{display:none}
       <button class="btn" id="mHelp">Coûts et références</button>
       <button class="btn" id="mNew">Abandonner et recommencer</button>
     </div>
-    <div class="mut" style="font-size:12px">Version V1.41</div>
+    <div class="mut" style="font-size:12px">Version V1.42</div>
   </div>
 </div>
 
@@ -514,7 +514,7 @@ const OUTILS = {
 };
 // packs d'analyse en laboratoire : prix par échantillon, hors taxes (grille publique d'un grand laboratoire)
 const PACKS = {
-  metaux:{nom:'Métaux',court:'Métaux', p:50, subs:['cd','pb'], usage:"cadmium, plomb et autres métaux (8 éléments) : traitement de surface, scories, ferraille, remblais industriels."},
+  metaux:{nom:'Métaux',court:'Métaux', p:50, subs:['cd','pb','as'], usage:"cadmium, plomb, arsenic et autres métaux (8 éléments) : traitement de surface, traitement du bois, scories, ferraille, remblais industriels."},
   hct:{nom:'Hydrocarbures C10-C40',court:'HCT', p:50, subs:['hct'], usage:"huiles, fioul, gazole, goudrons : garages, stations-service, dépôts de fûts, remblais."},
   btex:{nom:'BTEX et toluène',court:'BTEX', p:40, subs:['btex','tol'], usage:"essence et solvants légers, très volatils : stations-service, ateliers."},
   cohv:{nom:'Solvants chlorés',court:'Solvants chlorés', p:40, subs:['pce'], usage:"tétrachloroéthylène et autres solvants chlorés : pressings, dégraissage de pièces."},
@@ -551,6 +551,7 @@ const COMPOSES = {
   tol: {cls:'leger',court:'Toluène', nom:'Toluène',               fond:0,   vol:true,  decay:65,  LD:{S:0.05,E:1,G:0.5},   seuils:{S:[1,10,100],E:[10,100,1000],G:[5,50,200]}, vtr:0.08, H:0.27, vtri:5},
   btex:{cls:'leger',court:'BTEX',    nom:'BTEX',                  fond:0,   vol:true,  decay:55,  LD:{S:0.05,E:1,G:0.5},   seuils:{S:[1,10,100],E:[0.5,1,10],G:[5,50,200]}, lim:1},
   hct: {cls:'leger',court:'HCT',     nom:'Hydrocarbures C10-C40', fond:0,   vol:false, decay:45,  LD:{S:20,E:50},          seuils:{S:[100,500,5000],E:[100,1000,10000]}},
+  as:  {cls:'metal',court:'As',      nom:'Arsenic',               fond:10,  vol:false, decay:55,  LD:{S:1,E:1},            seuils:{S:[25,60,300],E:[2,10,50]}, lim:10},
   hap: {cls:'dense',court:'HAP',     nom:'HAP (16)',              fond:0,   vol:false, decay:40,  LD:{S:0.05,E:0.01},      seuils:{S:[1,10,50],E:[0.1,1,5]}},
   pce: {cls:'dense',court:'PCE',     nom:'Tétrachloroéthylène',   fond:0,   vol:true,  decay:130, LD:{S:0.05,E:0.5,G:0.5}, seuils:{S:[0.5,5,50],E:[5,10,100],G:[5,50,200]}, lim:10, vtr:0.014, H:0.75, vtri:0.04}
 };
@@ -595,6 +596,24 @@ const FAMILLES = {
       {id:'puisard', nom:'Puisard', w:10,h:10, emit:{pce:{S:80,E:9000}}, sig:8, deb:[1965,1985], dur:[20,35], src:['Témoignage','Annuaire industriel'], txtD:"Rejet des eaux de process dans un puisard.", txtF:"Le puisard est bouché.", indice:'Regard avec dépôt huileux'},
       {id:'futspce', nom:'Fûts de solvant usagé', w:24,h:14, emit:{pce:{S:150,E:4000}}, sig:12, deb:[1970,1985], dur:[15,30], src:['Photo aérienne','Témoignage'], txtD:"Aire de stockage de fûts de solvant usagé.", txtF:"Les fûts de solvant sont évacués.", indice:'Fûts vides alignés contre le mur'},
       {id:'distill', nom:'Atelier de distillation', w:20,h:14, emit:{pce:{S:200,E:7000}}, sig:10, deb:[1960,1980], dur:[20,30], src:['Annuaire industriel','Plan cadastral'], txtD:"Atelier de distillation des solvants.", txtF:"L'atelier de distillation est démonté.", indice:'Dalle tachée près du local'}
+    ]},
+  bois:{nom:'Ancienne usine de traitement du bois', composes:['as','hap'],
+    mission:"Une ancienne usine de traitement du bois doit être transformée en logements. Un puits d'eau potable communal se trouve en aval.",
+    sources:[
+      {id:'autoclave', nom:'Autoclave de traitement', w:22,h:12, emit:{as:{S:350,E:250}}, sig:10, deb:[1950,1975], dur:[25,40], src:['Plan cadastral','Annuaire industriel'], txtD:"Installation d'un autoclave de traitement du bois sous pression.", txtF:"L'autoclave est démonté.", indice:'Sol verdâtre autour de la cuve'},
+      {id:'creosote', nom:'Bac de créosote', w:16,h:10, emit:{hap:{S:350,E:25}}, sig:9, deb:[1935,1965], dur:[25,40], src:['Plan cadastral','Témoignage'], txtD:"Bac de trempage des poteaux dans la créosote.", txtF:"Le bac de créosote est vidé et comblé.", indice:'Odeur de goudron, sol collant'},
+      {id:'egouttage', nom:"Aire d'égouttage", w:30,h:16, emit:{as:{S:200,E:120},hap:{S:60,E:6}}, sig:12, deb:[1950,1975], dur:[25,40], src:['Photo aérienne','Annuaire industriel'], txtD:"Aire bétonnée où égouttent les bois traités.", txtF:"L'aire d'égouttage est démolie.", indice:'Dalle fissurée, sol verdâtre'},
+      {id:'stockbois', nom:'Stock de bois traité', w:40,h:22, emit:{hap:{S:80,E:4},as:{S:60,E:30}}, sig:16, deb:[1950,1985], dur:[25,40], src:['Photo aérienne','Témoignage'], txtD:"Stock de poteaux et de traverses traités.", txtF:"Le stock est évacué.", indice:'Poteaux traités empilés, sol taché'},
+      {id:'lagunebois', nom:'Lagune de rejets', w:36,h:22,forme:'ellipse', emit:{as:{S:150,E:90}}, sig:16, deb:[1955,1975], dur:[20,35], src:['Photo aérienne','Plan cadastral'], txtD:"Lagune recevant les eaux de rinçage de l'atelier.", txtF:"La lagune est comblée.", indice:'Zone nue, sans végétation'}
+    ]},
+  gaz:{nom:'Ancienne usine à gaz', composes:['hap','btex'],
+    mission:"Une ancienne usine à gaz doit laisser place à un parc résidentiel. Un puits d'eau potable communal se trouve en aval.",
+    sources:[
+      {id:'cuvegoudron', nom:'Cuve à goudron', w:14,h:14,forme:'rond', emit:{hap:{S:900,E:40},btex:{S:40,E:800}}, sig:10, deb:[1930,1955], dur:[25,40], src:['Plan cadastral','Annuaire industriel'], txtD:"Cuve de stockage du goudron de houille.", txtF:"La cuve à goudron est vidée.", indice:'Goudron figé autour de la cuve'},
+      {id:'fours', nom:'Atelier des fours', w:44,h:24, emit:{hap:{S:500,E:30},btex:{S:60,E:1500}}, sig:16, deb:[1930,1955], dur:[25,40], src:['Plan cadastral','Photo aérienne'], txtD:"Atelier des fours à cornues, production du gaz de houille.", txtF:"L'atelier est démoli.", indice:'Briques noircies, odeur de goudron'},
+      {id:'epurateurs', nom:'Épurateurs', w:26,h:16, emit:{hap:{S:80,E:5},btex:{S:30,E:600}}, sig:11, deb:[1930,1960], dur:[25,40], src:['Annuaire industriel','Témoignage'], txtD:"Caisses d'épuration du gaz, à la limaille de fer.", txtF:"Les épurateurs sont démontés.", indice:'Sol bleuté, odeur âcre'},
+      {id:'fossegoudron', nom:'Fosse à goudrons', w:24,h:16,forme:'ellipse', emit:{hap:{S:1200,E:60},btex:{S:80,E:2000}}, sig:12, deb:[1930,1955], dur:[20,35], src:['Photo aérienne','Témoignage'], txtD:"Fosse de récupération des goudrons.", txtF:"La fosse est comblée.", indice:'Taches noires, odeur de naphtaline'},
+      {id:'charbon', nom:'Stock de houille et mâchefers', w:40,h:26, emit:{hap:{S:150,E:8}}, sig:15, deb:[1930,1960], dur:[25,40], src:['Photo aérienne','Plan cadastral'], txtD:"Dépôt de houille et de mâchefers.", txtF:"Le dépôt est évacué.", indice:'Poussière noire en surface'}
     ]},
   remblai:{nom:'Ancien remblai industriel', composes:['pb','hct'],
     mission:"Un ancien remblai industriel doit être aménagé en quartier. Un puits d'eau potable communal se trouve en aval.",
@@ -1213,7 +1232,7 @@ let persOn=false, confNew=false;
 try{const q=JSON.parse(localStorage.getItem('ssp_sel')||'null');
   if(q){if([1,2,3].includes(q.niveau))SEL.niveau=q.niveau;if(DIFFS[q.diff])SEL.diff=q.diff;if(q.fam==='alea'||FAMILLES[q.fam])SEL.fam=q.fam;if(q.terr==='alea'||TERRAINS[q.terr])SEL.terr=q.terr}}catch(e){}
 function saveSel(){try{localStorage.setItem('ssp_sel',JSON.stringify(SEL))}catch(e){}}
-const FAM_COURT={metaux:'Usine (métaux)',station:'Station-service',pressing:'Pressing',remblai:'Remblai'};
+const FAM_COURT={metaux:'Usine (métaux)',station:'Station-service',pressing:'Pressing',remblai:'Remblai',bois:'Traitement du bois',gaz:'Usine à gaz'};
 function selResume(){return NIVEAUX[SEL.niveau]+' · '+DIFFS[SEL.diff].nom+' · '+(SEL.terr==='alea'?'terrain au hasard':TERRAINS[SEL.terr].court)+' · '+(SEL.fam==='alea'?'type de site au hasard':FAM_COURT[SEL.fam])}
 function meilleurs(){const o=[];for(const n of [1,2,3])for(const d of Object.keys(DIFFS)){const v=lsGet('ssp_best_'+n+d);if(v)o.push('N'+n+' '+DIFFS[d].nom+' '+Math.round(parseFloat(v)))}return o}
 /* Version du moteur de génération, par mode : à incrémenter dès qu'une même graine ne redonne plus le même monde.
@@ -1762,7 +1781,8 @@ function coupeObs(c,z){
   for(const k of G.T.composes){
     const C=COMPOSES[k], v=C.fond+(f[vkey(k,'S')]-C.fond)*fVert(k,z,G.T), r=(v-C.fond)/C.seuils.S[1];
     if(r<0.3) continue; const fort=r>=1;
-    if(C.cls==='metal') out.push(fort?'scories et résidus noirs':'teinte grisâtre, quelques scories');
+    if(k==='as') out.push(fort?'sol verdâtre, bois traité':'légère teinte verdâtre');
+    else if(C.cls==='metal') out.push(fort?'scories et résidus noirs':'teinte grisâtre, quelques scories');
     else if(C.cls==='leger') out.push(fort?'forte odeur d’hydrocarbure, irisations':'légère odeur d’hydrocarbure');
     else if(k==='hap') out.push(fort?'goudron, odeur de créosote':'taches sombres, odeur faible');
     else out.push(fort?'odeur douceâtre de solvant chloré':'odeur faible de solvant');
@@ -2174,7 +2194,7 @@ function seedOf(ins){return Math.abs(Math.floor(ins.x*73+ins.y*131+ins.w*17+ins.
 function dessinKey(ins){
   const I={cuves:'cuvesEnt',fioul:'fioulEnt',cuvesolv:'cuveSolv',ilot:'ilot',fosse:'garage',depotage:'depotage',
     machine:'atelierVent',distill:'atelierCol',bains:'atelierShed',puisard:'puisard',futspce:'futs',futsr:'futs',boues:'futs',
-    ferraille:'ferraille',zoneA:'tas',zoneB:'tas',zoneC:'tas',cendres:'tas',scories:'tas'};
+    ferraille:'ferraille',autoclave:'autoclave',creosote:'cuveSolv',egouttage:'depotage',stockbois:'bois',cuvegoudron:'goudron',fours:'atelierCol',epurateurs:'atelierShed',charbon:'tas',zoneA:'tas',zoneB:'tas',zoneC:'tas',cendres:'tas',scories:'tas'};
   if(I[ins.id]) return I[ins.id];
   const n=(ins.nom||'').toLowerCase();
   if(/gazomètre/.test(n))return 'gazo';
@@ -2250,13 +2270,23 @@ const DESSINS={
    for(let n=0;n<Math.floor(k.w*k.h/9);n++){const x=k.x+2+R()*(k.w-4),y=k.y+2+R()*(k.h-4),a=R()*Math.PI,l=2.4+R()*4.4,t=.7+R()*1.3;
      c.save();c.translate(x,y);c.rotate(a);c.fillStyle=k.N(cols[Math.floor(R()*cols.length)]);c.fillRect(-l/2,-t/2,l,t);c.strokeStyle='rgba(0,0,0,.35)';c.lineWidth=.18;c.strokeRect(-l/2,-t/2,l,t);c.restore()}},
  tas(k){const c=k.c,R=k.rng,N=k.N;
-   const cols={scories:'#5e5a52',cendres:'#4d4d4a',zoneA:'#9a7d55',zoneB:'#8f7650',zoneC:'#a38860'};const base=cols[k.id]||'#8f7a58';
+   const cols={scories:'#5e5a52',cendres:'#4d4d4a',zoneA:'#9a7d55',zoneB:'#8f7650',zoneC:'#a38860',charbon:'#3a3a38'};const base=cols[k.id]||'#8f7a58';
    const rx=k.w/2,ry=k.h/2,n=22,ph=R()*6.283,a1=.1+R()*.08,a2=.07+R()*.06;
    const blob=s=>{c.beginPath();for(let i=0;i<=n;i++){const t=i/n*6.283,rr=s*(1+a1*Math.sin(2*t+ph)+a2*Math.sin(3*t+ph*1.7));const px=k.cx+Math.cos(t)*rx*rr,py=k.cy+Math.sin(t)*ry*rr;i?c.lineTo(px,py):c.moveTo(px,py)}c.closePath()};
    c.save();c.translate(1.6,1.6);blob(.97);c.fillStyle=k.d?'rgba(0,0,0,.35)':'rgba(20,35,30,.22)';c.fill();c.restore();
    blob(.97);c.fillStyle=N(mix(base,'#000000',.12));c.fill();c.strokeStyle=N(mix(base,'#000000',.4));c.lineWidth=.4;c.stroke();
    for(const[s,t]of[[.78,.1],[.58,.22],[.38,.34]]){blob(s);c.fillStyle=N(mix(base,'#ffffff',t));c.fill();c.strokeStyle=N(mix(base,'#000000',.3));c.lineWidth=.2;c.stroke()}
    for(let i=0;i<Math.floor(k.w*k.h/6);i++){const t=R()*6.283,rr=Math.sqrt(R())*.9;c.fillStyle=R()<.5?'rgba(0,0,0,.28)':'rgba(255,255,255,.2)';c.fillRect(k.cx+Math.cos(t)*rx*rr,k.cy+Math.sin(t)*ry*rr,.6,.6)}},
+ autoclave(k){const c=k.c;dalle(k,'#c3c1b5');const x=k.x+1.5,y=k.y+2,w=k.w-3,h=k.h-4;
+   c.fillStyle='rgba(0,0,0,.28)';c.fillRect(x+.8,y+.8,w,h);const g=c.createLinearGradient(0,y,0,y+h);g.addColorStop(0,k.N('#e1e3e0'));g.addColorStop(.5,k.N('#aeb3b3'));g.addColorStop(1,k.N('#7f8586'));
+   c.fillStyle=g;c.fillRect(x,y,w,h);c.strokeStyle=k.N('#3d3f38');c.lineWidth=.35;c.strokeRect(x,y,w,h);
+   c.strokeStyle=k.N('#5d6262');c.lineWidth=.3;c.beginPath();for(const t of[.25,.5,.75]){c.moveTo(x+w*t,y);c.lineTo(x+w*t,y+h)}c.stroke();
+   c.fillStyle=k.N('#5f7a4a');c.beginPath();c.arc(x+w-1.6,k.cy,h*.38,0,6.283);c.fill();c.strokeStyle=k.N('#2e2f2a');c.lineWidth=.3;c.stroke();
+   c.fillStyle=k.N('#6f9a5a');c.globalAlpha=.55;c.beginPath();c.ellipse(k.x+k.w-2,k.y+k.h-1.5,2.8,1.1,.2,0,6.283);c.fill();c.globalAlpha=1},
+ bois(k){const c=k.c,R=k.rng;ombreR(k,1.4);c.fillStyle=k.N('#b8a98a');c.fillRect(k.x,k.y,k.w,k.h);c.strokeStyle=k.N('#7a6b4e');c.lineWidth=.3;c.strokeRect(k.x,k.y,k.w,k.h);
+   const rows=Math.max(3,Math.floor(k.h/3.6));for(let j=0;j<rows;j++){const y=k.y+1.2+j*((k.h-2.4)/rows),hh=(k.h-2.4)/rows-.5;let x=k.x+1;while(x<k.x+k.w-3){const l=Math.min(k.x+k.w-1-x,6+R()*5);c.fillStyle=k.N(['#6e5a3c','#7d6845','#5f4d33','#6a6a48'][Math.floor(R()*4)]);c.fillRect(x,y,l-.3,hh);c.strokeStyle='rgba(0,0,0,.35)';c.lineWidth=.15;c.strokeRect(x,y,l-.3,hh);x+=l}}},
+ goudron(k){const c=k.c;rondin(k,'#55564f',0);const r=Math.min(k.w,k.h)/2;c.fillStyle='rgba(15,15,12,.55)';c.beginPath();c.arc(k.cx+r*.12,k.cy+r*.12,r*.55,0,6.283);c.fill();c.strokeStyle=k.N('#9a9b92');c.lineWidth=.3;c.beginPath();c.arc(k.cx,k.cy,r*.85,0,6.283);c.stroke();
+   c.fillStyle='rgba(20,18,12,.5)';c.beginPath();c.ellipse(k.cx+r*.9,k.cy+r*.7,2.4,1.1,.4,0,6.283);c.fill()},
  atelierShed(k){shed(k,null)},atelierVent(k){shed(k,'fan')},atelierCol(k){shed(k,'col')},
  poste(k){const c=k.c;ombreR(k,1.2);c.fillStyle=k.N('#a9aa9f');c.fillRect(k.x,k.y,k.w,k.h);c.strokeStyle=k.N('#44463f');c.lineWidth=.35;c.setLineDash([1.1,.7]);c.strokeRect(k.x+.6,k.y+.6,k.w-1.2,k.h-1.2);c.setLineDash([]);
    const bw=(k.w-4)/2;for(let i=0;i<2;i++){const x=k.x+1.5+i*(bw+1);c.fillStyle=k.N('#6f8a99');c.fillRect(x,k.y+2,bw,k.h-4);c.strokeStyle=k.N('#2e2f2a');c.lineWidth=.25;c.strokeRect(x,k.y+2,bw,k.h-4);
@@ -2990,11 +3020,11 @@ document.addEventListener('click',e=>{
       break;
     case 'bNew': startOn=true;refresh();window.scrollTo({top:0});break;
     case 'bSame': nouvelle(G.seed,G.opts);break;
-    case 'bTxt': {const e=G.lastEv;if(!e)break;const tx='Sous nos pieds V1.41, '+defiCode()+'\nScore : '+Math.round(e.total)+' / 100 (seuil '+G.diff.seuil+')\n\n'+e.lignes.map(l=>l.nom+' : '+l.pts.toFixed(1)+(l.max?' / '+l.max:'')+'\n  '+l.com).join('\n');
+    case 'bTxt': {const e=G.lastEv;if(!e)break;const tx='Sous nos pieds V1.42, '+defiCode()+'\nScore : '+Math.round(e.total)+' / 100 (seuil '+G.diff.seuil+')\n\n'+e.lignes.map(l=>l.nom+' : '+l.pts.toFixed(1)+(l.max?' / '+l.max:'')+'\n  '+l.com).join('\n');
       const ok=()=>{t.textContent='Bilan copié'},ko=()=>{t.textContent='Copie impossible ici';$('bilanTxt').hidden=false;$('bilanTxt').value=tx;$('bilanTxt').select()};
       try{navigator.clipboard.writeText(tx).then(ok,ko)}catch(x){ko()}break}
     case 'bAvis': {const g=n=>{const e=document.querySelector('input[name="'+n+'"]:checked');return e?e.value:'non répondu'};
-      const tx='Avis V1.41, '+defiCode()+', score '+Math.round(G.lastEv?G.lastEv.total:0)+'\nClarté : '+g('av1')+'\nDifficulté : '+g('av2')+'\nTéléphone : '+g('av3')+'\nPoints perdus compris : '+g('av4')+'\nRemarque : '+($('avL').value||'aucune');
+      const tx='Avis V1.42, '+defiCode()+', score '+Math.round(G.lastEv?G.lastEv.total:0)+'\nClarté : '+g('av1')+'\nDifficulté : '+g('av2')+'\nTéléphone : '+g('av3')+'\nPoints perdus compris : '+g('av4')+'\nRemarque : '+($('avL').value||'aucune');
       const ok=()=>{t.textContent='Avis copié, envoie-le à Guy'},ko=()=>{t.textContent='Copie impossible, sélectionne le texte';$('bilanTxt').hidden=false;$('bilanTxt').value=tx;$('bilanTxt').select()};
       try{navigator.clipboard.writeText(tx).then(ok,ko)}catch(x){ko()}break}
     case 'bRev': G.reveal=!G.reveal;$('corrLeg').hidden=!G.reveal;draw();break;
@@ -3058,6 +3088,7 @@ const GLOSS={
   'BTEX':['BTEX','Benzène, toluène, éthylbenzène, xylènes : hydrocarbures légers des carburants. Ils flottent sur la nappe et s’évaporent.'],
   'HCT':['HCT','Hydrocarbures totaux C10-C40 : les fractions lourdes des huiles et du gazole. Peu volatiles, peu mobiles.'],
   'HAP':['HAP','Hydrocarbures aromatiques polycycliques : issus de la combustion, du goudron, de la houille. Collent aux particules du sol.'],
+  'As':['Arsenic','Métalloïde toxique des bois traités au cuivre-chrome-arsenic (CCA). Il se fixe moyennement aux particules du sol et reste donc assez mobile : plus que le plomb, moins que le toluène.'],
   'PCE':['PCE','Tétrachloroéthylène, solvant de pressing. Plus dense que l’eau, il tend à s’enfoncer. Volatil, donc présent aussi dans l’air du sol.'],
   'piézomètre':['Piézomètre','Forage équipé d’un tube crépiné qui donne le niveau de la nappe et permet de prélever son eau. Trois ouvrages non alignés donnent le sens d’écoulement.'],
   'piézomètres':['Piézomètre','Forage équipé d’un tube crépiné qui donne le niveau de la nappe et permet de prélever son eau. Trois ouvrages non alignés donnent le sens d’écoulement.'],
