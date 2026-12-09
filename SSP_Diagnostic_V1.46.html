@@ -1449,7 +1449,8 @@ function auditGen(o){
 let GEO={seed:4242,ctx:'alluv',proj:'pavillon',alea:'alea'};
 function geoAct(a){
   const [k,v]=a.split(':');
-  if(k==='mode'){GEOMODE=v;ADT=v==='audit'?auditGen(GEO):null;EXP=v==='sinistre'?expGen(GEO):null;CH=v==='chantier'?chGen(GEO):null;DU=v==='duel'?duelGen(GEO):null;redessinerDepart();return}
+  if(k==='mode'){GEOMODE=v;ADT=v==='audit'?auditGen(GEO):null;EXP=v==='sinistre'?expGen(GEO):null;CH=v==='chantier'?chGen(GEO):null;DU=v==='duel'?duelGen(GEO):null;OF=v==='forer'?ofGen(GEO):null;redessinerDepart();return}
+  if(k==='os'||k==='ou'||k==='op'||k==='ook'){ofAct(k,v);redessinerDepart();if(k==='ook')window.scrollTo({top:document.body.scrollHeight});return}
   if(k==='dv'||k==='dc'||k==='de'||k==='dok'){duelAct(k,v);redessinerDepart();if(k==='dok')window.scrollTo({top:document.body.scrollHeight});return}
   if(k==='cm'||k==='ct'||k==='cr'||k==='cc'||k==='cgo'||k==='ce'){chAct(k,v);redessinerDepart();if(k==='ce'||k==='cgo')window.scrollTo({top:document.body.scrollHeight});return}
   if(k==='xs'||k==='xu'||k==='xd'||k==='xr'||k==='xok'){expAct(k,v);redessinerDepart();if(k==='xok')window.scrollTo({top:document.body.scrollHeight});return}
@@ -1463,6 +1464,7 @@ function geoAct(a){
   if(GEOMODE==='sinistre')EXP=expGen(GEO);
   if(GEOMODE==='chantier')CH=chGen(GEO);
   if(GEOMODE==='duel')DU=duelGen(GEO);
+  if(GEOMODE==='forer')OF=ofGen(GEO);
   redessinerDepart();
 }
 /* ---- GÉOTECHNICIEN : Expertise d'un sinistre (mission de type G5), à faire valider ---- */
@@ -1658,9 +1660,65 @@ function geoDuel(){
   <div class="prog"><input class="inp" id="geoSeed" inputmode="numeric" value="${GEO.seed}" aria-label="Graine"><button class="btn" data-geo="load:0">Charger la graine</button><button class="btn" data-geo="new:0">Nouveau duel</button></div><p class="mut mono" style="font-size:12px">${D.code}</p>`;
 }
 let DU=null;
+/* ---- GÉOTECHNICIEN : Où forer ? (campagne de reconnaissance en deux phases, barème provisoire) ---- */
+const OF_MAX=6, OF_P1=3, OF_CELL=5;
+function ofGen(o){
+  const g=geoGen(o.seed,Object.assign({},o,{alea:o.alea==='aucun'?'alea':o.alea})),A=g.alea,R=geoRayonVu(g);
+  const indice=(g.doc.mentionne&&(A.type==='lentille'||A.type==='poche'))?'Le dossier laisse penser à une anomalie '+expDir(A.x-g.dom.w/2,A.y-g.dom.h/2)+' du terrain.':null;
+  return {g,A,R,indice,sond:[],phase:1,rendu:false,code:g.code+'-FOR1'};
+}
+function ofScore(){
+  const F=OF,A=F.A,pts=F.sond,n=pts.length,vu=pts.some(s=>s.vu),near=pts.some(s=>s.d<2*F.R);
+  const det=A.type==='nappe'?(n?40:0):vu?40:near?15:0;
+  const maxd=n?geoEmpriseDist(F.g,pts):1e9,cov0=maxd<=25?30:maxd<=35?20:maxd<=50?10:0,cov=n<2?Math.min(cov0,10):cov0;
+  const sob=det>=15&&n>=2?(n<=4?15:n===5?10:5):0;
+  const p1=F.sond.filter(s=>s.ph===1);let doc;
+  if(F.indice)doc=n>=2&&p1.some(s=>s.d<F.R+15)?15:0;
+  else{let m=1e9;for(let i=0;i<p1.length;i++)for(let j=i+1;j<p1.length;j++)m=Math.min(m,Math.hypot(p1[i].x-p1[j].x,p1[i].y-p1[j].y));doc=p1.length>=2&&m>=20?15:0}
+  return {det,cov,sob,doc,maxd,total:det+cov+sob+doc,vu}
+}
+function ofAct(k,v){
+  const F=OF;if(!F||F.rendu)return;
+  if(k==='os'){const [X,Y]=v.split('-').map(Number),x=+(X*OF_CELL+OF_CELL/2).toFixed(1),y=+(Y*OF_CELL+OF_CELL/2).toFixed(1),A=F.A,n1=F.sond.filter(s=>s.ph===1).length;
+    if(F.sond.length<OF_MAX&&(F.phase===2||n1<OF_P1)&&!F.sond.some(s=>s.x===x&&s.y===y)){const d=Math.hypot(x-A.x,y-A.y);
+      F.sond.push({id:'S'+(F.sond.length+1),x,y,ph:F.phase,log:geoLog(F.g,x,y),eau:+F.g.nappe(x,y).toFixed(1),d,vu:(A.type==='lentille'||A.type==='poche')&&d<F.R})}}
+  else if(k==='ou'){const s=F.sond[F.sond.length-1];if(s&&s.ph===F.phase)F.sond.pop()}
+  else if(k==='op'){if(F.phase===1&&F.sond.length>=1)F.phase=2}
+  else if(k==='ook'){if(F.phase===2&&F.sond.length>=1)F.rendu=true}
+}
+function geoForer(){
+  const F=OF,g=F.g,W=g.dom.w,H=g.dom.h,A=F.A,rendu=F.rendu,ch=(grp,val,lab)=>`<button class="chip${GEO[grp]===val?' on':''}" data-geo="${grp}:${val}">${lab}</button>`;
+  let plan=`<rect x="0" y="0" width="${W}" height="${H}" fill="#e7e1cc"/>`;
+  g.emprises.forEach((e,i)=>{plan+=`<rect x="${e.x}" y="${H-e.y-e.h}" width="${e.w}" height="${e.h}" fill="rgba(23,48,44,.15)" stroke="var(--ink)" stroke-width=".7"/><text x="${e.x+e.w-1.5}" y="${H-e.y-e.h+5}" font-size="4.5" text-anchor="end" fill="var(--ink)" stroke="#e7e1cc" stroke-width="1.4" paint-order="stroke">E${i+1} · ${e.q} kPa</text>`});
+  if(rendu&&A.type!=='nappe')plan+=`<circle cx="${A.x}" cy="${H-A.y}" r="${F.R}" fill="none" stroke="var(--bad)" stroke-width=".8" stroke-dasharray="3 2"/>`;
+  F.sond.forEach(s=>{plan+=`<circle cx="${s.x}" cy="${H-s.y}" r="1.7" fill="${s.ph===1?'var(--ink)':'#2F7F9E'}"/><text x="${s.x+2.6}" y="${H-s.y-2}" font-size="5" font-weight="700" fill="var(--ink)">${s.id}</text>`});
+  const n1=F.sond.filter(s=>s.ph===1).length,peut=!rendu&&F.sond.length<OF_MAX&&(F.phase===2||n1<OF_P1);
+  let grid='';if(peut)for(let X=0;X<W/OF_CELL;X++)for(let Y=0;Y<H/OF_CELL;Y++)grid+=`<rect x="${X*OF_CELL}" y="${H-(Y+1)*OF_CELL}" width="${OF_CELL}" height="${OF_CELL}" fill="rgba(0,0,0,0.001)" data-geo="os:${X}-${Y}" style="cursor:crosshair"/>`;
+  const nom=id=>id==='subs'?g.C.subs:GEO_SOL[id].nom;
+  const logs=F.sond.map(s=>`<tr><td style="vertical-align:top"><b>${s.id}</b><br><span class="mut">phase ${s.ph}<br>x ${geoVirg(s.x)}<br>y ${geoVirg(s.y)}</span></td><td>${s.log.map(l=>`${geoVirg(l.top)} à ${geoVirg(l.bottom)} m : ${nom(l.id)}`).join('<br>')}</td><td style="white-space:nowrap">${geoVirg(s.eau)} m</td></tr>`).join('')||`<tr><td colspan="3" class="mut">Aucun sondage pour le moment.</td></tr>`;
+  let fin='';
+  if(rendu){const S=ofScore(),V=geoVues(g);
+    fin=`<div class="panel"><h2>Score : ${S.total} / 100</h2><p style="font-size:13.5px;margin:0">Détection : ${S.det} / 40 · couverture : ${S.cov} / 30 · sobriété : ${S.sob} / 15 · usage des documents : ${S.doc} / 15.</p></div>
+    <div class="panel"><h2>Ce que ta campagne a vu</h2><p style="font-size:13.5px;margin:0">Aléa réel : <b>${GEO_ALEA[A.type]}</b>. ${A.type==='nappe'?'La nappe se lit dans tous les sondages, mais seuls les relevés récents corrigent le niveau ancien des documents.':S.vu?'Un de tes sondages a traversé l’anomalie.':'Aucun sondage n’a traversé l’anomalie'+(S.det===15?' (un sondage est passé à proximité, sans la voir)':'')+'.'}<br>Point de l’emprise le plus éloigné d’un sondage : ${geoVirg(+S.maxd.toFixed(1))} m (maille visée : ${GEO_MAILLE} m).${F.indice?'<br>'+(S.doc?'Tu as exploité l’indice des documents dès la première phase.':'Tu n’as pas exploité l’indice des documents en première phase.'):'<br>'+(S.doc?'Tes trois premiers sondages étaient bien répartis.':'Tes sondages de première phase étaient trop groupés (moins de 20 m entre deux).')}</p><p class="mut" style="font-size:12px;margin:6px 0 0">Barème provisoire, à faire valider par un géotechnicien.</p></div>
+    <div class="panel"><h2>La réalité cachée</h2><svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Plan avec la réalité cachée" style="max-width:560px;display:block">${V.plan}</svg><svg viewBox="-2 -5 ${W+4} ${V.D*V.sz+8}" width="100%" role="img" aria-label="Coupe géologique avec la nappe" style="max-width:560px;display:block;margin-top:8px">${V.cp}</svg></div>`}
+  const etat=rendu?'Campagne rendue.':F.phase===1?`Phase 1 : place ${OF_P1} sondages au plus (${n1} posé${n1>1?'s':''}), puis lis leurs logs.`:`Phase 2 : tu peux poser jusqu’à ${OF_MAX-F.sond.length} sondage${OF_MAX-F.sond.length>1?'s':''} de plus.`;
+  return `<div class="hero"><button class="btn" data-theme="hub" style="margin-bottom:8px">Changer de thème</button><h1>Sous nos pieds</h1><p class="sub" style="margin:0 0 6px;font-weight:600">Géotechnicien : où forer ?</p></div>${geoModes()}
+  <div class="panel"><b>Mission.</b> Un projet (${GEO_PROJ[g.proj].nom.toLowerCase()}, ${g.C.nom.toLowerCase()}) attend sa reconnaissance G2. Tu disposes de ${OF_MAX} sondages au plus, en deux phases : trois d’abord, puis tu adaptes après lecture des logs. Il faut voir l’aléa, couvrir l’emprise et rester sobre, sans descendre sous deux sondages. Version de travail : barème et valeurs de sol provisoires.</div>
+  <div class="panel"><h2>Documents consultés</h2><p style="font-size:13.5px;margin:0">${g.doc.lignes.join('<br>')}${F.indice?'<br><b>'+F.indice+'</b>':''}</p></div>
+  <div class="panel"><h2>Plan (touche une case pour poser un sondage)</h2><p style="font-size:13px;margin:0 0 6px"><b>${etat}</b></p><svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Plan du site : touche une case pour placer un sondage" style="max-width:560px;display:block">${plan}${grid}</svg><p class="mut" style="font-size:12px;margin:4px 0 0">Points noirs : phase 1. Points bleus : phase 2.</p>
+  ${rendu?'':`<div class="prog"><button class="btn" data-geo="ou:0"${F.sond.length&&F.sond[F.sond.length-1].ph===F.phase?'':' disabled'}>Retirer le dernier sondage</button>${F.phase===1?`<button class="btn pri" data-geo="op:0"${F.sond.length?'':' disabled'}>Valider la phase 1</button>`:`<button class="btn pri" data-geo="ook:0"${F.sond.length?'':' disabled'}>Rendre ma campagne</button>`}</div>`}</div>
+  <div class="panel" style="overflow-x:auto"><h2>Logs</h2><table style="font-size:12.5px;border-collapse:collapse;width:100%"><thead><tr><th style="text-align:left">Sondage</th><th style="text-align:left">Coupe</th><th>Eau</th></tr></thead><tbody>${logs}</tbody></table></div>
+  ${fin}
+  <div style="font-size:13px;font-weight:600;margin-top:10px">Contexte</div><div class="wrapchips">${Object.keys(GEO_CTX).map(k=>ch('ctx',k,GEO_CTX[k].nom)).join('')}</div>
+  <div style="font-size:13px;font-weight:600">Projet</div><div class="wrapchips">${Object.keys(GEO_PROJ).map(k=>ch('proj',k,GEO_PROJ[k].nom)).join('')}</div>
+  <div style="font-size:13px;font-weight:600">Aléa</div><div class="wrapchips">${['alea',...g.C.aleas].map(k=>ch('alea',k,GEO_ALEA[k])).join('')}</div>
+  <div class="prog"><input class="inp" id="geoSeed" inputmode="numeric" value="${GEO.seed}" aria-label="Graine"><button class="btn" data-geo="load:0">Charger la graine</button><button class="btn" data-geo="new:0">Nouveau site</button></div>
+  <p class="mut mono" style="font-size:12px">${F.code}</p>`;
+}
+let OF=null;
 let GEOMODE='apercu', ADT=null;
 function auScore(){return ADT.claims.reduce((a,c,i)=>a+((ADT.rep[i]==='ok')===c.ok?20:0),0)}
-function geoModes(){const b=(m,l)=>`<button class="chip${GEOMODE===m?' on':''}" data-geo="mode:${m}">${l}</button>`;return `<div class="wrapchips">${b('audit','Audit d’un rapport')}${b('sinistre','Expertise d’un sinistre')}${b('chantier','Chantier')}${b('duel','Duel de rapports')}${b('apercu','Aperçu du générateur')}</div>`}
+function geoModes(){const b=(m,l)=>`<button class="chip${GEOMODE===m?' on':''}" data-geo="mode:${m}">${l}</button>`;return `<div class="wrapchips">${b('audit','Audit d’un rapport')}${b('sinistre','Expertise d’un sinistre')}${b('chantier','Chantier')}${b('duel','Duel de rapports')}${b('forer','Où forer ?')}${b('apercu','Aperçu du générateur')}</div>`}
 function geoAudit(){
   const g=ADT.g,W=g.dom.w,H=g.dom.h,A=g.alea,rendu=ADT.rendu,ch=(grp,val,lab)=>`<button class="chip${GEO[grp]===val?' on':''}" data-geo="${grp}:${val}">${lab}</button>`;
   let plan=`<rect x="0" y="0" width="${W}" height="${H}" fill="#e7e1cc"/>`;
@@ -1722,6 +1780,7 @@ function geoTheme(){
   if(GEOMODE==='sinistre'&&EXP) return geoSinistre();
   if(GEOMODE==='chantier'&&CH) return geoChantier();
   if(GEOMODE==='duel'&&DU) return geoDuel();
+  if(GEOMODE==='forer'&&OF) return geoForer();
   const g=geoGen(GEO.seed,GEO),W=g.dom.w,H=g.dom.h,C=g.C,ch=(grp,val,lab)=>`<button class="chip${GEO[grp]===val?' on':''}" data-geo="${grp}:${val}">${lab}</button>`;
   const V=geoVues(g),{plan,cp,D,ids,A,sz}=V;
   const sol=id=>{const s=g.sol[id],d=GEO_SOL[id];return `<tr><td>${id==='subs'?C.subs:d.nom}</td>${['g','phi','c','cu','Cc','e0','cv','Em','pl'].map(k=>`<td>${s[k]!==undefined?String(s[k]).replace('.',','):''}</td>`).join('')}</tr>`};
@@ -1752,7 +1811,7 @@ function hubHtml(enCours){
   +(enCours?`<div class="panel" style="margin:0 0 12px"><h2>Partie en cours</h2><p class="mut" style="font-size:13px;margin:0 0 8px">${G.site.nom} · ${G.TT.court} · ${eur(G.budget)} restants</p><button class="btn pri bigGo" id="bBack">Reprendre ma partie</button></div>`:'')
   +card('ssp','Diagnostic de site pollué','Archives, sondages, piézomètres, budget et délais : retrouve les sources de pollution et dis si le puits du hameau est menacé.','Ouvrir le thème')
   +card('hyd','Hydrogéologue','Un dossier de cinq missions de calcul sur une même nappe : sens d\'écoulement, essai de pompage, temps de transfert, périmètre de protection, puits.','Ouvrir le thème')
-  +card('geo','Géotechnicien','Reconnaissance d\'un sol pour un projet de construction. Deux modes sont jouables (version de travail) : l\'audit d\'un rapport de reconnaissance, l\'expertise d\'un sinistre et le chantier de fondations. Le reste est en conception.','Jouer (version de travail)',' soon')
+  +card('geo','Géotechnicien','Reconnaissance d\'un sol pour un projet de construction. Six modes sont jouables (version de travail) : l\'audit d\'un rapport, le duel de rapports, l\'expertise d\'un sinistre, le chantier de fondations, le choix des sondages (Où forer ?) et l\'aperçu du générateur. Le reste est en conception.','Jouer (version de travail)',' soon')
   +`<button class="btn" data-set="open" style="width:100%;margin-top:4px">Paramètres : affichage et thème</button>`;
 }
 function hydTheme(){

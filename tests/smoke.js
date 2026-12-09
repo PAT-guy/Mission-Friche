@@ -95,6 +95,14 @@ async function principal(){
         await p.evaluate(()=>document.querySelector('[data-geo^="de:"]').click());
         await p.evaluate(()=>document.querySelector('[data-geo="dok:0"]').click());
         ok(/Score : \d+ \/ 100/.test(await p.evaluate(()=>document.body.innerText)),'score de duel absent');
+        await p.evaluate(()=>geoAct('mode:forer'));
+        ok(/Phase 1/.test(await p.evaluate(()=>document.body.innerText)),'écran Où forer absent');
+        for(const c of ['3-3','10-3','18-10'])await p.evaluate(c=>document.querySelector('[data-geo="os:'+c+'"]').dispatchEvent(new MouseEvent('click',{bubbles:true})),c);
+        await p.evaluate(()=>document.querySelector('[data-geo="op:0"]').click());
+        ok(/Phase 2/.test(await p.evaluate(()=>document.body.innerText)),'phase 2 absente');
+        await p.evaluate(()=>document.querySelector('[data-geo="os:20-5"]').dispatchEvent(new MouseEvent('click',{bubbles:true})));
+        await p.evaluate(()=>document.querySelector('[data-geo="ook:0"]').click());
+        ok(/Score : \d+ \/ 100/.test(await p.evaluate(()=>document.body.innerText)),'score Où forer absent');
         await p.evaluate(()=>geoAct('mode:apercu'));
       }
     }
