@@ -81,6 +81,13 @@ async function principal(){
         await p.evaluate(()=>document.querySelector('[data-geo="xr:rien"]').click());
         await p.evaluate(()=>document.querySelector('[data-geo="xok:0"]').click());
         ok(/Score : \d+ \/ 100/.test(await p.evaluate(()=>document.body.innerText)),'score d\'expertise absent');
+        await p.evaluate(()=>geoAct('mode:chantier'));
+        ok(/chantier et pose des fondations/i.test(await p.evaluate(()=>document.body.innerText)),'écran de chantier absent');
+        ok(await p.evaluate(()=>document.querySelector('[data-geo="cgo:0"]').disabled),'lancer le chantier doit être bloqué sans méthode');
+        await p.evaluate(()=>document.querySelector('[data-geo="cm:sup"]').click());
+        await p.evaluate(()=>document.querySelector('[data-geo="cgo:0"]').click());
+        if(await p.evaluate(()=>!!document.querySelector('[data-geo^="ce:"]')))await p.evaluate(()=>document.querySelector('[data-geo^="ce:"]').click());
+        ok(/Score : \d+ \/ 100/.test(await p.evaluate(()=>document.body.innerText)),'score de chantier absent');
         await p.evaluate(()=>geoAct('mode:apercu'));
       }
     }
