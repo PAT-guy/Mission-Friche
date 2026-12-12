@@ -126,6 +126,13 @@ async function principal(){
         await p.evaluate(()=>document.querySelector('[data-geo="cpn:0"]').dispatchEvent(new MouseEvent('click',{bubbles:true})));
         ok(/étape 2 \/ 3/.test(await p.evaluate(()=>document.body.innerText)),'étape 2 de la campagne absente');
         await p.evaluate(()=>geoAct('cpx:0'));
+        await p.evaluate(()=>geoAct('mode:dossier'));
+        ok(/Commencer le dossier/.test(await p.evaluate(()=>document.body.innerText)),'accueil du dossier absent');
+        await p.evaluate(()=>geoAct('dss:0'));
+        ok(/phase G1 \/ 3/.test(await p.evaluate(()=>document.body.innerText)),'phase G1 absente');
+        await p.evaluate(()=>{geoAct('d1:inconnu');document.getElementById('dsTxt').value='aucun indice, maille serrée par prudence';geoAct('d1ok:0');geoAct('dn:0')});
+        ok(/phase G2 \/ 3/.test(await p.evaluate(()=>document.body.innerText)),'phase G2 absente');
+        await p.evaluate(()=>geoAct('dsx:0'));
         await p.evaluate(()=>geoAct('mode:apercu'));
       }
     }

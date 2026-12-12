@@ -1449,7 +1449,9 @@ function auditGen(o){
 let GEO={seed:4242,ctx:'alluv',proj:'pavillon',alea:'alea'};
 function geoAct(a){
   const [k,v]=a.split(':');
-  if(k==='mode'){GEOMODE=v;ADT=v==='audit'?auditGen(GEO):null;EXP=v==='sinistre'?expGen(GEO):null;CH=v==='chantier'?chGen(GEO):null;DU=v==='duel'?duelGen(GEO):null;OF=v==='forer'?ofGen(GEO):null;CF=v==='carotte'?cfGen(CF?CF.niv:1,GEO.seed,cfMem()):null;TS=v==='tassement'?tsGen(GEO.seed,GEO.proj):null;if(v!=='campagne'){CP=null}redessinerDepart();return}
+  if(k==='mode'){GEOMODE=v;ADT=v==='audit'?auditGen(GEO):null;EXP=v==='sinistre'?expGen(GEO):null;CH=v==='chantier'?chGen(GEO):null;DU=v==='duel'?duelGen(GEO):null;OF=v==='forer'?ofGen(GEO):null;CF=v==='carotte'?cfGen(CF?CF.niv:1,GEO.seed,cfMem()):null;TS=v==='tassement'?tsGen(GEO.seed,GEO.proj):null;if(v!=='campagne'){CP=null}if(v!=='dossier'){DS=null}redessinerDepart();return}
+  if(['dss','d1','d1ok','d2i','d2m','d2ok','dn','dsx'].includes(k)){dsAct(k,v);redessinerDepart();window.scrollTo({top:0});return}
+  if(k==='dcp'){try{navigator.clipboard.writeText($('dsExport').innerText)}catch(e){}return}
   if(k==='cps'||k==='cpr'||k==='cpn'||k==='cpx'){cpAct(k,v);redessinerDepart();window.scrollTo({top:0});return}
   if(k==='tc'||k==='tv'||k==='to'||k==='tn'){tsAct(k,v);redessinerDepart();return}
   if(k==='fl'){CF=cfGen(+v,GEO.seed,cfMem());redessinerDepart();return}
@@ -1696,7 +1698,7 @@ function geoForer(){
   const F=OF,g=F.g,W=g.dom.w,H=g.dom.h,A=F.A,rendu=F.rendu,ch=(grp,val,lab)=>`<button class="chip${GEO[grp]===val?' on':''}" data-geo="${grp}:${val}">${lab}</button>`;
   let plan=`<rect x="0" y="0" width="${W}" height="${H}" fill="#e7e1cc"/>`;
   g.emprises.forEach((e,i)=>{plan+=`<rect x="${e.x}" y="${H-e.y-e.h}" width="${e.w}" height="${e.h}" fill="rgba(23,48,44,.15)" stroke="var(--ink)" stroke-width=".7"/><text x="${e.x+e.w-1.5}" y="${H-e.y-e.h+5}" font-size="4.5" text-anchor="end" fill="var(--ink)" stroke="#e7e1cc" stroke-width="1.4" paint-order="stroke">E${i+1} · ${e.q} kPa</text>`});
-  if(rendu&&A.type!=='nappe')plan+=`<circle cx="${A.x}" cy="${H-A.y}" r="${F.R}" fill="none" stroke="var(--bad)" stroke-width=".8" stroke-dasharray="3 2"/>`;
+  if(rendu&&!F.dossier&&A.type!=='nappe')plan+=`<circle cx="${A.x}" cy="${H-A.y}" r="${F.R}" fill="none" stroke="var(--bad)" stroke-width=".8" stroke-dasharray="3 2"/>`;
   F.sond.forEach(s=>{plan+=`<circle cx="${s.x}" cy="${H-s.y}" r="1.7" fill="${s.ph===1?'var(--ink)':'#2F7F9E'}"/><text x="${s.x+2.6}" y="${H-s.y-2}" font-size="5" font-weight="700" fill="var(--ink)">${s.id}</text>`});
   const n1=F.sond.filter(s=>s.ph===1).length,peut=!rendu&&F.sond.length<OF_MAX&&(F.phase===2||n1<OF_P1);
   let grid='';if(peut)for(let X=0;X<W/OF_CELL;X++)for(let Y=0;Y<H/OF_CELL;Y++)grid+=`<rect x="${X*OF_CELL}" y="${H-(Y+1)*OF_CELL}" width="${OF_CELL}" height="${OF_CELL}" fill="rgba(0,0,0,0.001)" data-geo="os:${X}-${Y}" style="cursor:crosshair"/>`;
@@ -1922,9 +1924,86 @@ function geoCampagne(){
   const suite=cpFini()?`<div class="panel"><h2>Étape ${e+1} : ${cpScoreEtape()} / 100</h2><div class="prog"><button class="btn pri" data-geo="cpn:0">${e<2?'Passer à l’étape '+(e+2):'Voir le bilan de la campagne'}</button></div></div>`:'';
   return entete+ban+inner+suite+`<div class="prog"><button class="btn" data-geo="cpx:0">Abandonner la campagne</button></div>`}
 let CP=null;
+/* ---- GÉOTECHNICIEN : Dossier complet G1 à G3 (même site, trois phases, export pour l'enseignant) ---- */
+const DS_PTS={g1:0.2,g2:0.4,g3:0.4};
+const DS_OPT={lentille:'Une lentille d’argile molle',poche:'Une ancienne fouille remblayée',nappe:'Une nappe plus haute que les documents',inconnu:'Aucun indice : prévoir une reconnaissance serrée'};
+const DS_MOTS={lentille:/argile|molle|lentille|tassement|compress/i,poche:/fouille|remblai|combl|excavation|cadastre/i,nappe:/nappe|\beau\b|niveau|pi[eé]zo/i,inconnu:/indice|prudence|maille|serr|incertain|inconnu|v[eé]rif/i};
+const DS_INT={lentille:'Une lentille d’argile molle',poche:'Une poche de remblai lâche',nappe:'Une nappe plus haute que les documents',rien:'Je ne vois aucune anomalie'};
+function dsAttendu(){return OF.indice?OF.A.type:'inconnu'}
+function dsG1(){const D=DS.g1,exp=dsAttendu(),c=D.choix;
+  const ch=c===exp?80:(exp==='inconnu'&&c==='nappe')?40:(exp!=='inconnu'&&c==='inconnu')?20:0;
+  const t=(D.txt||'').trim(),lg=t.length>=30&&t.length<=140,mot=lg&&DS_MOTS[c].test(t);
+  return {choix:ch,texte:lg?(mot?20:10):0,total:ch+(lg?(mot?20:10):0),exp,lg,mot}}
+function dsInterAttendue(){const s=ofScore(),A=OF.A;return A.type==='nappe'?'nappe':s.vu?A.type:'rien'}
+function dsG2(){const D=DS.g2,of=ofScore(),ia=dsInterAttendue(),ik=D.interp==='rien'?'aucun':D.interp,
+  inter=D.interp===ia?100:0,best=geoMeilleure(ik),K=GEO_CAUS[ik][D.meth],B=GEO_CAUS[ik][best],meth=D.meth===best?100:(K.g<=1&&K.s<=B.s+1)?60:0;
+  return {of:of.total,inter,meth,ia,best,total:Math.round(0.6*of.total+0.2*inter+0.2*meth)}}
+function dsTotal(){return Math.round(DS_PTS.g1*DS.g1.sc.total+DS_PTS.g2*DS.g2.sc.total+DS_PTS.g3*DS.g3sc)}
+function dsStart(){
+  const o={seed:GEO.seed,ctx:GEO.ctx,proj:GEO.proj,alea:'alea'};
+  OF=ofGen(o);OF.dossier=true;CH=null;
+  DS={o,phase:1,g1:{choix:null,txt:'',rendu:false,sc:null,err:''},g2:{interp:null,meth:null,rendu:false,sc:null},g3sc:null,fin:false,code:'GEO-DOS-'+o.seed+'-'+o.ctx+'-'+o.proj}}
+function dsAct(k,v){
+  const el=$('dsTxt');if(el&&DS&&DS.phase===1&&!DS.g1.rendu)DS.g1.txt=el.value.slice(0,140);
+  if(k==='dss'){dsStart();return}
+  if(k==='dsx'){DS=null;OF=null;CH=null;return}
+  if(!DS||DS.fin)return;
+  if(k==='d1'&&DS.phase===1&&!DS.g1.rendu)DS.g1.choix=v;
+  else if(k==='d1ok'&&DS.phase===1&&!DS.g1.rendu){const t=(DS.g1.txt||'').trim();
+    if(!DS.g1.choix){DS.g1.err='Choisis d’abord une hypothèse.';return}
+    if(t.length<30||t.length>140){DS.g1.err='Ta justification doit faire entre 30 et 140 caractères (actuellement '+t.length+').';return}
+    DS.g1.err='';DS.g1.rendu=true;DS.g1.sc=dsG1()}
+  else if(k==='d2i'&&DS.phase===2&&OF.rendu&&!DS.g2.rendu)DS.g2.interp=v;
+  else if(k==='d2m'&&DS.phase===2&&OF.rendu&&!DS.g2.rendu)DS.g2.meth=v;
+  else if(k==='d2ok'&&DS.phase===2&&OF.rendu&&DS.g2.interp&&DS.g2.meth&&!DS.g2.rendu){DS.g2.rendu=true;DS.g2.sc=dsG2()}
+  else if(k==='dn'){
+    if(DS.phase===1&&DS.g1.rendu)DS.phase=2;
+    else if(DS.phase===2&&DS.g2.rendu){DS.phase=3;CH=chGen(DS.o);CH.au={sond:OF.sond,claims:[{txt:'Méthode retenue à l’issue de ta reconnaissance : '+GEO_METH[DS.g2.meth]+'.'},{txt:'Interprétation de ta reconnaissance : '+DS_INT[DS.g2.interp].toLowerCase()+'.'}]};CH.o.m=DS.g2.meth}
+    else if(DS.phase===3&&CH&&CH.fini){DS.g3sc=chScore(CH).total;DS.fin=true;DS.phase=4}}
+}
+function dsExport(){
+  const g=OF.g,A=OF.A,S1=DS.g1.sc,S2=DS.g2.sc,S3=chScore(CH),nom=id=>id==='subs'?g.C.subs:GEO_SOL[id].nom;
+  return ['DOSSIER GÉOTECHNIQUE G1 À G3',DS.code,'Site : '+g.C.nom+' ; projet : '+GEO_PROJ[g.proj].nom.toLowerCase(),'',
+   'G1 · ÉTUDE PRÉLIMINAIRE','Hypothèse retenue : '+DS_OPT[DS.g1.choix],'Justification de l’élève : '+DS.g1.txt.trim(),'Hypothèse attendue d’après les documents : '+DS_OPT[S1.exp],'Score G1 : '+S1.total+' / 100 (choix '+S1.choix+' / 80, justification '+S1.texte+' / 20, contrôle automatique des mots clés seulement)','',
+   'G2 · RECONNAISSANCE','Sondages ('+OF.sond.length+') : '+OF.sond.map(s=>s.id+' (phase '+s.ph+') en x '+geoVirg(s.x)+', y '+geoVirg(s.y)+' : '+s.log.map(l=>nom(l.id)+' '+geoVirg(l.top)+' à '+geoVirg(l.bottom)+' m').join(', ')+' ; eau à '+geoVirg(s.eau)+' m').join(' | '),
+   'Interprétation de l’élève : '+DS_INT[DS.g2.interp]+' (attendue : '+DS_INT[S2.ia]+')','Fondation retenue : '+GEO_METH[DS.g2.meth]+' (la meilleure pour cette interprétation : '+GEO_METH[S2.best]+')',
+   'Score G2 : '+S2.total+' / 100 (reconnaissance '+S2.of+', interprétation '+S2.inter+', méthode '+S2.meth+')','',
+   'G3 · CHANTIER','Méthode exécutée : '+GEO_METH[CH.o.m]+'. Précautions : '+([CH.o.rab&&'rabattement',CH.o.tub&&'forages tubés',CH.o.comp&&'sondage complémentaire'].filter(Boolean).join(', ')||'aucune'),
+   'Sol réel : '+GEO_ALEA[A.type],'Score G3 : '+S3.total+' / 100','','NOTE FINALE : '+dsTotal()+' / 100 (G1 20 %, G2 40 %, G3 40 %)'].join('\n')}
+function geoDossier(){
+  const hero=`<div class="hero"><button class="btn" data-theme="hub" style="margin-bottom:8px">Changer de thème</button><h1>Sous nos pieds</h1><p class="sub" style="margin:0 0 6px;font-weight:600">Géotechnicien : dossier complet G1 à G3</p></div>`;
+  const ch=(grp,val,lab)=>`<button class="chip${GEO[grp]===val?' on':''}" data-geo="${grp}:${val}">${lab}</button>`;
+  if(!DS)return hero+geoModes()+`<div class="panel"><b>Un dossier, trois phases, un seul site.</b> G1 : à partir des documents, formule une hypothèse sur le risque principal et justifie-la en une ou deux phrases. G2 : choisis où forer, interprète tes sondages et choisis la fondation. G3 : conduis le chantier avec ta propre reconnaissance. Un export texte rassemble tout pour ton enseignant. Version de travail, barème provisoire : seules les parties à choix sont notées automatiquement, ta justification est à relire par l’enseignant.</div>
+  <div class="prog"><button class="btn pri" data-geo="dss:0">Commencer le dossier (site ${GEO.seed})</button></div>
+  <div style="font-size:13px;font-weight:600;margin-top:10px">Contexte</div><div class="wrapchips">${Object.keys(GEO_CTX).map(k=>ch('ctx',k,GEO_CTX[k].nom)).join('')}</div>
+  <div style="font-size:13px;font-weight:600">Projet</div><div class="wrapchips">${Object.keys(GEO_PROJ).map(k=>ch('proj',k,GEO_PROJ[k].nom)).join('')}</div>
+  <div class="prog"><input class="inp" id="geoSeed" inputmode="numeric" value="${GEO.seed}" aria-label="Graine"><button class="btn" data-geo="load:0">Charger la graine</button><button class="btn" data-geo="new:0">Nouveau site</button></div>`;
+  const g=OF.g,ban=n=>`<div class="panel" style="border-style:dashed"><b>Dossier complet · phase G${n} / 3.</b> ${GEO_PROJ[g.proj].nom}, ${g.C.nom.toLowerCase()}.</div>`;
+  const quit=`<div class="prog"><button class="btn" data-geo="dsx:0">Abandonner le dossier</button></div>`;
+  const nettoie=h=>h.replace(/<div class="hero">[\s\S]*?<\/div>/,'').replace(/<div style="font-size:13px;font-weight:600;margin-top:10px">Contexte<\/div>[\s\S]*?(?=<p class="mut mono")/,'');
+  if(DS.phase===1){const D=DS.g1,S=D.sc;
+    const opts=Object.keys(DS_OPT).map(k=>`<button class="chip${D.choix===k?' on':''}" data-geo="d1:${k}"${D.rendu?' disabled':''} style="display:block;width:100%;text-align:left;margin:4px 0${D.rendu&&k===S.exp?';border-color:var(--good,#2a7)':''}">${DS_OPT[k]}${D.rendu&&k===S.exp?' ✓':''}</button>`).join('');
+    return hero+ban(1)+`<div class="panel"><h2>Documents consultés</h2><p style="font-size:13.5px;margin:0">${g.doc.lignes.join('<br>')}</p></div>
+    <div class="panel"><h2>Ton hypothèse sur le risque principal</h2>${opts}<p style="font-size:13px;font-weight:600;margin:8px 0 4px">Justifie en 30 à 140 caractères</p><textarea id="dsTxt" maxlength="140" rows="3" style="width:100%;font:inherit"${D.rendu?' disabled':''}>${(D.txt||'').replace(/</g,'&lt;')}</textarea>
+    ${D.err?`<p style="color:var(--bad);font-size:13px;margin:4px 0 0">${D.err}</p>`:''}
+    ${D.rendu?`<p style="font-size:13.5px;margin:8px 0 0"><b>Score G1 : ${S.total} / 100.</b> Hypothèse attendue d’après les documents : ${DS_OPT[S.exp]}. ${S.exp==='inconnu'?'Rien dans les documents ne désigne une anomalie : la bonne réponse est de rester prudent et de resserrer la reconnaissance (la nappe, dont le niveau est ancien, est une hypothèse défendable).':'Les documents désignent cette anomalie.'} Justification : ${S.texte===20?'contrôle automatique satisfaisant':S.texte===10?'longueur correcte, mots clés absents (à relire par l’enseignant)':'non conforme'}.</p><div class="prog"><button class="btn pri" data-geo="dn:0">Passer à G2</button></div>`:`<div class="prog"><button class="btn pri" data-geo="d1ok:0">Valider G1</button></div>`}</div>`+quit}
+  if(DS.phase===2){const D=DS.g2,S=D.sc;let inner=nettoie(geoForer()).replace(/<div class="panel"><h2>Score :[\s\S]*?(?=$)/,'');
+    let suite='';
+    if(OF.rendu){const bt=(k,v,lab,cur,ok)=>`<button class="chip${cur===v?' on':''}" data-geo="${k}:${v}"${D.rendu?' disabled':''} style="display:block;width:100%;text-align:left;margin:4px 0${D.rendu&&ok?';border-color:var(--good,#2a7)':''}">${lab}${D.rendu&&ok?' ✓':''}</button>`;
+      suite=`<div class="panel"><h2>Interprétation de tes sondages</h2>${Object.keys(DS_INT).map(k=>bt('d2i',k,DS_INT[k],D.interp,D.rendu&&k===S.ia)).join('')}</div>
+      <div class="panel"><h2>Fondation retenue</h2>${Object.keys(GEO_METH).map(m=>bt('d2m',m,GEO_METH[m][0].toUpperCase()+GEO_METH[m].slice(1),D.meth,D.rendu&&m===S.best)).join('')}
+      ${D.rendu?`<p style="font-size:13.5px;margin:8px 0 0"><b>Score G2 : ${S.total} / 100</b> (reconnaissance ${S.of}, interprétation ${S.inter}, méthode ${S.meth}). Interprétation attendue : ${DS_INT[S.ia].toLowerCase()}. Meilleure fondation pour ton interprétation : ${GEO_METH[S.best]}.</p><div class="prog"><button class="btn pri" data-geo="dn:0">Passer à G3</button></div>`:`<div class="prog"><button class="btn pri" data-geo="d2ok:0"${D.interp&&D.meth?'':' disabled'}>Valider G2</button></div>`}</div>`}
+    return hero+ban(2)+`<div class="panel"><b>Phase G2.</b> Pose tes sondages, rends ta campagne, puis interprète-les et choisis la fondation. Le sol réel ne sera révélé qu’à la fin du chantier.</div>`+inner+suite+quit}
+  if(DS.phase===3){const inner=nettoie(geoChantier()).replace('Le rapport G2 d’un confrère t’est remis pour exécuter','Ton propre rapport G2 sert à exécuter').replace('<h2>Le rapport G2</h2>','<h2>Ton rapport G2</h2>');
+    const suite=CH.fini?`<div class="panel"><div class="prog"><button class="btn pri" data-geo="dn:0">Terminer le dossier</button></div></div>`:'';
+    return hero+ban(3)+inner+suite+quit}
+  const t=dsTotal();
+  return hero+`<div class="panel"><h2>Dossier terminé : ${t} / 100</h2><p style="font-size:13.5px;margin:0">G1 ${DS.g1.sc.total} / 100 (20 %) · G2 ${DS.g2.sc.total} / 100 (40 %) · G3 ${DS.g3sc} / 100 (40 %).</p><p class="mut" style="font-size:12px;margin:6px 0 0">La justification de G1 n’est vérifiée que par mots clés : l’enseignant la note sur la grille.</p></div>
+  <div class="panel"><h2>Export pour l’enseignant</h2><pre id="dsExport" style="white-space:pre-wrap;font-size:12px;margin:0 0 8px">${dsExport().replace(/</g,'&lt;')}</pre><div class="prog"><button class="btn" data-geo="dcp:0">Copier le texte</button><button class="btn pri" data-geo="dsx:0">Nouveau dossier</button></div></div><p class="mut mono" style="font-size:12px">${DS.code}</p>`}
+let DS=null;
 let GEOMODE='apercu', ADT=null;
 function auScore(){return ADT.claims.reduce((a,c,i)=>a+((ADT.rep[i]==='ok')===c.ok?20:0),0)}
-function geoModes(){if(GEOMODE==='campagne'&&CP&&!CP.fin)return '';const b=(m,l)=>`<button class="chip${GEOMODE===m?' on':''}" data-geo="mode:${m}">${l}</button>`;return `<div class="wrapchips">${b('audit','Audit d’un rapport')}${b('sinistre','Expertise d’un sinistre')}${b('chantier','Chantier')}${b('duel','Duel de rapports')}${b('forer','Où forer ?')}${b('carotte','Carotte flash')}${b('tassement','Tassement guidé')}${b('campagne','Campagne de la ville')}${b('apercu','Aperçu du générateur')}</div>`}
+function geoModes(){if((GEOMODE==='campagne'&&CP&&!CP.fin)||(GEOMODE==='dossier'&&DS&&!DS.fin))return '';const b=(m,l)=>`<button class="chip${GEOMODE===m?' on':''}" data-geo="mode:${m}">${l}</button>`;return `<div class="wrapchips">${b('audit','Audit d’un rapport')}${b('sinistre','Expertise d’un sinistre')}${b('chantier','Chantier')}${b('duel','Duel de rapports')}${b('forer','Où forer ?')}${b('carotte','Carotte flash')}${b('tassement','Tassement guidé')}${b('campagne','Campagne de la ville')}${b('dossier','Dossier complet')}${b('apercu','Aperçu du générateur')}</div>`}
 function geoAudit(){
   const g=ADT.g,W=g.dom.w,H=g.dom.h,A=g.alea,rendu=ADT.rendu,ch=(grp,val,lab)=>`<button class="chip${GEO[grp]===val?' on':''}" data-geo="${grp}:${val}">${lab}</button>`;
   let plan=`<rect x="0" y="0" width="${W}" height="${H}" fill="#e7e1cc"/>`;
@@ -1990,6 +2069,7 @@ function geoTheme(){
   if(GEOMODE==='carotte'&&CF) return geoCarotte();
   if(GEOMODE==='tassement') return geoTassement();
   if(GEOMODE==='campagne') return geoCampagne();
+  if(GEOMODE==='dossier') return geoDossier();
   const g=geoGen(GEO.seed,GEO),W=g.dom.w,H=g.dom.h,C=g.C,ch=(grp,val,lab)=>`<button class="chip${GEO[grp]===val?' on':''}" data-geo="${grp}:${val}">${lab}</button>`;
   const V=geoVues(g),{plan,cp,D,ids,A,sz}=V;
   const sol=id=>{const s=g.sol[id],d=GEO_SOL[id];return `<tr><td>${id==='subs'?C.subs:d.nom}</td>${['g','phi','c','cu','Cc','e0','cv','Em','pl'].map(k=>`<td>${s[k]!==undefined?String(s[k]).replace('.',','):''}</td>`).join('')}</tr>`};
@@ -2020,7 +2100,7 @@ function hubHtml(enCours){
   +(enCours?`<div class="panel" style="margin:0 0 12px"><h2>Partie en cours</h2><p class="mut" style="font-size:13px;margin:0 0 8px">${G.site.nom} · ${G.TT.court} · ${eur(G.budget)} restants</p><button class="btn pri bigGo" id="bBack">Reprendre ma partie</button></div>`:'')
   +card('ssp','Diagnostic de site pollué','Archives, sondages, piézomètres, budget et délais : retrouve les sources de pollution et dis si le puits du hameau est menacé.','Ouvrir le thème')
   +card('hyd','Hydrogéologue','Un dossier de cinq missions de calcul sur une même nappe : sens d\'écoulement, essai de pompage, temps de transfert, périmètre de protection, puits.','Ouvrir le thème')
-  +card('geo','Géotechnicien','Reconnaissance d\'un sol pour un projet de construction. Neuf modes sont jouables (version de travail) : l\'audit d\'un rapport, le duel de rapports, l\'expertise d\'un sinistre, le chantier de fondations, le choix des sondages (Où forer ?), la lecture rapide de sols (Carotte flash), le calcul de tassement (Tassement guidé), la campagne de la ville (trois missions enchaînées) et l\'aperçu du générateur. Le reste est en conception.','Jouer (version de travail)',' soon')
+  +card('geo','Géotechnicien','Reconnaissance d\'un sol pour un projet de construction. Dix modes sont jouables (version de travail) : l\'audit d\'un rapport, le duel de rapports, l\'expertise d\'un sinistre, le chantier de fondations, le choix des sondages (Où forer ?), la lecture rapide de sols (Carotte flash), le calcul de tassement (Tassement guidé), la campagne de la ville (trois missions enchaînées), le dossier complet G1 à G3 et l\'aperçu du générateur. Le reste est en conception.','Jouer (version de travail)',' soon')
   +`<button class="btn" data-set="open" style="width:100%;margin-top:4px">Paramètres : affichage et thème</button>`;
 }
 function hydTheme(){
