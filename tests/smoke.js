@@ -73,6 +73,14 @@ async function principal(){
         ok(/Score : \d+ \/ 100/.test(await p.evaluate(()=>document.body.innerText)),'score d\'audit absent');
         ok(/Si le chantier suit ce rapport/.test(await p.evaluate(()=>document.body.innerText)),'conséquences absentes');
         await p.evaluate(()=>geoAct('new:0'));
+        await p.evaluate(()=>geoAct('mode:sinistre'));
+        ok(/expertise d.un sinistre/i.test(await p.evaluate(()=>document.body.innerText)),'écran d\'expertise absent');
+        ok(await p.evaluate(()=>document.querySelector('[data-geo="xok:0"]').disabled),'rendre l\'expertise doit être bloqué sans sondage ni diagnostic');
+        await p.evaluate(()=>document.querySelector('[data-geo^="xs:"]').dispatchEvent(new MouseEvent('click',{bubbles:true})));
+        await p.evaluate(()=>document.querySelector('[data-geo="xd:nappe"]').click());
+        await p.evaluate(()=>document.querySelector('[data-geo="xr:rien"]').click());
+        await p.evaluate(()=>document.querySelector('[data-geo="xok:0"]').click());
+        ok(/Score : \d+ \/ 100/.test(await p.evaluate(()=>document.body.innerText)),'score d\'expertise absent');
         await p.evaluate(()=>geoAct('mode:apercu'));
       }
     }
