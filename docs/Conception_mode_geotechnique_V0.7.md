@@ -1,6 +1,6 @@
-# Mode Géotechnicien de « Sous nos pieds » : document de conception (V0.6)
+# Mode Géotechnicien de « Sous nos pieds » : document de conception (V0.7)
 
-Statut : conception, plus un générateur de site et deux modes jouables, l'Audit d'un rapport G2 (V1.41) et l'Expertise d'un sinistre (V1.43), à valeurs et règles provisoires. Les autres modes ne sont pas codés. Les normes et les valeurs citées sont à faire vérifier par un géotechnicien avant toute publication comme contenu validé. Public visé : licence et master, usage pédagogique et scientifique.
+Statut : conception, plus un générateur de site et trois modes jouables, l'Audit d'un rapport G2 (V1.41), l'Expertise d'un sinistre (V1.43) et un premier jet du Chantier (V1.44), à valeurs et règles provisoires. Les autres modes ne sont pas codés. Les normes et les valeurs citées sont à faire vérifier par un géotechnicien avant toute publication comme contenu validé. Public visé : licence et master, usage pédagogique et scientifique.
 
 ## Thèmes, modes et paramètres
 
@@ -107,6 +107,16 @@ Aléas de chantier à simuler : venues d'eau (nappe plus haute qu'annoncée), in
 Moteur : par règles, pas par simulation physique. Chaque méthode a des conditions d'emploi (sol, nappe, charge, voisinage, délai) et des modes de défaillance dont la probabilité dépend du sol réel caché ; un aléa non reconnu déclenche l'événement correspondant. L'élève peut adapter en cours de chantier (changer de méthode, prolonger un pieu, ajouter une purge) à un coût en argent et en jours. Notation proposée : sécurité et absence de désordre 35, adéquation de la méthode au sol réel 30, coût 15, délai 10, qualité de l'adaptation face à la surprise 10.
 
 Points sensibles : les règles de choix de méthode sont du savoir de praticien, pas des formules ; elles doivent être validées par quelqu'un qui conduit des chantiers de fondations (géotechnicien d'exécution ou entreprise de fondations spéciales). Un pieu qui traverse une couche polluée jusqu'à la nappe est un cas à lier avec le thème Site pollué. Limites assumées : pas de calcul de dimensionnement structural, pas de variabilité de mise en œuvre, pas de coûts réels (ordres de grandeur fictifs), méthodes limitées à quatre familles.
+
+## Chantier : premier jet codé en V1.44 (à faire valider par un praticien)
+
+Le rapport G2 du mode Audit (bon ou discutable) est remis à l'élève, qui le suit ou non. Il choisit une des quatre familles de méthodes, des précautions facultatives (rabattement préventif, forages tubés, un sondage complémentaire qui révèle l'aléa sous le bâtiment) puis lance le chantier. Six surprises sont définies, chacune évitée par la précaution correspondante : argile plus épaisse que la purge (purge et substitution sur lentille), tassement à la mise en charge (semelles sur poche), éboulement du forage (pieux sur poche sans tubage), venues d'eau (semelles sur nappe sans rabattement), fouille noyée (purge sur nappe sans rabattement), béton lessivé (pieux sur nappe sans tubage). Chaque surprise propose trois réponses (la bonne, une demi-mesure, ne rien faire) avec leur surcoût, leur délai et la gravité résultante.
+
+Notation sur 100 : sécurité 35 (gravité résiduelle faible ou nulle donne tous les points), adéquation de la méthode au sol réel 30 (réduite de 30 % pour une sur-conception), coût 15 (par rapport à un budget de 125 % de la méthode adaptée), délai 10 (130 % du délai de la méthode adaptée plus 3 jours), adaptation 10. Un risque latent qui ne se manifeste pas pendant le chantier (semelles sur lentille) ne rapporte aucun point d'adaptation sans sondage complémentaire.
+
+Contrôle (`tests/chantier_check.js`, 640 chantiers, 20 480 stratégies) : jeu parfait à 100, scores bornés et entiers, adaptation monotone, précautions qui évitent la surprise qu'elles visent, ensemble des surprises figé, semelles non corrigées sur un aléa à 40 ou moins, sur-conception à 75 ou moins. Cinq mutations volontaires sont détectées.
+
+Limites : prix et délais fictifs en k€ et en jours, un seul événement par chantier, pas de changement de méthode en cours de route, pas de voisinage ni de vibrations, aucune de ces règles n'a été relue par un géotechnicien d'exécution.
 
 ## Table de causalité (premier jet, à valider en priorité)
 
