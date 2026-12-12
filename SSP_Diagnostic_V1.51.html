@@ -1699,11 +1699,13 @@ function geoForer(){
   let plan=`<rect x="0" y="0" width="${W}" height="${H}" fill="#e7e1cc"/>`;
   g.emprises.forEach((e,i)=>{plan+=`<rect x="${e.x}" y="${H-e.y-e.h}" width="${e.w}" height="${e.h}" fill="rgba(23,48,44,.15)" stroke="var(--ink)" stroke-width=".7"/><text x="${e.x+e.w-1.5}" y="${H-e.y-e.h+5}" font-size="4.5" text-anchor="end" fill="var(--ink)" stroke="#e7e1cc" stroke-width="1.4" paint-order="stroke">E${i+1} · ${e.q} kPa</text>`});
   if(rendu&&!F.dossier&&A.type!=='nappe')plan+=`<circle cx="${A.x}" cy="${H-A.y}" r="${F.R}" fill="none" stroke="var(--bad)" stroke-width=".8" stroke-dasharray="3 2"/>`;
+  let hach='';if(!rendu&&F.phase===2){const z=ofZones(g.emprises,F.sond);hach=`<defs><pattern id="ofHach" width="3" height="3" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="3" stroke="var(--bad)" stroke-width="0.8"/></pattern></defs>`+z.map(c=>`<rect x="${c.x}" y="${H-c.y-OF_CELL}" width="${OF_CELL}" height="${OF_CELL}" fill="url(#ofHach)" opacity=".55"/>`).join('');F.nzones=z.length}
+  plan+=hach;
   F.sond.forEach(s=>{plan+=`<circle cx="${s.x}" cy="${H-s.y}" r="1.7" fill="${s.ph===1?'var(--ink)':'#2F7F9E'}"/><text x="${s.x+2.6}" y="${H-s.y-2}" font-size="5" font-weight="700" fill="var(--ink)">${s.id}</text>`});
   const n1=F.sond.filter(s=>s.ph===1).length,peut=!rendu&&F.sond.length<OF_MAX&&(F.phase===2||n1<OF_P1);
   let grid='';if(peut)for(let X=0;X<W/OF_CELL;X++)for(let Y=0;Y<H/OF_CELL;Y++)grid+=`<rect x="${X*OF_CELL}" y="${H-(Y+1)*OF_CELL}" width="${OF_CELL}" height="${OF_CELL}" fill="rgba(0,0,0,0.001)" data-geo="os:${X}-${Y}" style="cursor:crosshair"/>`;
   const nom=id=>id==='subs'?g.C.subs:GEO_SOL[id].nom;
-  const logs=F.sond.map(s=>`<tr><td style="vertical-align:top"><b>${s.id}</b><br><span class="mut">phase ${s.ph}<br>x ${geoVirg(s.x)}<br>y ${geoVirg(s.y)}</span></td><td>${s.log.map(l=>`${geoVirg(l.top)} à ${geoVirg(l.bottom)} m : ${nom(l.id)}`).join('<br>')}</td><td style="white-space:nowrap">${geoVirg(s.eau)} m</td></tr>`).join('')||`<tr><td colspan="3" class="mut">Aucun sondage pour le moment.</td></tr>`;
+  const logs=F.sond.map(s=>`<tr><td style="vertical-align:top"><b>${s.id}</b><br><span class="mut">phase ${s.ph}<br>x ${geoVirg(s.x)}<br>y ${geoVirg(s.y)}</span></td><td>${s.log.map(l=>`${geoVirg(l.top)} à ${geoVirg(l.bottom)} m : ${nom(l.id)}`).join('<br>')}${ofLecon(F,F.sond.indexOf(s))?`<br><i class="mut" style="font-size:12px">${ofLecon(F,F.sond.indexOf(s))}</i>`:''}</td><td style="white-space:nowrap">${geoVirg(s.eau)} m</td></tr>`).join('')||`<tr><td colspan="3" class="mut">Aucun sondage pour le moment.</td></tr>`;
   let fin='';
   if(rendu){const S=ofScore(),V=geoVues(g);
     fin=`<div class="panel"><h2>Score : ${S.total} / 100</h2><p style="font-size:13.5px;margin:0">Détection : ${S.det} / 40 · couverture : ${S.cov} / 30 · sobriété : ${S.sob} / 15 · usage des documents : ${S.doc} / 15.</p></div>
@@ -1713,7 +1715,7 @@ function geoForer(){
   return `<div class="hero"><button class="btn" data-theme="hub" style="margin-bottom:8px">Changer de thème</button><h1>Sous nos pieds</h1><p class="sub" style="margin:0 0 6px;font-weight:600">Géotechnicien : où forer ?</p></div>${geoModes()}
   <div class="panel"><b>Mission.</b> Un projet (${GEO_PROJ[g.proj].nom.toLowerCase()}, ${g.C.nom.toLowerCase()}) attend sa reconnaissance G2. Tu disposes de ${OF_MAX} sondages au plus, en deux phases : trois d’abord, puis tu adaptes après lecture des logs. Il faut voir l’aléa, couvrir l’emprise et rester sobre, sans descendre sous deux sondages. Version de travail : barème et valeurs de sol provisoires.</div>
   <div class="panel"><h2>Documents consultés</h2><p style="font-size:13.5px;margin:0">${g.doc.lignes.join('<br>')}${F.indice?'<br><b>'+F.indice+'</b>':''}</p></div>
-  <div class="panel"><h2>Plan (touche une case pour poser un sondage)</h2><p style="font-size:13px;margin:0 0 6px"><b>${etat}</b></p><svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Plan du site : touche une case pour placer un sondage" style="max-width:560px;display:block">${plan}${grid}</svg><p class="mut" style="font-size:12px;margin:4px 0 0">Points noirs : phase 1. Points bleus : phase 2.</p>
+  <div class="panel"><h2>Plan (touche une case pour poser un sondage)</h2><p style="font-size:13px;margin:0 0 6px"><b>${etat}</b></p><svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Plan du site : touche une case pour placer un sondage" style="max-width:560px;display:block">${plan}${grid}</svg><p class="mut" style="font-size:12px;margin:4px 0 0">Points noirs : phase 1. Points bleus : phase 2.${F.phase===2&&!rendu?` Zones hachurées : à plus de ${GEO_MAILLE} m de tout sondage posé (${F.nzones||0} case${(F.nzones||0)>1?'s':''} de 5 m).`:''}</p>
   ${rendu?'':`<div class="prog"><button class="btn" data-geo="ou:0"${F.sond.length&&F.sond[F.sond.length-1].ph===F.phase?'':' disabled'}>Retirer le dernier sondage</button>${F.phase===1?`<button class="btn pri" data-geo="op:0"${F.sond.length?'':' disabled'}>Valider la phase 1</button>`:`<button class="btn pri" data-geo="ook:0"${F.sond.length?'':' disabled'}>Rendre ma campagne</button>`}</div>`}</div>
   <div class="panel" style="overflow-x:auto"><h2>Logs</h2><table style="font-size:12.5px;border-collapse:collapse;width:100%"><thead><tr><th style="text-align:left">Sondage</th><th style="text-align:left">Coupe</th><th>Eau</th></tr></thead><tbody>${logs}</tbody></table></div>
   ${fin}
@@ -1724,6 +1726,27 @@ function geoForer(){
   <p class="mut mono" style="font-size:12px">${F.code}</p>`;
 }
 let OF=null;
+
+/* ---- V1.51 : zones peu informées, leçon par sondage, lien de retour ---- */
+const GEO_VER='V1.51';
+function ofZones(emprises,pts){ // cases de 5 m des emprises situées à plus de GEO_MAILLE de tout sondage : ne dépend que des emprises et des sondages posés
+  const out=[];if(!pts.length)return out;
+  for(const e of emprises)for(let x=Math.floor(e.x/OF_CELL)*OF_CELL;x<e.x+e.w;x+=OF_CELL)for(let y=Math.floor(e.y/OF_CELL)*OF_CELL;y<e.y+e.h;y+=OF_CELL){
+    const cx=Math.min(e.x+e.w,Math.max(e.x,x+OF_CELL/2)),cy=Math.min(e.y+e.h,Math.max(e.y,y+OF_CELL/2));
+    let d=1e9;for(const p of pts)d=Math.min(d,Math.hypot(p.x-cx,p.y-cy));
+    if(d>GEO_MAILLE&&!out.some(o=>o.x===x&&o.y===y))out.push({x,y})}
+  return out}
+function ofLecon(F,i){ // phrase fondée sur le seul log du sondage et sur les sondages précédents ; muette en mode dossier
+  if(F.dossier)return '';const s=F.sond[i],prev=F.sond.slice(0,i),g=F.g,idM=g.C.mesure,nomM=GEO_SOL[idM].nom.toLowerCase();
+  const ep=(q,id)=>q.log.filter(a=>a.id===id).reduce((z,a)=>z+a.bottom-a.top,0);
+  if(s.log.some(a=>a.id==='poche'))return 'Remblai lâche rencontré : une ancienne fouille est probable ici. Un sondage voisin dira jusqu’où elle s’étend.';
+  if(prev.length){const m=prev.reduce((z,q)=>z+ep(q,idM),0)/prev.length,d=ep(s,idM)-m;
+    if(Math.abs(d)>=1.5)return 'Épaisseur de '+nomM+' très différente de tes autres sondages ('+geoVirg(+Math.abs(d).toFixed(1))+' m '+(d>0?'de plus':'de moins')+') : une anomalie est possible, un sondage proche la délimiterait.'}
+  if(s.eau<=g.doc.nappe-0.5)return 'Eau à '+geoVirg(s.eau)+' m, plus haut que les documents ('+geoVirg(g.doc.nappe)+' m) : le niveau annoncé est à revoir.';
+  return prev.length?'Coupe comparable à tes autres sondages : rien de nouveau ici, mieux vaut aller voir ailleurs.':'Premier sondage : il sert de référence pour comparer les suivants.'}
+function geoCodeCourant(){const o={audit:ADT,sinistre:EXP,chantier:CH,duel:DU,forer:OF,carotte:CF,tassement:TS,campagne:CP,dossier:DS}[GEOMODE];return (o&&o.code)||'aucun'}
+function geoRetourUrl(){return 'https://github.com/PAT-guy/Mission-Friche/issues/new?title='+encodeURIComponent('Retour sur le mode '+GEOMODE)+'&body='+encodeURIComponent('Version : '+GEO_VER+'\nMode : '+GEOMODE+'\nCode : '+geoCodeCourant()+'\n\nCe qui était clair :\n\nCe qui posait problème :\n\nAutre remarque :\n')}
+function geoRetour(){return `<p class="mut" style="font-size:12.5px;margin:16px 0 4px"><a href="${geoRetourUrl()}" target="_blank" rel="noopener">Faire un retour sur ce mode</a> (ouvre une fiche GitHub préremplie, sans donnée personnelle).</p>`}
 /* ---- GÉOTECHNICIEN : Carotte flash (lecture rapide de sols, tables provisoires à faire valider) ---- */
 const CF_SOLS=['remblai','poche','limon','argile','grave','subs'];
 const CF_NOM=id=>id==='subs'?'Substratum (marne ou calcaire altéré)':GEO_SOL[id].nom;
@@ -2060,7 +2083,8 @@ function geoVues(g){
   g.emprises.forEach(e=>{if(yc>=e.y&&yc<=e.y+e.h)cp+=`<rect x="${e.x}" y="-3" width="${e.w}" height="3" fill="var(--ink)"/>`});
   return {plan,cp,D,ids,A,sz};
 }
-function geoTheme(){
+function geoTheme(){return geoThemeCore()+geoRetour()}
+function geoThemeCore(){
   if(GEOMODE==='audit'&&ADT) return geoAudit();
   if(GEOMODE==='sinistre'&&EXP) return geoSinistre();
   if(GEOMODE==='chantier'&&CH) return geoChantier();
