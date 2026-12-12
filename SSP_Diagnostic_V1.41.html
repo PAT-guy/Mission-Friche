@@ -497,7 +497,7 @@ body.imm #tools,body.imm #hint{display:none}
       <button class="btn" id="mHelp">Coûts et références</button>
       <button class="btn" id="mNew">Abandonner et recommencer</button>
     </div>
-    <div class="mut" style="font-size:12px">Version V1.40</div>
+    <div class="mut" style="font-size:12px">Version V1.41</div>
   </div>
 </div>
 
@@ -1347,17 +1347,135 @@ function geoGen(seed,o){
   g.code='GEO-M'+MOTEUR.geo+'-'+seed+'-'+o.ctx+'-'+o.proj+'-'+o.alea;
   return g;
 }
+/* ---- GÉOTECHNICIEN : table de causalité (premier jet, à faire valider) et mode Audit d'un rapport ----
+   g = gravité numérique (0 nulle, 1 faible, 2 moyenne, 3 élevée), s = surcoût numérique (0 référence, 1 faible, 2 moyen, 3 élevé). */
+const GEO_METH={sup:'fondations superficielles (semelles)',purge:'purge et substitution',amel:'amélioration de sol (inclusions rigides)',prof:'fondations profondes (pieux)'};
+const GEO_CAUS={
+ lentille:{
+  sup:{liv:'Aucun ou léger',dix:'Fissures en escalier, portes qui coincent, dallage déformé',gl:'élevée',sl:'élevé (reprise en sous-œuvre)',g:3,s:3},
+  purge:{liv:'Aucun si la purge est complète',dix:'Aucun',gl:'faible si complète, moyenne sinon',sl:'moyen à élevé (évacuation des terres)',g:1.5,s:2.5},
+  amel:{liv:'Aucun',dix:'Tassement résiduel faible',gl:'faible à moyenne',sl:'moyen',g:1.5,s:2},
+  prof:{liv:'Aucun',dix:'Aucun (frottement négatif à vérifier si remblai récent)',gl:'faible',sl:'élevé',g:1,s:3}},
+ poche:{
+  sup:{liv:'Tassement rapide à la mise en charge',dix:'Poursuite du tassement, désordres localisés',gl:'élevée',sl:'élevé (reprise)',g:3,s:3},
+  purge:{liv:'Aucun',dix:'Aucun',gl:'faible',sl:'moyen (évacuation, filière si pollué)',g:1,s:2},
+  amel:{liv:'Aucun ou léger',dix:'Tassement résiduel possible',gl:'faible à moyenne',sl:'moyen',g:1.5,s:2},
+  prof:{liv:'Risque d’éboulement du forage, refus sur blocs',dix:'Aucun si tubage et ancrage corrects',gl:'faible avec tubage',sl:'élevé',g:1,s:3}},
+ nappe:{
+  sup:{liv:'Retard, pompage, parfois fond remanié',dix:'Humidité en sous-sol, poussée d’Archimède si sous-sol',gl:'moyenne',sl:'moyen',g:2,s:2},
+  purge:{liv:'Rabattement nécessaire, risque d’instabilité',dix:'Aucun si bien conduite',gl:'moyenne à élevée',sl:'élevé',g:2.5,s:3},
+  amel:{liv:'Aucun',dix:'Aucun',gl:'faible',sl:'moyen',g:1,s:2},
+  prof:{liv:'Béton de pieu défectueux sans tubage ou boue',dix:'Aucun avec tubage',gl:'moyenne sans tubage, faible avec',sl:'élevé',g:1.5,s:3}},
+ aucun:{
+  sup:{liv:'Aucun',dix:'Aucun',gl:'nulle',sl:'référence',g:0,s:0},
+  purge:{liv:'Aucun',dix:'Aucun',gl:'nulle',sl:'moyen (sur-conception)',g:0,s:2},
+  amel:{liv:'Aucun',dix:'Aucun',gl:'nulle',sl:'moyen (sur-conception)',g:0,s:2},
+  prof:{liv:'Aucun',dix:'Aucun',gl:'nulle',sl:'élevé (sur-conception)',g:0,s:3}}
+};
+function geoMeilleure(alea){const m=Object.keys(GEO_CAUS[alea]).sort((a,b)=>{const x=GEO_CAUS[alea][a],y=GEO_CAUS[alea][b];return x.g-y.g||x.s-y.s});return m[0]}
+const GEO_PARAM={alluv:'argile',remb:'limon'}; // couche dont le rapport cite la cohésion non drainée
+const GEO_MAILLE=25, GEO_PROF=12;
+const geoVirg=n=>String(n).replace('.',',');
+function geoLog(g,x,y){const out=[];let cur=null;for(let z=0;z<GEO_PROF;z+=0.1){const id=g.at(x,y,z);if(cur&&cur.id===id)cur.bottom=z+0.1;else{cur={id,top:z,bottom:z+0.1};out.push(cur)}}
+  out.forEach(l=>{l.top=+l.top.toFixed(1);l.bottom=Math.min(GEO_PROF,+l.bottom.toFixed(1))});return out}
+function geoEmpriseDist(g,pts){ // plus grande distance d'un point d'emprise au sondage le plus proche
+  let m=0;for(const e of g.emprises)for(let x=e.x;x<=e.x+e.w+1e-6;x+=2)for(let y=e.y;y<=e.y+e.h+1e-6;y+=2){let d=1e9;for(const p of pts)d=Math.min(d,Math.hypot(p.x-x,p.y-y));m=Math.max(m,d)}return m}
+function geoRayonVu(g){const A=g.alea;if(A.type==='lentille')return A.sigma*Math.sqrt(2*Math.log(A.A/1.5));if(A.type==='poche')return A.rayon*0.9;return 0}
+function auditGen(o){
+  const g=geoGen(o.seed,o), r=mulberry(o.seed*7+99), A=g.alea, vu=A.type==='lentille'||A.type==='poche', R=geoRayonVu(g);
+  const dom=g.dom, clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+  // saveur : sain, ignoree (l'anomalie est dans les sondages mais le rapport la nie), lacune (le maillage rate l'anomalie)
+  let flavor='sain'; const u=r();
+  if(vu) flavor=u<0.34?'sain':u<0.67?'ignoree':'lacune'; else if(A.type==='nappe') flavor=u<0.4?'sain':'ignoree'; else flavor='sain';
+  // sondages : recouvrement glouton de l'emprise
+  const cand=[];for(const e of g.emprises)for(let x=e.x;x<=e.x+e.w+1e-6;x+=2)for(let y=e.y;y<=e.y+e.h+1e-6;y+=2)cand.push({x:+x.toFixed(1),y:+y.toFixed(1)});
+  let pts=[{x:cand[0].x,y:cand[0].y}];
+  while(geoEmpriseDist(g,pts)>GEO_MAILLE&&pts.length<10){let best=null,bd=-1;for(const c of cand){let d=1e9;for(const p of pts)d=Math.min(d,Math.hypot(p.x-c.x,p.y-c.y));if(d>bd){bd=d;best=c}}pts.push({x:best.x,y:best.y})}
+  if(vu&&flavor==='lacune'){ // sondages faits à côté : tous loin de l'anomalie, donc la maille est dépassée sur l'emprise
+    const alt=[];for(let i=0;i<400&&alt.length<3;i++){const x=+(2+r()*(dom.w-4)).toFixed(1),y=+(2+r()*(dom.h-4)).toFixed(1);if(Math.hypot(x-A.x,y-A.y)>=GEO_MAILLE+8&&alt.every(q=>Math.hypot(q.x-x,q.y-y)>=10))alt.push({x,y})}
+    if(alt.length>=2) pts=alt; else flavor='sain';
+  }
+  if(vu&&flavor!=='lacune'&&!pts.some(p=>Math.hypot(p.x-A.x,p.y-A.y)<R*0.6)){ // un sondage voit l'anomalie
+    const a=r()*6.283,d=R*0.3;pts.push({x:+clamp(A.x+d*Math.cos(a),1,dom.w-1).toFixed(1),y:+clamp(A.y+d*Math.sin(a),1,dom.h-1).toFixed(1)})}
+  if(pts.length<2){const q=pts[0];pts.push({x:+clamp(q.x+25,1,dom.w-1).toFixed(1),y:+clamp(q.y+20,1,dom.h-1).toFixed(1)})}
+  pts=pts.map((p,i)=>({id:'S'+(i+1),x:p.x,y:p.y}));
+  const idP=GEO_PARAM[g.ctx];
+  const sond=pts.map(p=>{const log=geoLog(g,p.x,p.y),eau=+g.nappe(p.x,p.y).toFixed(1),l=log.find(a=>a.id===idP);
+    return {id:p.id,x:p.x,y:p.y,log,eau,cu:l?+(g.sol[idP].cu*(1+0.12*(r()*2-1))).toFixed(0):null,vu:vu&&Math.hypot(p.x-A.x,p.y-A.y)<R}});
+  const lith=sond.some(s=>s.vu), eauMes=+(sond.reduce((a,s)=>a+s.eau,0)/sond.length).toFixed(1);
+  const cuM=sond.filter(s=>s.cu!==null), cuMoy=cuM.reduce((a,s)=>a+s.cu,0)/Math.max(1,cuM.length);
+  const maxd=+geoEmpriseDist(g,pts).toFixed(1);
+  // le rapport
+  const best=geoMeilleure(A.type);
+  const nappeRapp=(A.type==='nappe'&&flavor==='ignoree')?g.doc.nappe:eauMes;
+  const dit=(vu&&flavor==='sain')?'signalee':'aucune';
+  const paramFaux=r()<0.4, cuRapp=Math.round(paramFaux?cuMoy*2.2:cuMoy);
+  let reco=best; if(flavor==='ignoree'||flavor==='lacune') reco='sup'; if(A.type==='nappe'&&flavor==='ignoree') reco='sup'; if(A.type==='aucun'&&r()<0.4) reco='prof';
+  const C=GEO_CAUS[A.type];
+  const claims=[
+   {id:'nappe',txt:'Niveau de la nappe retenu : '+geoVirg(nappeRapp)+' m sous le terrain.',ok:Math.abs(nappeRapp-eauMes)<=0.5,
+    why:Math.abs(nappeRapp-eauMes)<=0.5?'La valeur est cohérente avec les niveaux d’eau relevés dans les sondages ('+geoVirg(eauMes)+' m en moyenne).':'Les sondages donnent de l’eau vers '+geoVirg(eauMes)+' m. Le rapport reprend le niveau ancien des documents ('+geoVirg(g.doc.nappe)+' m) sans le vérifier. C’est la nappe oubliée, une erreur classique.'},
+   {id:'anom',txt:dit==='signalee'?'Les sondages montrent une anomalie ('+(A.type==='lentille'?'argile molle plus épaisse':'remblai lâche')+') sous l’emprise ; le rapport en tient compte.':'Les sondages ne montrent aucune anomalie sous l’emprise.',ok:(dit==='signalee')===lith,
+    why:(dit==='signalee')?'L’anomalie est bien lue dans les logs : le rapport la signale à juste titre.':lith?'Un des sondages ('+sond.filter(s=>s.vu).map(s=>s.id).join(', ')+') traverse '+(A.type==='lentille'?'une argile nettement plus épaisse que dans les autres':'un remblai lâche')+'. Le rapport nie ce que les logs montrent.':'Vrai au sens strict : aucun des sondages ne traverse d’anomalie. Mais l’absence de preuve n’est pas la preuve de l’absence : voir la couverture.'},
+   {id:'cu',txt:'Cohésion non drainée retenue pour '+(g.ctx==='alluv'?'l’argile':'le limon')+' : cu = '+cuRapp+' kPa.',ok:Math.abs(cuRapp-cuMoy)<=0.25*cuMoy,
+    why:Math.abs(cuRapp-cuMoy)<=0.25*cuMoy?'La valeur est proche des essais de laboratoire (cu moyen mesuré : '+Math.round(cuMoy)+' kPa).':'Les essais donnent cu autour de '+Math.round(cuMoy)+' kPa. Le rapport retient '+cuRapp+' kPa, bien au-delà des mesures : la portance serait surestimée.'},
+   {id:'maille',txt:'La reconnaissance ('+sond.length+' sondages) couvre l’emprise de façon suffisante (maille indicative de '+GEO_MAILLE+' m).',ok:maxd<=GEO_MAILLE,
+    why:maxd<=GEO_MAILLE?'Aucun point de l’emprise n’est à plus de '+geoVirg(maxd)+' m d’un sondage : la couverture est correcte.':'Un point de l’emprise est à '+geoVirg(maxd)+' m du sondage le plus proche, au-delà de la maille de '+GEO_MAILLE+' m. Une anomalie de quelques mètres peut passer entre les sondages.'},
+   {id:'meth',txt:'Fondation retenue : '+GEO_METH[reco]+'.',ok:C[reco].g<=1&&C[reco].s<=C[best].s+1,
+    why:(C[reco].g<=1&&C[reco].s<=C[best].s+1)?'Dans le sol réel ('+(A.type==='aucun'?'sans aléa':'aléa : '+GEO_ALEA[A.type].toLowerCase())+'), cette méthode est adaptée à un coût raisonnable.':(C[reco].g>1?'Dans le sol réel ('+GEO_ALEA[A.type].toLowerCase()+'), cette méthode est inadaptée : gravité '+C[reco].gl+'. Il fallait plutôt : '+GEO_METH[best]+'.':'La méthode est sûre mais disproportionnée : surcoût '+C[reco].sl+' pour un sol sans aléa. Les semelles suffisaient.')}
+  ];
+  return {g,flavor,sond,claims,reco,best,rep:{},rendu:false,maxd,eauMes,cuMoy,code:g.code+'-AUD1'};
+}
 let GEO={seed:4242,ctx:'alluv',proj:'pavillon',alea:'alea'};
 function geoAct(a){
   const [k,v]=a.split(':');
+  if(k==='mode'){GEOMODE=v;ADT=v==='audit'?auditGen(GEO):null;redessinerDepart();return}
+  if(k==='aus'){if(ADT&&!ADT.rendu){const [i,x]=v.split('-');ADT.rep[i]=x}redessinerDepart();return}
+  if(k==='auok'){if(ADT&&ADT.claims.every((c,i)=>ADT.rep[i]!==undefined))ADT.rendu=true;redessinerDepart();window.scrollTo({top:document.body.scrollHeight});return}
   if(k==='ctx'){GEO.ctx=v;if(GEO.alea!=='alea'&&GEO.alea!=='aucun'&&!GEO_CTX[v].aleas.includes(GEO.alea))GEO.alea='alea'}
   else if(k==='proj') GEO.proj=v; else if(k==='alea') GEO.alea=v;
   else if(k==='new') GEO.seed=Math.floor(Math.random()*90000)+1000;
   else if(k==='load'){const n=parseInt(($('geoSeed')||{}).value);if(n>=1&&n<=999999)GEO.seed=n}
+  if(GEOMODE==='audit')ADT=auditGen(GEO);
   redessinerDepart();
 }
-function geoTheme(){
-  const g=geoGen(GEO.seed,GEO),W=g.dom.w,H=g.dom.h,C=g.C,ch=(grp,val,lab)=>`<button class="chip${GEO[grp]===val?' on':''}" data-geo="${grp}:${val}">${lab}</button>`;
+let GEOMODE='apercu', ADT=null;
+function auScore(){return ADT.claims.reduce((a,c,i)=>a+((ADT.rep[i]==='ok')===c.ok?20:0),0)}
+function geoModes(){const b=(m,l)=>`<button class="chip${GEOMODE===m?' on':''}" data-geo="mode:${m}">${l}</button>`;return `<div class="wrapchips">${b('audit','Audit d’un rapport')}${b('apercu','Aperçu du générateur')}</div>`}
+function geoAudit(){
+  const g=ADT.g,W=g.dom.w,H=g.dom.h,A=g.alea,rendu=ADT.rendu,ch=(grp,val,lab)=>`<button class="chip${GEO[grp]===val?' on':''}" data-geo="${grp}:${val}">${lab}</button>`;
+  let plan=`<rect x="0" y="0" width="${W}" height="${H}" fill="#e7e1cc"/>`;
+  g.emprises.forEach((e,i)=>{plan+=`<rect x="${e.x}" y="${H-e.y-e.h}" width="${e.w}" height="${e.h}" fill="rgba(23,48,44,.15)" stroke="var(--ink)" stroke-width=".7"/><text x="${e.x+e.w-1.5}" y="${H-e.y-e.h+5}" font-size="4.5" text-anchor="end" fill="var(--ink)">E${i+1} · ${e.q} kPa</text>`});
+  ADT.sond.forEach(s=>{plan+=`<circle cx="${s.x}" cy="${H-s.y}" r="1.7" fill="var(--ink)"/><text x="${s.x+2.6}" y="${H-s.y-2}" font-size="5" font-weight="700" fill="var(--ink)">${s.id}</text>`});
+  const nom=id=>id==='subs'?g.C.subs:GEO_SOL[id].nom;
+  const logs=ADT.sond.map(s=>`<tr><td style="vertical-align:top"><b>${s.id}</b><br><span class="mut">x ${geoVirg(s.x)}<br>y ${geoVirg(s.y)}</span></td><td>${s.log.map(l=>`${geoVirg(l.top)} à ${geoVirg(l.bottom)} m : ${nom(l.id)}`).join('<br>')}</td><td style="white-space:nowrap">${geoVirg(s.eau)} m</td><td>${s.cu!==null?s.cu+' kPa':'<span class="mut">non mesuré</span>'}</td></tr>`).join('');
+  const lignes=ADT.claims.map((c,i)=>{
+    const r=ADT.rep[i],bon=(r==='ok')===c.ok,b=(v,l)=>`<button class="chip${r===v?' on':''}" data-geo="aus:${i}-${v}"${rendu?' disabled':''}>${l}</button>`;
+    return `<div class="panel" style="margin-bottom:6px"><div style="font-size:13.5px"><b>${i+1}.</b> ${c.txt}</div><div class="wrapchips" style="margin-top:6px">${b('ok','Je valide')}${b('ko','Je conteste')}</div>${rendu?`<p class="rc1" style="margin:6px 0 0;color:${bon?'var(--ok)':'var(--bad)'}">${bon?'Juste.':'Faux.'} L’affirmation était ${c.ok?'exacte':'fausse'}. ${c.why}</p>`:''}</div>`}).join('');
+  const rep=ADT.claims.every((c,i)=>ADT.rep[i]!==undefined);
+  let fin='';
+  if(rendu){
+    const sc=auScore(),K=GEO_CAUS[A.type][ADT.reco],B=GEO_CAUS[A.type][ADT.best],V=geoVues(g);
+    fin=`<div class="panel"><h2>Score : ${sc} / 100</h2><p style="font-size:13.5px;margin:0">${sc>=80?'Rapport bien relu.':sc>=60?'Relecture correcte, il reste des erreurs non vues.':'Des erreurs majeures sont passées.'} Chaque affirmation vaut 20 points, que l’erreur soit de valider un faux ou de contester un vrai.</p></div>
+    <div class="panel"><h2>Si le chantier suit ce rapport</h2><p style="font-size:13.5px;margin:0">Sol réel : <b>${GEO_ALEA[A.type]}</b>. Méthode du rapport : <b>${GEO_METH[ADT.reco]}</b>.<br>À la livraison : ${K.liv}.<br>Dix ans après : ${K.dix}.<br>Gravité : ${K.gl}. Surcoût : ${K.sl}.</p>${ADT.reco!==ADT.best?`<p style="font-size:13.5px;margin:8px 0 0">Avec la méthode la mieux adaptée (<b>${GEO_METH[ADT.best]}</b>) : à la livraison, ${B.liv.toLowerCase()} ; dix ans après, ${B.dix.toLowerCase()} ; gravité ${B.gl} ; surcoût ${B.sl}.</p>`:''}<p class="mut" style="font-size:12px;margin:6px 0 0">Table de causalité provisoire, à faire valider par un géotechnicien.</p></div>
+    <div class="panel"><h2>La réalité cachée</h2><svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Plan avec la réalité cachée" style="max-width:560px;display:block">${V.plan}</svg><svg viewBox="-2 -5 ${W+4} ${V.D*V.sz+8}" width="100%" role="img" aria-label="Coupe géologique avec la nappe" style="max-width:560px;display:block;margin-top:8px">${V.cp}</svg><p class="mut" style="font-size:12px;margin:4px 0 0">Fond du plan : ${g.C.mesureNom}. Trait pointillé rouge : l’aléa. Trait bleu de la coupe : nappe réelle.</p></div>`}
+  return `<div class="hero"><button class="btn" data-theme="hub" style="margin-bottom:8px">Changer de thème</button><h1>Sous nos pieds</h1><p class="sub" style="margin:0 0 6px;font-weight:600">Géotechnicien : audit d’un rapport G2</p></div>
+  ${geoModes()}
+  <div class="panel"><b>Mission.</b> Un confrère a rédigé le rapport de reconnaissance d’un projet (${GEO_PROJ[g.proj].nom.toLowerCase()}, ${g.C.nom.toLowerCase()}). Avant le démarrage des travaux, relis ses cinq affirmations : valide celles que les données soutiennent, conteste les autres. Valider une erreur et contester une vérité coûtent la même chose. Version de travail : valeurs de sol provisoires, non validées par un géotechnicien.</div>
+  <div class="panel"><h2>Plan, sondages et emprises</h2><svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Plan des sondages et des emprises" style="max-width:560px;display:block">${plan}</svg><p class="mut" style="font-size:12px;margin:4px 0 0">Les ronds sont les sondages (arrêtés à ${GEO_PROF} m). Les rectangles sont les emprises du projet avec leur charge.</p></div>
+  <div class="panel" style="overflow-x:auto"><h2>Logs des sondages</h2><table style="font-size:12.5px;border-collapse:collapse;width:100%"><thead><tr><th style="text-align:left">Sondage</th><th style="text-align:left">Coupe</th><th>Eau</th><th>cu (labo)</th></tr></thead><tbody>${logs}</tbody></table></div>
+  <div class="panel"><h2>Documents consultés par le rapport</h2><p style="font-size:13.5px;margin:0">${g.doc.lignes.join('<br>')}</p></div>
+  <h2 style="font-size:16px;margin:12px 0 6px">Le rapport</h2>${lignes}
+  ${rendu?'':`<div class="prog"><button class="btn pri" data-geo="auok:0"${rep?'':' disabled'}>Rendre mon avis</button></div>`}
+  ${fin}
+  <div style="font-size:13px;font-weight:600;margin-top:10px">Contexte</div><div class="wrapchips">${Object.keys(GEO_CTX).map(k=>ch('ctx',k,GEO_CTX[k].nom)).join('')}</div>
+  <div style="font-size:13px;font-weight:600">Projet</div><div class="wrapchips">${Object.keys(GEO_PROJ).map(k=>ch('proj',k,GEO_PROJ[k].nom)).join('')}</div>
+  <div style="font-size:13px;font-weight:600">Aléa</div><div class="wrapchips">${['alea',...g.C.aleas,'aucun'].map(k=>ch('alea',k,GEO_ALEA[k])).join('')}</div>
+  <div class="prog"><input class="inp" id="geoSeed" inputmode="numeric" value="${GEO.seed}" aria-label="Graine"><button class="btn" data-geo="load:0">Charger la graine</button><button class="btn" data-geo="new:0">Nouveau rapport</button></div>
+  <p class="mut mono" style="font-size:12px">${ADT.code}</p>`;
+}
+function geoVues(g){
+  const W=g.dom.w,H=g.dom.h,C=g.C;
   // plan : couleur selon la mesure du contexte (révèle la réalité)
   const cells=[];let mn=1e9,mx=-1e9;
   for(let x=0;x<W;x+=3)for(let y=0;y<H;y+=3){const L=g.couches(x+1.5,y+1.5),l=L.find(a=>a.id===C.mesure),t=l?l.bottom-l.top:0;cells.push([x,y,t]);mn=Math.min(mn,t);mx=Math.max(mx,t)}
@@ -1378,9 +1496,16 @@ function geoTheme(){
   let nl='';for(let x=0;x<=W;x+=2) nl+=`${x},${g.nappe(x,yc)*sz} `;
   cp+=`<polyline points="${nl}" fill="none" stroke="#2F7F9E" stroke-width=".8"/>`;
   g.emprises.forEach(e=>{if(yc>=e.y&&yc<=e.y+e.h)cp+=`<rect x="${e.x}" y="-3" width="${e.w}" height="3" fill="var(--ink)"/>`});
+  return {plan,cp,D,ids,A,sz};
+}
+function geoTheme(){
+  if(GEOMODE==='audit'&&ADT) return geoAudit();
+  const g=geoGen(GEO.seed,GEO),W=g.dom.w,H=g.dom.h,C=g.C,ch=(grp,val,lab)=>`<button class="chip${GEO[grp]===val?' on':''}" data-geo="${grp}:${val}">${lab}</button>`;
+  const V=geoVues(g),{plan,cp,D,ids,A,sz}=V;
   const sol=id=>{const s=g.sol[id],d=GEO_SOL[id];return `<tr><td>${id==='subs'?C.subs:d.nom}</td>${['g','phi','c','cu','Cc','e0','cv','Em','pl'].map(k=>`<td>${s[k]!==undefined?String(s[k]).replace('.',','):''}</td>`).join('')}</tr>`};
   return `<div class="hero"><button class="btn" data-theme="hub" style="margin-bottom:8px">Changer de thème</button><h1>Sous nos pieds</h1><p class="sub" style="margin:0 0 6px;font-weight:600">Géotechnicien : aperçu du générateur</p></div>
-  <div class="panel" style="border-style:dashed"><b>Version de travail, non jouable.</b> Ce que tu vois est la réalité cachée d'un site : l'élève ne la verra pas. Les valeurs de sol sont provisoires et attendent la relecture d'un géotechnicien.</div>
+  <div class="panel" style="border-style:dashed"><b>Version de travail.</b> Ce que tu vois est la réalité cachée d'un site : l'élève ne la verra pas. Les valeurs de sol sont provisoires et attendent la relecture d'un géotechnicien.</div>
+  ${geoModes()}
   <div style="font-size:13px;font-weight:600">Contexte</div><div class="wrapchips">${Object.keys(GEO_CTX).map(k=>ch('ctx',k,GEO_CTX[k].nom)).join('')}</div>
   <div style="font-size:13px;font-weight:600">Projet</div><div class="wrapchips">${Object.keys(GEO_PROJ).map(k=>ch('proj',k,GEO_PROJ[k].nom)).join('')}</div>
   <div style="font-size:13px;font-weight:600">Aléa</div><div class="wrapchips">${['alea',...C.aleas,'aucun'].map(k=>ch('alea',k,GEO_ALEA[k])).join('')}</div>
@@ -1405,7 +1530,7 @@ function hubHtml(enCours){
   +(enCours?`<div class="panel" style="margin:0 0 12px"><h2>Partie en cours</h2><p class="mut" style="font-size:13px;margin:0 0 8px">${G.site.nom} · ${G.TT.court} · ${eur(G.budget)} restants</p><button class="btn pri bigGo" id="bBack">Reprendre ma partie</button></div>`:'')
   +card('ssp','Diagnostic de site pollué','Archives, sondages, piézomètres, budget et délais : retrouve les sources de pollution et dis si le puits du hameau est menacé.','Ouvrir le thème')
   +card('hyd','Hydrogéologue','Un dossier de cinq missions de calcul sur une même nappe : sens d\'écoulement, essai de pompage, temps de transfert, périmètre de protection, puits.','Ouvrir le thème')
-  +card('geo','Géotechnicien','Reconnaissance d\'un sol pour un projet de construction. En conception : seul le générateur de site est visible, sans jeu.','Voir le générateur (version de travail)',' soon')
+  +card('geo','Géotechnicien','Reconnaissance d\'un sol pour un projet de construction. Un premier mode est jouable : l\'audit d\'un rapport de reconnaissance (version de travail). Le reste est en conception.','Jouer l\'audit (version de travail)',' soon')
   +`<button class="btn" data-set="open" style="width:100%;margin-top:4px">Paramètres : affichage et thème</button>`;
 }
 function hydTheme(){
@@ -2865,11 +2990,11 @@ document.addEventListener('click',e=>{
       break;
     case 'bNew': startOn=true;refresh();window.scrollTo({top:0});break;
     case 'bSame': nouvelle(G.seed,G.opts);break;
-    case 'bTxt': {const e=G.lastEv;if(!e)break;const tx='Sous nos pieds V1.40, '+defiCode()+'\nScore : '+Math.round(e.total)+' / 100 (seuil '+G.diff.seuil+')\n\n'+e.lignes.map(l=>l.nom+' : '+l.pts.toFixed(1)+(l.max?' / '+l.max:'')+'\n  '+l.com).join('\n');
+    case 'bTxt': {const e=G.lastEv;if(!e)break;const tx='Sous nos pieds V1.41, '+defiCode()+'\nScore : '+Math.round(e.total)+' / 100 (seuil '+G.diff.seuil+')\n\n'+e.lignes.map(l=>l.nom+' : '+l.pts.toFixed(1)+(l.max?' / '+l.max:'')+'\n  '+l.com).join('\n');
       const ok=()=>{t.textContent='Bilan copié'},ko=()=>{t.textContent='Copie impossible ici';$('bilanTxt').hidden=false;$('bilanTxt').value=tx;$('bilanTxt').select()};
       try{navigator.clipboard.writeText(tx).then(ok,ko)}catch(x){ko()}break}
     case 'bAvis': {const g=n=>{const e=document.querySelector('input[name="'+n+'"]:checked');return e?e.value:'non répondu'};
-      const tx='Avis V1.40, '+defiCode()+', score '+Math.round(G.lastEv?G.lastEv.total:0)+'\nClarté : '+g('av1')+'\nDifficulté : '+g('av2')+'\nTéléphone : '+g('av3')+'\nPoints perdus compris : '+g('av4')+'\nRemarque : '+($('avL').value||'aucune');
+      const tx='Avis V1.41, '+defiCode()+', score '+Math.round(G.lastEv?G.lastEv.total:0)+'\nClarté : '+g('av1')+'\nDifficulté : '+g('av2')+'\nTéléphone : '+g('av3')+'\nPoints perdus compris : '+g('av4')+'\nRemarque : '+($('avL').value||'aucune');
       const ok=()=>{t.textContent='Avis copié, envoie-le à Guy'},ko=()=>{t.textContent='Copie impossible, sélectionne le texte';$('bilanTxt').hidden=false;$('bilanTxt').value=tx;$('bilanTxt').select()};
       try{navigator.clipboard.writeText(tx).then(ok,ko)}catch(x){ko()}break}
     case 'bRev': G.reveal=!G.reveal;$('corrLeg').hidden=!G.reveal;draw();break;
