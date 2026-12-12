@@ -88,6 +88,51 @@ async function principal(){
         await p.evaluate(()=>document.querySelector('[data-geo="cgo:0"]').click());
         if(await p.evaluate(()=>!!document.querySelector('[data-geo^="ce:"]')))await p.evaluate(()=>document.querySelector('[data-geo^="ce:"]').click());
         ok(/Score : \d+ \/ 100/.test(await p.evaluate(()=>document.body.innerText)),'score de chantier absent');
+        await p.evaluate(()=>geoAct('mode:duel'));
+        ok(/Rapport A/.test(await p.evaluate(()=>document.body.innerText)),'écran de duel absent');
+        ok(await p.evaluate(()=>document.querySelector('[data-geo="dok:0"]').disabled),'rendre l\'avis doit être bloqué sans choix');
+        await p.evaluate(()=>document.querySelector('[data-geo="dc:A"]').click());
+        await p.evaluate(()=>document.querySelector('[data-geo^="de:"]').click());
+        await p.evaluate(()=>document.querySelector('[data-geo="dok:0"]').click());
+        ok(/Score : \d+ \/ 100/.test(await p.evaluate(()=>document.body.innerText)),'score de duel absent');
+        await p.evaluate(()=>geoAct('mode:forer'));
+        ok(/Phase 1/.test(await p.evaluate(()=>document.body.innerText)),'écran Où forer absent');
+        for(const c of ['3-3','10-3','18-10'])await p.evaluate(c=>document.querySelector('[data-geo="os:'+c+'"]').dispatchEvent(new MouseEvent('click',{bubbles:true})),c);
+        await p.evaluate(()=>document.querySelector('[data-geo="op:0"]').click());
+        ok(/Phase 2/.test(await p.evaluate(()=>document.body.innerText)),'phase 2 absente');
+        await p.evaluate(()=>document.querySelector('[data-geo="os:20-5"]').dispatchEvent(new MouseEvent('click',{bubbles:true})));
+        await p.evaluate(()=>document.querySelector('[data-geo="ook:0"]').click());
+        ok(/Score : \d+ \/ 100/.test(await p.evaluate(()=>document.body.innerText)),'score Où forer absent');
+        await p.evaluate(()=>geoAct('mode:carotte'));
+        ok(/Question 1 \/ 10/.test(await p.evaluate(()=>document.body.innerText)),'écran Carotte flash absent');
+        for(let i=0;i<10;i++){
+          await p.evaluate(()=>document.querySelector('[data-geo="fa:0"]').dispatchEvent(new MouseEvent('click',{bubbles:true})));
+          await p.evaluate(()=>document.querySelector('[data-geo="fn:0"]').dispatchEvent(new MouseEvent('click',{bubbles:true})));
+        }
+        ok(/Série terminée : \d+ \/ 10/.test(await p.evaluate(()=>document.body.innerText)),'score Carotte flash absent');
+        await p.evaluate(()=>{geoAct('fl:3')});
+        ok(/Question 1 \/ 10/.test(await p.evaluate(()=>document.body.innerText)),'niveau 3 absent');
+        await p.evaluate(()=>geoAct('mode:tassement'));
+        ok(/Étape 1 \/ 6/.test(await p.evaluate(()=>document.body.innerText)),'écran Tassement guidé absent');
+        const clic=sel=>p.evaluate(sel=>document.querySelector(sel).dispatchEvent(new MouseEvent('click',{bubbles:true})),sel);
+        await clic('[data-geo="tc:10"]');await clic('[data-geo="tv:0"]');await clic('[data-geo="tn:0"]');
+        for(let i=0;i<5;i++){await clic('[data-geo^="to:"]');await clic('[data-geo="tn:0"]')}
+        ok(/Score : \d+ \/ 100/.test(await p.evaluate(()=>document.body.innerText)),'score Tassement guidé absent');
+        await p.evaluate(()=>geoAct('mode:campagne'));
+        ok(/Commencer une campagne/.test(await p.evaluate(()=>document.body.innerText)),'accueil de la campagne absent');
+        await p.evaluate(()=>geoAct('cps:0'));
+        ok(/étape 1 \/ 3/.test(await p.evaluate(()=>document.body.innerText)),'étape 1 de la campagne absente');
+        await p.evaluate(()=>{ADT.claims.forEach((c,i)=>geoAct('aus:'+i+'-ok'));geoAct('auok:0')});
+        await p.evaluate(()=>document.querySelector('[data-geo="cpn:0"]').dispatchEvent(new MouseEvent('click',{bubbles:true})));
+        ok(/étape 2 \/ 3/.test(await p.evaluate(()=>document.body.innerText)),'étape 2 de la campagne absente');
+        await p.evaluate(()=>geoAct('cpx:0'));
+        await p.evaluate(()=>geoAct('mode:dossier'));
+        ok(/Commencer le dossier/.test(await p.evaluate(()=>document.body.innerText)),'accueil du dossier absent');
+        await p.evaluate(()=>geoAct('dss:0'));
+        ok(/phase G1 \/ 3/.test(await p.evaluate(()=>document.body.innerText)),'phase G1 absente');
+        await p.evaluate(()=>{geoAct('d1:inconnu');document.getElementById('dsTxt').value='aucun indice, maille serrée par prudence';geoAct('d1ok:0');geoAct('dn:0')});
+        ok(/phase G2 \/ 3/.test(await p.evaluate(()=>document.body.innerText)),'phase G2 absente');
+        await p.evaluate(()=>geoAct('dsx:0'));
         await p.evaluate(()=>geoAct('mode:apercu'));
       }
     }
