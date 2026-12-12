@@ -234,3 +234,11 @@ Un assistant en trois phases sur un seul site. G1 : lecture des documents, hypot
 ## V1.51 : zones peu informées, leçons, retour, page d'accueil
 
 Dans « Où forer ? », pendant la phase 2, les cases de 5 m des emprises situées à plus de 25 m de tout sondage posé sont hachurées. Le calcul (ofZones) ne dépend que des emprises et des positions des sondages, jamais de l'aléa : un test compare deux sites de même emprise et d'aléas différents. Chaque sondage lu affiche une phrase fondée sur son seul log et sur les sondages précédents (remblai lâche rencontré, épaisseur très différente de la mesure habituelle, eau plus haute que les documents, coupe comparable, premier sondage de référence). Ces phrases ne nomment jamais l'aléa et sont muettes en mode Dossier complet, où l'interprétation est justement notée. Un lien « Faire un retour sur ce mode » ouvre une fiche GitHub préremplie (version, mode, code de partage, trois rubriques), sans donnée personnelle. Un index.html à la racine redirige vers la dernière version pour GitHub Pages ; tests/index_check.js vérifie qu'il pointe toujours vers le seul fichier de jeu présent et que la constante GEO_VER suit le numéro de version.
+
+## V1.52 : ergonomie téléphone, menu des modes, glossaire
+
+- Plan sur téléphone (largeur < 600 px) : plan affiché à 200 % de largeur, défilement horizontal, bouton pour revenir à la vue entière. Cases de 24 px de côté en vue zoomée. C'est le minimum WCAG 2.2 AA (critère 2.5.8) ; la recommandation de confort reste 44 px, non atteinte.
+- Menu des modes : un seul bouton « Mode : X ▾ changer » une fois un mode choisi ; liste ouverte avec durée et niveau de chaque mode, et le parcours conseillé (Carotte flash, Où forer ?, Audit d'un rapport).
+- Glossaire : bouton fixe, 16 termes (emprise, sondage, nappe, maille, aléa, G1/G2/G3, cu, qc, e0, Cc, cv, σ'0, tassement, consolidation et t90, préchargement, substratum). Un test vérifie que le jargon présent à l'écran est couvert.
+- Corrections : Cc affiché avec deux décimales et virgule ; trois variantes de leçons neutres pour éviter la répétition ; texte du mode actif lisible dans le menu.
+- Test : tests/ergo_check.js (viewport 390 px, cases tactiles, absence de débordement horizontal dans chaque mode, glossaire).
