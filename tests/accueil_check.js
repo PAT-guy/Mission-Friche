@@ -5,7 +5,7 @@ const f=fs.readdirSync(path.join(__dirname,'..')).filter(n=>/^SSP_Diagnostic_V\d
 await p.goto('file://'+path.resolve(__dirname,'..',f));await p.evaluate(()=>localStorage.clear());await p.reload();
 const pb=await p.evaluate(()=>{const o=[],T=()=>document.body.innerText;
  // accueil
- setTheme('hub');let t=T();
+ setTheme('hub');document.querySelectorAll('details.cpDet').forEach(d=>d.open=true);let t=T();
  if(!/licence et master/.test(t))o.push('accueil : public non indiqué');
  if(!/3 à 30 minutes/.test(t))o.push('accueil : durée non indiquée');
  if(/Ouvrir le thème|Changer de thème|Paramètres : affichage et thème|Dix modes/.test(t))o.push('accueil : ancien vocabulaire');
@@ -13,7 +13,7 @@ const pb=await p.evaluate(()=>{const o=[],T=()=>document.body.innerText;
  if(!/Neuf modes/.test(t))o.push('accueil : nombre de modes incorrect');
  const nm=GEO_MODES.filter(m=>m[0]!=='apercu').length;if(nm!==9)o.push('9 modes jouables attendus, '+nm);
  if(document.querySelectorAll('#start .btn.pri[data-theme]').length)o.push('accueil : un métier est mis en avant sans raison');
- const lab=[...document.querySelectorAll('[data-theme="ssp"],[data-theme="hyd"],[data-theme="geo"]')].map(x=>x.innerText.trim());
+ const lab=[...document.querySelectorAll('.dom [data-theme="ssp"],.dom [data-theme="hyd"],.dom [data-theme="geo"]')].map(x=>x.innerText.trim());
  if(lab.length!==3||lab.some(x=>x!=='Ouvrir'))o.push('libellés des boutons des métiers : '+lab.join('|'));
  // thème Géotechnicien : menu d'abord
  setTheme('geo');t=T();

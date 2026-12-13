@@ -6,7 +6,7 @@ await p.goto('file://'+path.resolve(__dirname,'..',f));
 const r=await p.evaluate(()=>{
   const pb=[],txt=()=>document.body.innerText;
   // hub
-  setTheme('hub');if(!/Pour débuter/.test(txt())||/Le reste est en conception/.test(txt()))pb.push('hub : parcours conseillé absent ou texte périmé');
+  setTheme('hub');document.querySelectorAll('details.cpDet').forEach(d=>d.open=true);if(!/Pour débuter/.test(txt())||/Le reste est en conception/.test(txt()))pb.push('hub : parcours conseillé absent ou texte périmé');
   setTheme('geo');
   // menu des modes
   GEO_MENU=true;geoAct('mode:accueil');GEO_MENU=true;redessinerDepart();
