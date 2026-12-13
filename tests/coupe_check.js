@@ -58,6 +58,23 @@ const url='file://'+path.resolve(__dirname,'..',f);
  await p.evaluate(()=>{hyClose&&hyClose();setTheme('hub')});await p.waitForTimeout(100);
  await p.click('[data-cp="layer:pollution"]');await p.click('.cpFiche button');await p.waitForTimeout(150);
  st=await p.evaluate(()=>THEME);if(st!=='ssp')pb.push('le diagnostic de site pollué ne se lance pas : '+st);
+ // 5b. honnêteté du texte : pas de site partagé promis, fiche hydro claire
+ await p.evaluate(()=>setTheme('hub'));await p.waitForTimeout(100);
+ {const t=await p.locator('.cpW').innerText();if(/ce même site|même site/i.test(t))pb.push('le texte de la coupe promet un site partagé entre les métiers');
+  if(!/chacun avec ses propres dossiers/.test(t))pb.push('phrase de présentation absente');}
+ await p.click('[data-cp="layer:eau"]');
+ for(const h of ['h1','h2','h3','h4','h5']){await p.click('[data-cp="sel:'+h+'"]');
+  const t=await p.locator('.cpFiche').innerText();if(!/s’enchaînent dans un même dossier/.test(t)||!/mission 1/.test(t))pb.push('la fiche hydro '+h+' ne dit pas que les missions s’enchaînent');}
+ // 5c. accueil classique : bascule mémorisée
+ await p.evaluate(()=>setTheme('hub'));await p.waitForTimeout(100);
+ await p.click('[data-cp="classique:1"]');await p.waitForTimeout(100);
+ if(await p.locator('.cpScene').isVisible())pb.push('la coupe reste visible après « accueil classique »');
+ if(!(await p.locator('[data-theme="geo"]').first().isVisible()))pb.push('cartes absentes en accueil classique');
+ if(!(await p.locator('[data-cp="classique:0"]').isVisible()))pb.push('bouton de retour à la coupe absent');
+ await p.reload();await p.waitForTimeout(250);
+ if(await p.locator('.cpScene').isVisible())pb.push('le choix classique n’est pas mémorisé');
+ await p.click('[data-cp="classique:0"]');await p.waitForTimeout(100);
+ if(!(await p.locator('.cpScene').isVisible()))pb.push('retour à la coupe impossible');
  // 6. mission du jour avance avec les ✓
  await p.close();
  p=await neuf(1340,900,()=>localStorage.setItem('ssp_modes_faits',JSON.stringify(['carotte'])));

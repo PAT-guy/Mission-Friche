@@ -308,3 +308,11 @@ Issu de la maquette de design validée (PR de la maquette) et des choix de Guy :
 - Les illustrations sont générées par tools/gen_coupe.js, qui insère le bloc COUPE dans le fichier du jeu. Les noms et durées des 9 modes sont vérifiés contre le menu par tests/coupe_check.js.
 - Limites : les chiffres du cartouche (GEO-0147, 1 : 200, A – A') sont décoratifs ; le sens d'écoulement et les piézomètres sont illustratifs ; la coupe a des couleurs fixes (pas de thème sombre) ; titres des missions d'hydro tirés de la description de la carte, à vérifier.
 - Test : tests/coupe_check.js (7 mutations détectées sur 7).
+
+## V1.61 : corrections du Council sur l'accueil en coupe
+
+- La phrase « Trois métiers travaillent sur ce même site » était fausse (les trois métiers ont des générateurs indépendants) : elle devient « Trois métiers du sol et de l'eau, chacun avec ses propres dossiers ».
+- Fiches hydro : chaque mission dit que les cinq missions s'enchaînent dans un même dossier et que le bouton l'ouvre à la mission 1. La porte Hydrogéologue annonce « un dossier de cinq missions sur une même nappe ».
+- « Afficher l'accueil classique » (et le retour « Afficher l'accueil en coupe de terrain ») : choix mémorisé dans le navigateur (clé ssp_accueil_classique).
+- Les cartes classiques rappellent que la coupe s'affiche à partir de 1240 px de large.
+- Non fait, par choix : un code de dossier commun aux trois métiers (la seule façon de rendre vraie l'idée d'un même site) et un accueil sans étiquettes où l'on clique directement les objets. À reconsidérer après un retour d'enseignant.
