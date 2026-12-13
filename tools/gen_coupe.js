@@ -112,24 +112,25 @@ const fig=(x,col)=>`<g stroke="${INK}" stroke-width="1"><circle cx="${x}" cy="${
 const tree=(x,h)=>`<g stroke="${INK}" stroke-width="1.1"><path d="M${x} ${G} V${G-h}" stroke-width="3" stroke="#6B5B48"/><path d="M${x} ${G-h*.5} l-9 -10 M${x} ${G-h*.65} l10 -9 M${x} ${G-h*.8} l-7 -8" stroke="#6B5B48" fill="none"/><ellipse cx="${x}" cy="${G-h-6}" rx="15" ry="13" fill="#86A15E"/><ellipse cx="${x-9}" cy="${G-h+2}" rx="10" ry="8" fill="#759352"/><ellipse cx="${x+10}" cy="${G-h+1}" rx="9" ry="8" fill="#92AD69"/></g>`;
 let dOuv='';
 // hangar de forges en sheds
+let dOuvX='';
 dOuv+=`<g stroke="${INK}" stroke-width="1.2"><path d="M216 ${G} V${G-34} L232 ${G-48} V${G-34} L248 ${G-48} V${G-34} L264 ${G-48} V${G-34} H268 V${G}Z" fill="#B9A58A"/><rect x="223" y="${G-22}" width="9" height="22" fill="#6B5B48"/><rect x="238" y="${G-24}" width="9" height="9" fill="#9DB9C2"/><rect x="252" y="${G-24}" width="9" height="9" fill="#9DB9C2"/><path d="M225 ${G-30}l4 -4M252 ${G-30}l4 -4" stroke="#7D6B4C"/></g>`;
 // caisses de carottes
-dOuv+=`<g stroke="${INK}" stroke-width="1"><rect x="128" y="${G-9}" width="26" height="9" fill="#C9AE7E"/><rect x="128" y="${G-18}" width="26" height="9" fill="#C9AE7E"/><path d="M131 ${G-4.5}h20" stroke="#6F8478" stroke-width="3"/><path d="M131 ${G-13.5}h20" stroke="#B09A74" stroke-width="3"/></g>`;
-dOuv+=fig(112,'#3D55A3')+fig(358,'#A8452B')+fig(376,'#4B7A45')+fig(922,'#A8452B');
+dOuvX+=`<g stroke="${INK}" stroke-width="1"><rect x="128" y="${G-9}" width="26" height="9" fill="#C9AE7E"/><rect x="128" y="${G-18}" width="26" height="9" fill="#C9AE7E"/><path d="M131 ${G-4.5}h20" stroke="#6F8478" stroke-width="3"/><path d="M131 ${G-13.5}h20" stroke="#B09A74" stroke-width="3"/></g>`;
+dOuvX+=fig(112,'#3D55A3')+fig(358,'#A8452B')+fig(376,'#4B7A45')+fig(922,'#A8452B');
 dOuv+=tree(716,44)+tree(980,36);
 // clôture
-let cl=`<path d="M672 ${G-17}H742" stroke="${INK}" stroke-width="1.4"/>`;for(let x=674;x<=740;x+=11)cl+=`<path d="M${x} ${G}V${G-19}" stroke="${INK}" stroke-width="1.4"/>`;cl+=`<path d="M674 ${G-15}L740 ${G-3}M674 ${G-3}L740 ${G-15}" stroke="#7D8A86" stroke-width=".8"/>`;dOuv+=cl;
+let cl=`<path d="M672 ${G-17}H742" stroke="${INK}" stroke-width="1.4"/>`;for(let x=674;x<=740;x+=11)cl+=`<path d="M${x} ${G}V${G-19}" stroke="${INK}" stroke-width="1.4"/>`;cl+=`<path d="M674 ${G-15}L740 ${G-3}M674 ${G-3}L740 ${G-15}" stroke="#7D8A86" stroke-width=".8"/>`;dOuvX+=cl;
 // tuyaux près de la grue
-dOuv+=`<g stroke="${INK}" stroke-width="1.1" fill="#C9C2B0"><circle cx="972" cy="${G-5}" r="5"/><circle cx="982" cy="${G-5}" r="5"/><circle cx="992" cy="${G-5}" r="5"/><circle cx="977" cy="${G-14}" r="5"/><circle cx="987" cy="${G-14}" r="5"/></g>`;
+dOuvX+=`<g stroke="${INK}" stroke-width="1.1" fill="#C9C2B0"><circle cx="972" cy="${G-5}" r="5"/><circle cx="982" cy="${G-5}" r="5"/><circle cx="992" cy="${G-5}" r="5"/><circle cx="977" cy="${G-14}" r="5"/><circle cx="987" cy="${G-14}" r="5"/></g>`;
 // table de rapports et théodolite
-dOuv+=`<g stroke="${INK}" stroke-width="1.2"><rect x="460" y="${G-18}" width="22" height="3" fill="#7A5E36"/><path d="M462 ${G-15}v15M480 ${G-15}v15"/><rect x="464" y="${G-22}" width="14" height="4" fill="#FBF6E8"/><rect x="466" y="${G-25}" width="14" height="3" fill="#fff"/></g>`;
-dOuv+=`<g stroke="${INK}" stroke-width="1.3" fill="none"><path d="M680 ${G-22}L673 ${G}M680 ${G-22}L687 ${G}M680 ${G-22}V${G}"/><rect x="675" y="${G-30}" width="10" height="8" fill="#37424A"/><path d="M672 ${G-27}h-4"/></g>`;
+dOuvX+=`<g stroke="${INK}" stroke-width="1.2"><rect x="460" y="${G-18}" width="22" height="3" fill="#7A5E36"/><path d="M462 ${G-15}v15M480 ${G-15}v15"/><rect x="464" y="${G-22}" width="14" height="4" fill="#FBF6E8"/><rect x="466" y="${G-25}" width="14" height="3" fill="#fff"/></g>`;
+dOuvX+=`<g stroke="${INK}" stroke-width="1.3" fill="none"><path d="M680 ${G-22}L673 ${G}M680 ${G-22}L687 ${G}M680 ${G-22}V${G}"/><rect x="675" y="${G-30}" width="10" height="8" fill="#37424A"/><path d="M672 ${G-27}h-4"/></g>`;
 // vestige d'ancienne fondation dans le remblai
 let br='';for(let r=0;r<5;r++)br+=`<path d="M372 ${G+4+r*11}H390"/>`;
-dOuv+=`<g stroke="${INK}" stroke-width="1"><rect x="372" y="${G+3}" width="18" height="56" fill="#B5503A" opacity=".85"/><g stroke="#6F2F22">${br}</g></g><text x="396" y="${Y(1.7)}" font-size="10.5" fill="${INK}" font-style="italic" font-family="Fraunces,serif">ancienne fondation</text>`;
+dOuvX+=`<g stroke="${INK}" stroke-width="1"><rect x="372" y="${G+3}" width="18" height="56" fill="#B5503A" opacity=".85"/><g stroke="#6F2F22">${br}</g></g><text x="396" y="${Y(1.7)}" font-size="10.5" fill="${INK}" font-style="italic" font-family="Fraunces,serif">ancienne fondation</text>`;
 // étais et témoins (sinistre), annotation de tassement
-dOuv+=`<g stroke="${INK}" stroke-width="2" fill="none"><path d="M${bx-16} ${G}L${bx} ${by+54}M${bx-8} ${G}L${bx} ${by+78}"/></g><g stroke="${INK}" stroke-width="1"><rect x="${bx+92}" y="${by+40}" width="8" height="12" fill="#FBF6E8"/><rect x="${bx+90}" y="${by+70}" width="8" height="12" fill="#FBF6E8"/></g>`;
-dOuv+=`<text x="${bx-16}" y="${Y(6.45)}" font-size="11.5" fill="${COL[4]}" font-style="italic" font-weight="600" font-family="Fraunces,serif">tassement différentiel</text>`;
+dOuvX+=`<g stroke="${INK}" stroke-width="2" fill="none"><path d="M${bx-16} ${G}L${bx} ${by+54}M${bx-8} ${G}L${bx} ${by+78}"/></g><g stroke="${INK}" stroke-width="1"><rect x="${bx+92}" y="${by+40}" width="8" height="12" fill="#FBF6E8"/><rect x="${bx+90}" y="${by+70}" width="8" height="12" fill="#FBF6E8"/></g>`;
+dOuvX+=`<text x="${bx-16}" y="${Y(6.45)}" font-size="11.5" fill="${COL[4]}" font-style="italic" font-weight="600" font-family="Fraunces,serif">tassement différentiel</text>`;
 dOuv=dOuv; 
 // eau : piézomètres, flèches d'écoulement
 let dEau='';
@@ -143,13 +144,47 @@ dPol+=`<path d="M262 ${Y(1.6)} C300 ${Y(2.7)}, 380 ${Y(2.8)}, 450 ${Y(2.85)}" fi
 for(const [x,y] of [[300,2.9],[380,3.0],[470,2.95]])dPol+=`<g stroke="#fff" stroke-width="3"><path d="M${x-4} ${Y(y)-4}l8 8M${x+4} ${Y(y)-4}l-8 8"/></g><g stroke="#4C1D52" stroke-width="1.6"><path d="M${x-4} ${Y(y)-4}l8 8M${x+4} ${Y(y)-4}l-8 8"/></g>`;
 
 const pre=s=>['sky','aq','plume','rem','lim','arg','cail','roche'].reduce((a,n)=>a.split('id="'+n+'"').join('id="cp'+n+'"').split('url(#'+n+')').join('url(#cp'+n+')'),s);
+
+// ---------- STYLE « OMBRE » (V1.63) : même géométrie, silhouettes sombres et lumière ----------
+const SIL='#1E2B30',DK='#0F1719',LT='#EFE6CF';
+const KEEP_OBJ=['#f6d98b','#e8b84a','#b83a2c','#e0872b','#e0b93f','#b8402d','#4b7a45','#3d55a3','#a8741a','#a8452b','#7a3e7e','#0e7c86','#e9c9a0'];
+const KEEP_SKY=['#eadfc0','#f8efd6','#f3d9a8','#f7d58c','#f4c56a','#d9ccaa','#fff'];
+const TXT={'#3d55a3':'#9DB4F0','#a8452b':'#F0A58F','#a8741a':'#E8C06A','#4b7a45':'#A9D49A'};
+function ombre(str,keep){
+ str=str.replace(/(<text[^>]*?)fill="(#[0-9A-Fa-f]{3,6})"/g,(m,t,h)=>t+'tcol="'+(TXT[h.toLowerCase()]||LT)+'"');
+ return str.replace(/fill="(#[0-9A-Fa-f]{3,6})"/g,(m,h)=>keep.includes(h.toLowerCase())?m:'fill="'+(h.toLowerCase()==='#a9cbd8'?'#33454C':SIL)+'"')
+  .replace(/stroke="#263238"/g,'stroke="'+DK+'"').replace(/tcol=/g,'fill=');
+}
+const lit=s=>s;
+// fonds : ciel conservé, sol en masses sombres, motifs de strates plus clairs que la masse
+const defsO=defs.replace(/<pattern id="rem"[\s\S]*?<\/pattern>/,'<pattern id="rem" width="26" height="18" patternUnits="userSpaceOnUse"><rect width="26" height="18" fill="#3C4A4F"/><path d="M0 9h26" stroke="#4A5A60" stroke-width=".8"/></pattern>')
+ .replace(/<pattern id="lim"[\s\S]*?<\/pattern>/,'<pattern id="lim" width="20" height="14" patternUnits="userSpaceOnUse"><rect width="20" height="14" fill="#44504F"/><circle cx="6" cy="7" r="1" fill="#5E6E6A"/></pattern>')
+ .replace(/<pattern id="arg"[\s\S]*?<\/pattern>/,'<pattern id="arg" width="26" height="11" patternUnits="userSpaceOnUse"><rect width="26" height="11" fill="#2F4249"/><path d="M0 4h10M14 8h11M6 1h8" stroke="#4F6A72" stroke-width="1.1"/></pattern>')
+ .replace(/<pattern id="cail"[\s\S]*?<\/pattern>/,'<pattern id="cail" width="36" height="24" patternUnits="userSpaceOnUse"><rect width="36" height="24" fill="#4B5552"/><g fill="#566360"><circle cx="10" cy="8" r="3"/><circle cx="26" cy="16" r="3"/></g></pattern>')
+ .replace(/<pattern id="roche"[\s\S]*?<\/pattern>/,'<pattern id="roche" width="28" height="20" patternUnits="userSpaceOnUse"><rect width="28" height="20" fill="#232F34"/><path d="M0 20L20 0" stroke="#2C3A40" stroke-width="1.2"/></pattern>')
+ .replace('stop-color="#16909A" stop-opacity=".42"','stop-color="#2BB5BE" stop-opacity=".3"').replace('stop-color="#0C5A66" stop-opacity=".30"','stop-color="#127C88" stop-opacity=".26"');
+const skyO=ombre(sky,KEEP_SKY);
+// sol : limites en filets clairs plutôt qu'en trait d'encre
+const noTxt0=t=>t.replace(/<text[^>]*>[^<]*<\/text>/g,'');
+const solO=noTxt0(sol).replace(/stroke="#263238"/g,'stroke="#9FB3B8" stroke-opacity=".35"').replace(/(<ellipse[^>]*fill="#8A93AE"[^>]*)stroke="#9FB3B8" stroke-opacity=".35"/,'$1stroke="'+DK+'"');
+// ciel : hameau, château d'eau et pylône en arrière-plan, très atténués
+const fond=`<g fill="${SIL}" opacity=".32"><path d="M404 ${G} V${G-30} L418 ${G-42} L432 ${G-30} V${G}Z M436 ${G} V${G-24} L448 ${G-34} L460 ${G-24} V${G}Z M468 ${G} V${G-34} H492 V${G}Z"/><path d="M610 ${G} L622 ${G-78} H650 L662 ${G} Z M618 ${G-78} H654 L646 ${G-96} H626Z"/><path d="M696 ${G} L710 ${G-82} M724 ${G} L710 ${G-82} M690 ${G-66} H730 M696 ${G-52} H724" stroke="${SIL}" stroke-width="2.2" fill="none"/></g><g fill="#F2D78C" opacity=".5"><rect x="414" y="${G-24}" width="5" height="6"/><rect x="444" y="${G-18}" width="5" height="6"/><rect x="476" y="${G-24}" width="5" height="6"/></g>`;
+// lumière : lampes de foreuses, projecteur de grue, reflets sur la nappe
+const lamp=(x,y)=>`<circle cx="${x}" cy="${y}" r="16" fill="#F6D98B" opacity=".22"/><circle cx="${x}" cy="${y}" r="5" fill="#F6D98B"/>`;
+const lum=lamp(185,G-24-64)+lamp(300,G-24-48);
+const noTxt=t=>t.replace(/<text[^>]*>[^<]*<\/text>/g,'');
+const eauO=eau.replace(/stroke="#0A5E67"/g,'stroke="#7BE0E2"')+noTxt(dEau).replace(/stroke="#0A5E67"/g,'stroke="#7BE0E2"').replace(/stroke="#263238"/g,'stroke="#0F1719"');
+const polO=noTxt(pol+dPol).replace(/#4C1D52/g,'#E2B5E5').replace(/stroke="#fff"/g,'stroke="#1E2B30"');
+const ouvO=ombre(decor+ouv+dOuv,KEEP_OBJ)+lum;
+const regO=reg.split(PAPER).join('#17232A').split(INK).join('#9FB3B8');
+const OMB={defs:pre(defsO),base:pre(skyO+solO),eau:pre(eauO),pol:pre(polO),ouv:pre(ouvO),reg:pre(regO+leg)};
 const OBJ={};for(const m of M)OBJ[m[0]]=m[8];OBJ.pollue=[253,Y(0.4)];
 const COUPE={
- defs:pre(defs),base:pre(sky+sol),eau:pre(eau+dEau),pol:pre(pol+dPol),ouv:pre(decor+ouv+dOuv),reg:pre(reg+leg),
+ defs:pre(defs),base:pre(sky+sol),eau:pre(eau+dEau),pol:pre(pol+dPol),ouv:pre(decor+ouv+dOuv+dOuvX),reg:pre(reg+leg),
  lnOuv:lignes,lnEau:lignesEau,lnPol:lignePol,sym,obj:OBJ,
  pins:pins.map(p=>({id:p.id,layer:p.layer,nom:p.nom,verbe:p.verbe,d:p.d,t:p.t,col:p.col,x:p.x,y:p.y,w:p.w,h:p.h})),
  doors:doors.map(d=>({id:d.id,layer:d.layer,nom:d.nom,txt:d.txt,col:d.col,x:d.x,y:d.y,commence:d.commence,icon:doorIc[d.id]}))};
-const bloc='/*COUPE-DEBUT : généré par tools/gen_coupe.js, ne pas modifier à la main*/\nconst COUPE='+JSON.stringify(COUPE)+';\n/*COUPE-FIN*/';
+const bloc='/*COUPE-DEBUT : généré par tools/gen_coupe.js, ne pas modifier à la main*/\nconst COUPE='+JSON.stringify(COUPE)+';\nconst COUPEO='+JSON.stringify(OMB)+';\n/*COUPE-FIN*/';
 const dir=path.join(__dirname,'..');
 const f=process.argv[2]||fs.readdirSync(dir).filter(n=>/^SSP_Diagnostic_V\d+\.\d+\.html$/.test(n)).sort((a,b)=>{const p=s=>s.match(/V(\d+)\.(\d+)/).slice(1).map(Number),x=p(a),y=p(b);return x[0]-y[0]||x[1]-y[1]}).pop();
 const fp=path.join(dir,f);let h=fs.readFileSync(fp,'utf8');
