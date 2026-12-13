@@ -1,6 +1,6 @@
 # Valeurs à valider : mode géotechnicien
 
-Document généré par tools/gen_valeurs.js à partir du code du jeu (V1.56). Ne pas le modifier à la main : toute correction passe par le code, puis le document est régénéré. Toutes les valeurs sont provisoires. Pour chaque ligne, cocher une des trois colonnes.
+Document généré par tools/gen_valeurs.js à partir du code du jeu (V1.57). Ne pas le modifier à la main : toute correction passe par le code, puis le document est régénéré. Toutes les valeurs sont provisoires. Pour chaque ligne, cocher une des trois colonnes.
 
 ## 1. Paramètres des sols (plages tirées au hasard, indépendamment les unes des autres)
 
@@ -118,5 +118,12 @@ Règle de décision du mode Tassement guidé : accepter si s ≤ 0,8 × admissib
 | Campagne : sondages au total pour trois projets | 12 | | | |
 | Où forer : sondages au plus | 6 dont 3 en première phase | | | |
 | Expertise : sondages au plus | 5 | | | |
+| Où forer ? réseaux : incertitude de position classe A / B / C (m) | 0,4 / 1,5 / 4 | | | |
+| Où forer ? réseaux : rayon de sécurité autour du tracé réel (m) | 1 | | | |
+| Où forer ? réseaux : incertitude après investigation complémentaire (m) | 0,4 | | | |
+| Où forer ? réseaux : reconnaissance ramenée à | 80 points sur 100 (facteur 0,8) | | | |
+| Où forer ? réseaux : aucun réseau touché | 12 points | | | |
+| Où forer ? réseaux : incertitude gérée | 8 points, moins 2 par investigation complémentaire | | | |
+| Où forer ? réseaux : plafond du score en cas de réseau touché | 50 | | | |
 
 Notes : les prix et barèmes des modes hydrogéologue et sols pollués font l'objet de documents séparés.
