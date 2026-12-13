@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Maquette de l'accueil en coupe (V0.1)</title>
+<style>
+:root{--bg:#EEF1EC;--panel:#F8FAF6;--ink:#17302C;--mute:#4A625C;--line:#AFC0B4;
+ --g1:#2f7f5a;--g2:#2f6f9e;--g3:#b8860b;--g4:#a8483a}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Barlow",system-ui,sans-serif}
+header{padding:14px 16px 6px;max-width:1100px;margin:0 auto}
+.dossier{display:flex;gap:14px;align-items:center;border:1px solid var(--line);background:var(--panel);border-radius:10px;padding:10px 14px}
+.stamp{border:2px solid var(--g4);color:var(--g4);border-radius:6px;padding:2px 8px;font:700 12px "Barlow Condensed",system-ui;letter-spacing:.08em;transform:rotate(-4deg);white-space:nowrap}
+.dossier h1{font:600 20px/1.2 "Barlow Condensed",system-ui;margin:0}
+.dossier p{margin:2px 0 0;font-size:13.5px;color:var(--mute)}
+.wrap{max-width:1100px;margin:8px auto;padding:0 16px}
+.scroller{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:#fff;-webkit-overflow-scrolling:touch}
+.scene{position:relative;width:100%;min-width:1000px;aspect-ratio:1000/640}
+.scene svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+.pin{position:absolute;transform:translateX(-50%);width:98px;min-height:44px;padding:4px 6px 4px 9px;border:1px solid var(--line);border-left:5px solid var(--c);background:rgba(255,255,255,.96);color:var(--ink);border-radius:8px;font:600 12.5px/1.15 "Barlow",system-ui;text-align:left;cursor:pointer;box-shadow:0 2px 6px rgba(20,40,35,.18)}
+.pin:hover,.pin:focus-visible,.pin[aria-pressed=true]{outline:2px solid var(--c);outline-offset:1px;background:#fff}
+.pin .ok{color:var(--g1);margin-right:3px}
+.g1{--c:var(--g1)}.g2{--c:var(--g2)}.g3{--c:var(--g3)}.g4{--c:var(--g4)}
+.hint{display:none;font-size:12.5px;color:var(--mute);margin:6px 2px 0}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;margin:8px 2px;font-size:12.5px;color:var(--mute)}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;background:var(--c);margin-right:5px;vertical-align:-1px}
+.card{border:1px solid var(--line);background:var(--panel);border-radius:10px;padding:12px 14px;display:flex;gap:14px;align-items:center;justify-content:space-between;flex-wrap:wrap;border-left:6px solid var(--c)}
+.card h2{margin:0;font:600 18px "Barlow Condensed",system-ui}
+.card p{margin:2px 0 0;font-size:13.5px;color:var(--mute)}
+.go{font:600 14px "Barlow",system-ui;border:0;background:var(--c);color:#fff;border-radius:8px;padding:10px 18px;min-height:44px;cursor:pointer}
+@media (max-width:760px){.hint{display:block}}
+</style></head><body>
+<header><div class="dossier"><span class="stamp">À ÉTUDIER</span><div><h1>Dossier GEO-0147 · Friche des anciennes forges</h1><p>Le maître d'ouvrage veut y construire. Avant de dessiner une fondation, il faut savoir ce qu'il y a sous le terrain.</p></div></div></header>
+<div class="wrap">
+<div class="scroller" id="sc"><div class="scene" id="scene"><svg id="svg" viewBox="0 0 1000 640" preserveAspectRatio="none" aria-hidden="true"></svg></div></div>
+<p class="hint">Fais glisser la coupe vers la droite pour voir les autres missions.</p>
+<div class="legend"><span class="g1"><i></i>S'échauffer</span><span class="g2"><i></i>S'entraîner</span><span class="g3"><i></i>Être évalué</span><span class="g4"><i></i>À l'essai (valeurs à valider)</span><span>Profondeur en mètres sous le terrain · ✓ mode terminé</span></div>
+<div class="card g1" id="card"></div>
+</div>
+<script>
+const MODES={
+ dossier:{n:'Dossier complet',g:3,x:70,row:0,d:'20 à 25 min · avancé · à rendre à l’enseignant',t:'Une mission complète de l’étude préliminaire à la conception, notée.'},
+ carotte:{n:'Carotte flash',g:1,x:185,row:1,d:'3 à 5 min · débutant · téléphone',t:'Lire un carottage et repérer ce qu’il révèle.'},
+ forer:{n:'Où forer ?',g:1,x:300,row:0,d:'5 à 8 min · débutant',t:'Placer les sondages au bon endroit, avec un budget.'},
+ audit:{n:'Audit d’un rapport',g:2,x:420,row:1,d:'5 à 10 min · intermédiaire · téléphone',t:'Relire un rapport G2 et traquer ses erreurs.'},
+ duel:{n:'Duel de rapports',g:4,x:530,row:0,d:'5 min · intermédiaire · téléphone',t:'Deux rapports, un seul est fiable.'},
+ campagne:{n:'Campagne de la ville',g:4,x:630,row:1,d:'25 à 30 min · avancé',t:'Trois projets, un budget de sondages commun.'},
+ tassement:{n:'Tassement guidé',g:2,x:735,row:0,d:'8 à 10 min · intermédiaire · calcul · téléphone',t:'Calculer le tassement d’un bâtiment sur argile.'},
+ sinistre:{n:'Expertise d’un sinistre',g:4,x:840,row:1,d:'10 à 15 min · intermédiaire',t:'Un bâtiment fissuré : remonter à la cause dans le sol.'},
+ chantier:{n:'Chantier',g:4,x:950,row:0,d:'10 min · intermédiaire',t:'Décider sur un chantier, avec des surprises du sol.'}};
+const FAITS=['carotte'];
+const G=250,S=32,Y=m=>G+S*m;
+function wave(y,a,f,ph){let d='M0 '+y;for(let x=0;x<=1000;x+=20)d+=' L'+x+' '+(y+a*Math.sin(x/f+ph)).toFixed(1);return d}
+function band(y1,y2,a1,a2,p){const t=wave(y1,a1,90,p);let d=t;d+=' L1000 '+y2;for(let x=1000;x>=0;x-=20)d+=' L'+x+' '+(y2+a2*Math.sin(x/90+p+1)).toFixed(1);return d+' Z'}
+let s='';
+s+=`<defs>
+<linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#cfe6e4"/><stop offset="1" stop-color="#f3f6e8"/></linearGradient>
+<linearGradient id="plume" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7b2d8e" stop-opacity=".62"/><stop offset="1" stop-color="#9a4fb0" stop-opacity=".18"/></linearGradient>
+<pattern id="roche" width="26" height="18" patternUnits="userSpaceOnUse"><rect width="26" height="18" fill="#6c6a66"/><path d="M0 18L18 0M8 18L26 0" stroke="#55534f" stroke-width="2"/></pattern>
+<pattern id="cail" width="34" height="22" patternUnits="userSpaceOnUse"><rect width="34" height="22" fill="#b9a67c"/><circle cx="7" cy="6" r="3.2" fill="#8f7f5c"/><circle cx="22" cy="5" r="2.4" fill="#d3c398"/><circle cx="15" cy="15" r="3.6" fill="#9a8a66"/><circle cx="29" cy="16" r="2.6" fill="#7e704f"/></pattern>
+<pattern id="rem" width="22" height="16" patternUnits="userSpaceOnUse"><rect width="22" height="16" fill="#9b8a72"/><rect x="3" y="3" width="5" height="4" fill="#6e6354"/><rect x="13" y="9" width="6" height="4" fill="#b7a58b"/><rect x="5" y="11" width="3" height="3" fill="#7d6f5c"/></pattern>
+<pattern id="lim" width="18" height="12" patternUnits="userSpaceOnUse"><rect width="18" height="12" fill="#cdb98f"/><circle cx="4" cy="4" r="1" fill="#b09a6e"/><circle cx="12" cy="8" r="1.1" fill="#b09a6e"/></pattern>
+<pattern id="arg" width="24" height="10" patternUnits="userSpaceOnUse"><rect width="24" height="10" fill="#8d9fa6"/><path d="M0 5h9M13 8h9M6 2h6" stroke="#73878f" stroke-width="1.2"/></pattern>
+</defs>`;
+s+=`<rect width="1000" height="${G}" fill="url(#sky)"/><circle cx="905" cy="62" r="26" fill="#f6e6a6" opacity=".85"/>`;
+s+=`<path d="M470 54c10-14 30-14 40 0c14-4 24 6 22 16h-80c-6-8 2-16 18-16z" fill="#fff" opacity=".8"/>`;
+s+=`<path d="${band(G,Y(1.2),3,3,0.2)}" fill="url(#rem)"/><path d="${band(Y(1.2),Y(3.6),3,3,1)}" fill="url(#lim)"/><path d="${band(Y(3.6),Y(7.2),3,3,2)}" fill="url(#arg)"/><path d="${band(Y(7.2),Y(10),3,3,3)}" fill="url(#cail)"/><path d="${band(Y(10),640,3,0,4)}" fill="url(#roche)"/>`;
+// zone saturée
+s+=`<path d="${wave(Y(2.6),4,70,0.5)} L1000 640 L0 640 Z" fill="#2f78b8" opacity=".2"/>`;
+s+=`<path d="${wave(Y(2.6),4,70,0.5)}" fill="none" stroke="#1f64a8" stroke-width="2.2" stroke-dasharray="8 5"/>`;
+s+=`<text x="918" y="${Y(2.6)-10}" font-size="11.5" fill="#fff" stroke="#17407a" stroke-width="3" paint-order="stroke" font-family="Barlow,sans-serif" font-weight="700">▽ nappe</text>`;
+// lentille molle
+s+=`<ellipse cx="500" cy="${Y(5.2)}" rx="68" ry="15" fill="#5a6a82" opacity=".85"/><text x="500" y="${Y(5.2)+4}" text-anchor="middle" font-size="10.5" fill="#fff" font-family="Barlow,sans-serif">lentille molle</text>`;
+// pollution : cuve + panache
+s+=`<path d="M250 ${Y(0.7)} C238 ${Y(2)}, 232 ${Y(2.6)}, 250 ${Y(2.8)} C330 ${Y(2.5)}, 420 ${Y(2.4)}, 535 ${Y(3)} C470 ${Y(3.6)}, 360 ${Y(3.7)}, 285 ${Y(3.2)} C270 ${Y(2.5)}, 268 ${Y(1.4)}, 262 ${Y(0.7)} Z" fill="url(#plume)"/>`;
+s+=`<rect x="238" y="${Y(0.45)}" width="30" height="17" rx="8" fill="#4f4a46" stroke="#2b2825" stroke-width="1.4"/><text x="400" y="${Y(3.45)}" font-size="11" fill="#fff" font-style="italic" font-family="Barlow,sans-serif">panache de pollution</text>`;
+// réseau enterré
+s+=`<line x1="0" y1="${Y(0.7)}" x2="1000" y2="${Y(0.7)}" stroke="#d1b43a" stroke-width="3" stroke-dasharray="1 0" opacity=".0"/><rect x="560" y="${Y(0.55)}" width="170" height="7" rx="3.5" fill="#d9b23a" stroke="#8c6d12"/>`;
+// bâtiment
+const bx=745,bw=160,by=130;
+s+=`<rect x="${bx}" y="${by}" width="${bw}" height="${G-by}" fill="#e6ddd0" stroke="#6b5f50" stroke-width="2"/><rect x="${bx-6}" y="${by-8}" width="${bw+12}" height="10" fill="#8a7d6c"/>`;
+for(let r=0;r<3;r++)for(let c=0;c<4;c++)s+=`<rect x="${bx+14+c*36}" y="${by+14+r*32}" width="20" height="18" fill="#9cc2d6" stroke="#5c7684"/>`;
+s+=`<rect x="${bx+bw/2-12}" y="${G-26}" width="24" height="26" fill="#6e5a46"/>`;
+s+=`<path d="M840 ${by+6} l-6 22 l8 10 l-7 20 l9 14 l-4 20" fill="none" stroke="#a8483a" stroke-width="2.6" stroke-linejoin="round"/>`;
+// fondations : semelles à gauche, pieux à droite
+s+=`<rect x="${bx-6}" y="${G}" width="48" height="12" fill="#a7a39b" stroke="#55514a"/><rect x="${bx+54}" y="${G}" width="44" height="12" fill="#a7a39b" stroke="#55514a"/>`;
+s+=`<rect x="${bx+106}" y="${G}" width="56" height="10" fill="#a7a39b" stroke="#55514a"/>`;
+for(const px of [bx+114,bx+134,bx+154])s+=`<rect x="${px-3.5}" y="${G+10}" width="7" height="${Y(8)-G-10}" fill="#bcb7ac" stroke="#55514a"/>`;
+// tassement : cuvette
+s+=`<path d="M${bx-14} ${Y(4.4)} Q${bx+30} ${Y(5.7)} ${bx+90} ${Y(4.4)}" fill="none" stroke="#a8483a" stroke-width="1.8" stroke-dasharray="5 4"/><path d="M${bx-14} ${Y(3.9)} Q${bx+30} ${Y(4.7)} ${bx+90} ${Y(3.9)}" fill="none" stroke="#a8483a" stroke-width="1.4" stroke-dasharray="5 4" opacity=".7"/>`;
+for(const ax of [bx+4,bx+30,bx+56])s+=`<path d="M${ax} ${Y(3.7)} v22 m-5 -7 l5 8 l5 -8" fill="none" stroke="#a8483a" stroke-width="2"/>`;
+// foreuse carottier (x 185)
+function rig(x,tall,prof,col){let r=`<rect x="${x-26}" y="${G-26}" width="52" height="22" rx="3" fill="${col}" stroke="#2b3f39"/><circle cx="${x-14}" cy="${G-3}" r="6" fill="#2b3f39"/><circle cx="${x+14}" cy="${G-3}" r="6" fill="#2b3f39"/>`;
+ r+=`<rect x="${x-3}" y="${G-26-tall}" width="6" height="${tall}" fill="#3a4f48"/><path d="M${x-3} ${G-26-tall} l-10 18 M${x+3} ${G-26-tall} l10 18" stroke="#3a4f48" stroke-width="2.4"/>`;
+ r+=`<rect x="${x-2.4}" y="${G}" width="4.8" height="${Y(prof)-G}" fill="#2b3f39"/><rect x="${x-6.5}" y="${Y(prof)-9}" width="13" height="9" fill="#e3b341" stroke="#2b3f39"/>`;return r}
+s+=rig(185,60,6.4,'#d98a2b')+rig(300,44,3.8,'#c4a02e');
+// piquets/sondages à planifier près de forer
+for(const px of [335,350])s+=`<path d="M${px} ${G} v-14" stroke="#c0392b" stroke-width="2.5"/><path d="M${px} ${G-14} l9 3 l-9 3z" fill="#c0392b"/>`;
+// cabane (audit)
+s+=`<rect x="392" y="${G-42}" width="62" height="42" fill="#eceae0" stroke="#4f5d58" stroke-width="1.6"/><path d="M388 ${G-42} h70 l-6 -9 h-58z" fill="#7d8e88" stroke="#4f5d58"/><rect x="400" y="${G-32}" width="18" height="14" fill="#9cc2d6" stroke="#4f5d58"/><rect x="428" y="${G-30}" width="14" height="30" fill="#7a6650"/><rect x="436" y="${G-66}" width="1.8" height="16" fill="#4f5d58"/><path d="M438 ${G-66} h12 v7 h-12z" fill="#2f7f5a"/>`;
+// panneau duel : deux feuilles
+s+=`<rect x="486" y="${G-60}" width="78" height="46" rx="3" fill="#bda57a" stroke="#6b5a39"/><rect x="494" y="${G-54}" width="28" height="34" fill="#fff" stroke="#8b8b8b"/><rect x="528" y="${G-54}" width="28" height="34" fill="#fff" stroke="#8b8b8b"/><text x="508" y="${G-33}" text-anchor="middle" font-size="16" font-weight="700" fill="#2f6f9e" font-family="Barlow,sans-serif">A</text><text x="542" y="${G-33}" text-anchor="middle" font-size="16" font-weight="700" fill="#a8483a" font-family="Barlow,sans-serif">B</text><rect x="522" y="${G-14}" width="6" height="14" fill="#6b5a39"/>`;
+// campagne : trois fanions + trous
+for(const px of [604,630,656]){s+=`<path d="M${px} ${G} v-22" stroke="#4f5d58" stroke-width="2"/><path d="M${px} ${G-22} l12 4 l-12 5z" fill="#d98a2b"/><rect x="${px-2}" y="${G}" width="4" height="${S*(2+((px*7)%3))}" fill="#2b3f39" opacity=".55"/>`}
+// panneau dossier
+s+=`<rect x="64" y="${G-44}" width="5" height="44" fill="#6b5a39"/><rect x="30" y="${G-84}" width="76" height="46" rx="4" fill="#f7f1df" stroke="#6b5a39" stroke-width="1.6"/><text x="68" y="${G-64}" text-anchor="middle" font-size="12" font-weight="700" fill="#17302C" font-family="Barlow,sans-serif">DOSSIER</text><text x="68" y="${G-48}" text-anchor="middle" font-size="11" fill="#4A625C" font-family="Barlow,sans-serif">G1 · G2</text>`;
+// grue (chantier)
+s+=`<rect x="940" y="140" width="8" height="${G-140}" fill="#e3a21e" stroke="#7a5a0e"/><path d="M944 140 L902 150 M944 140 L995 150 M944 132 H904 V140 M944 132 H1000" stroke="#7a5a0e" stroke-width="2.4" fill="none"/><rect x="900" y="128" width="100" height="6" fill="#e3a21e" stroke="#7a5a0e"/><path d="M912 134 v28" stroke="#7a5a0e"/><rect x="906" y="162" width="14" height="10" fill="#9a9a9a" stroke="#555"/><rect x="928" y="${G-10}" width="32" height="10" fill="#555"/>`;
+// règle de profondeur
+for(let m=0;m<=12;m+=2){const y=Y(m);s+=`<line x1="0" y1="${y}" x2="10" y2="${y}" stroke="#fff" stroke-width="2"/><text x="14" y="${y+4}" font-size="10.5" fill="#fff" stroke="#1d2a26" stroke-width="2.6" paint-order="stroke" font-family="Barlow,sans-serif" font-weight="600">${m} m</text>`}
+// lignes de rappel vers les objets
+const OBJ={dossier:[68,G-84],carotte:[185,Y(3)],forer:[300,Y(2)],audit:[423,G-51],duel:[525,G-60],campagne:[630,G-22],tassement:[735,Y(4.3)],sinistre:[840,by+28],chantier:[944,150]};
+const ROWY=[10,64],PH=46;
+for(const k in MODES){const m=MODES[k],o=OBJ[k],y0=ROWY[m.row]+PH;s+=`<path d="M${m.x} ${y0} L${o[0]} ${o[1]}" stroke="var(--c)" stroke-width="1.6" stroke-dasharray="3 3" fill="none" style="--c:${['','#2f7f5a','#2f6f9e','#b8860b','#a8483a'][m.g]}"/><circle cx="${o[0]}" cy="${o[1]}" r="4.5" fill="#fff" stroke="${['','#2f7f5a','#2f6f9e','#b8860b','#a8483a'][m.g]}" stroke-width="2.4"/>`}
+document.getElementById('svg').innerHTML=s;
+const sc=document.getElementById('scene');
+for(const k in MODES){const m=MODES[k],b=document.createElement('button');b.className='pin g'+m.g;b.dataset.mode=k;b.style.left=(m.x/10)+'%';b.style.top=(ROWY[m.row]/6.4)+'%';b.innerHTML=(FAITS.includes(k)?'<span class="ok">✓</span>':'')+m.n;b.setAttribute('aria-pressed','false');sc.appendChild(b)}
+function pick(k){const m=MODES[k],c=document.getElementById('card');c.className='card g'+m.g;c.innerHTML=`<div><h2>${m.n}</h2><p>${m.d}</p><p>${m.t}</p></div><button class="go">Commencer</button>`;sc.querySelectorAll('.pin').forEach(p=>p.setAttribute('aria-pressed',p.dataset.mode===k))}
+sc.addEventListener('click',e=>{const b=e.target.closest('.pin');if(b)pick(b.dataset.mode)});
+pick('forer');
+</script></body></html>
