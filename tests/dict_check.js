@@ -69,7 +69,8 @@ const r=await p.evaluate(()=>{const pb=[],st={n:0,cl:{A:0,B:0,C:0},types:{},ic:0
   if(document.querySelector('line[data-vrai]'))o.push('tracé réel visible avant la fin');
   geoAct('dt:0');t=document.body.innerText;if(!/DICT/.test(t)||!/Exploitants concernés/.test(t))o.push('étape DICT absente');
   geoAct('dt:0');t=document.body.innerText;if(!/Réponses des exploitants/.test(t)||!/classe [ABC]/.test(t))o.push('réponses des exploitants absentes');
-  if(!document.querySelectorAll('[data-geo^="os:"]').length)o.push('cases de sondage absentes après la DICT');
+  if(document.querySelectorAll('[data-geo^="os:"]').length)o.push('cases de sondage accessibles sans méthode de forage choisie');
+  geoAct('om:carot');if(!document.querySelectorAll('[data-geo^="os:"]').length)o.push('cases de sondage absentes après la DICT et le choix de méthode');
   if(document.querySelector('line[data-vrai]'))o.push('tracé réel visible avant la fin (après DICT)');
   const vrai=OF.res.map(r=>r.c);
   const svgAvant=document.querySelector('svg[aria-label^="Plan du site"]').outerHTML;

@@ -287,3 +287,14 @@ Choix de l'enseignant : une étape de jeu, pas seulement une entrée de glossair
 - Glossaire : section « Réglementation : travaux près des réseaux » (DT et DICT, guichet unique, classes A B C, investigation complémentaire, marquage-piquetage, AIPR, réseau sensible). Aucun délai chiffré, aucun article de loi : à compléter par le relecteur. Les classes de précision (40 cm, 1,5 m) sont rappelées de mémoire et à vérifier.
 - Limite : la procédure réelle est simplifiée (une seule déclaration, tracés rectilignes, pas de marquage-piquetage ni d'AIPR joués).
 - Test : tests/dict_check.js (10 mutations détectées sur 11, la onzième après durcissement du test).
+
+## V1.59 : méthode de forage par sondage dans Où forer ?
+
+Choix de l'enseignant : la méthode de forage entre aussi dans les modes de géotechnique, par sondage, dans « Où forer ? » (mode autonome uniquement ; Dossier, Campagne et Expertise sont inchangés).
+- Cinq méthodes : pelle mécanique (coût 1, 4 m au plus, s'arrête sur la nappe), tarière (1, 7 m, limites arrondies à 0,5 m, éboulement sous la nappe dans un terrain non cohérent), pénétromètre (1, pas d'échantillon : qc moyen par couche, aucune mesure d'eau, refus sur grave ou substratum), forage destructif (2, limites arrondies à 1 m, couches fines fusionnées, eau à 0,5 m près), carottier (3, log exact et nappe exacte).
+- Aucun sondage sans méthode choisie ; le choix se refait pour chaque sondage. Budget indicatif de 9 unités : sobriété 15 points jusqu'à 6 unités, 10 jusqu'à 9, 5 au delà.
+- La nappe n'est « détectée » que si une méthode a réellement mesuré l'eau. Une anomalie est « vue » seulement si le sondage est dans son rayon et si la méthode va assez profond (lentille) ou traverse la poche.
+- Le bilan indique, sondage par sondage, la méthode, le motif d'arrêt et ce que le log a manqué. Les leçons ne comparent pas d'épaisseurs sur des logs tronqués et disent « ce log est incomplet ».
+- Valeurs (coûts, budget, seuils, qc moyen, limites de profondeur) : voir docs/Valeurs_a_valider_geotechnique_V0.1.md, à faire valider par le relecteur.
+- Limites : l'éboulement et la limite de 4 m ou 7 m sont des simplifications ; pas de coût en euros ; pas de temps de mobilisation.
+- Test : tests/methodes_check.js (5 mutations détectées sur 6 ; celle qui supprime la fusion des couches fines du destructif survit car l'arrondi au mètre efface déjà ces couches).
