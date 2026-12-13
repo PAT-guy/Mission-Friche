@@ -257,3 +257,13 @@ Issu du Council « modes de jeu vus par l'enseignant et par l'élève ».
 - Lien direct : ?mode=audit (ou carotte, forer, tassement, dossier, duel, sinistre, chantier, campagne) ouvre le mode. L'aperçu est refusé volontairement (il montre la réalité cachée). index.html transmet la requête. À confirmer sur GitHub Pages une fois activé ; non vérifié sur l'artefact claude.ai.
 - Coche ✓ : un mode est coché seulement une fois rendu ou terminé, jamais à l'ouverture. Stockage local (ssp_modes_faits), propre à l'appareil. Pas de recommandation automatique : aucune donnée de joueurs pour la fonder.
 - Test : tests/parcours_check.js.
+
+## V1.55 : accueil et menus
+
+Issu du Council « organisation et compréhension de l'accueil ».
+- Le thème Géotechnicien s'ouvre sur le menu des modes (état « accueil »), plus sur l'aperçu du générateur. L'aperçu, qui montre la réalité cachée, est derrière un écran « réservé à l'enseignant » avec confirmation. La confirmation se réinitialise à chaque changement de mode. Ce n'est pas une sécurité (un élève peut cliquer), c'est un garde-fou contre l'ouverture par accident.
+- Les réglages du générateur (contexte, projet, aléa, graine) ne sont plus visibles qu'après cette confirmation.
+- Vocabulaire : « thème » ne désigne plus que l'apparence (réglage « Apparence », bouton « Affichage »). Les sujets s'appellent « métiers ». Le bouton de retour s'appelle « Accueil ». Les trois cartes ont le même libellé « Ouvrir » et aucune n'est mise en avant.
+- Accueil : public (licence et master en sciences de la Terre) et durée (3 à 30 minutes) indiqués. « Neuf modes » (l'aperçu est un outil, pas un mode de jeu).
+- Non fait : chaîne site pollué, nappe, sol dans l'accueil (demande un texte pédagogique à valider par un enseignant). Écran de départ du thème Diagnostic de site pollué non revu.
+- Test : tests/accueil_check.js (7 mutations détectées).
