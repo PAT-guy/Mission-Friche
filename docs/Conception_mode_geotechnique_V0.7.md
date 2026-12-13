@@ -322,3 +322,11 @@ Issu de la maquette de design validée (PR de la maquette) et des choix de Guy :
 Sous 1240 px de large, l'accueil affiche une coupe simplifiée en silhouettes sombres (immeuble, foreuse, nappe, panache de pollution) sur laquelle les trois métiers sont posés comme trois étiquettes : Géotechnicien en haut, Hydrogéologue à hauteur de la nappe, Site pollué dans le panache. Aucun mode n'est masqué. Sous l'illustration, une carte « Mission du jour » reprend la logique de l'accueil en coupe (Carotte flash, puis Où forer ?, puis Audit, puis Dossier, selon les coches). Les descriptions détaillées des trois métiers restent accessibles dans un volet « Décrire les trois métiers », fermé par défaut. Le menu du métier Géotechnicien indique toujours « téléphone » ou « ordinateur » pour chaque mode.
 
 Limites assumées : l'illustration est fixe (pas de thème sombre), les étiquettes sont positionnées en pourcentages et ne se chevauchent pas de 320 à 768 px (tests/coupe_tel_check.js). Aucun humain n'a encore utilisé cet accueil.
+
+## V1.63 : accueil de bureau en style « ombre », allégé
+
+La coupe de bureau (1240 px et plus) reprend le style de l'accueil téléphone : ciel clair, tout ce qui est construit en silhouettes sombres, sol en aplats sombres, nappe turquoise, panache prune. Après un premier retour de Guy (« trop chargé »), le style est volontairement épuré : pas de personnages, de caisses, de tuyaux, de clôture, de théodolite ni de vestige de fondation, pas d'annotations dans le sol, des strates réduites à des aplats avec un filet, et pour seule lumière les fenêtres de l'immeuble et deux lampes de foreuse. Les étiquettes restent des cartes papier.
+
+Méthode : même géométrie que la planche (tools/gen_coupe.js produit COUPE et COUPEO), seule la couleur et la quantité de détails changent. Les 3 portes, les 9 + 5 + 1 étiquettes, les couches de lecture et les tests de chevauchement sont inchangés. Un bouton sous la coupe (« Style planche claire » / « Style ombre ») ramène à l'ancien style, mémorisé dans ssp_accueil_style. L'ombre est le défaut ; la planche claire reste utile en vidéoprojection, où les fonds sombres se délavent.
+
+Limites : style non vu sur un vidéoprojecteur ; l'accueil sans étiquettes reste reporté ; aucun humain n'a encore utilisé cet accueil.
