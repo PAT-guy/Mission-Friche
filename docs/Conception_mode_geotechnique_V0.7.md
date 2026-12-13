@@ -275,3 +275,15 @@ Issu du Council « organisation et compréhension de l'accueil ».
 - Le bouton Glossaire existe aussi sur l'écran de l'hydrogéologue. Non fait : dans les missions elles-mêmes (la fenêtre des missions est un calque séparé) et dans le thème Diagnostic de site pollué.
 - Aucune norme citée volontairement : les références (séries NF EN ISO 22475, 22476, essais Lefranc et Lugeon) sont à ajouter par le relecteur, pour éviter un numéro faux.
 - Test : tests/glossaire_check.js.
+
+## V1.57 : DT et DICT dans Où forer ?
+
+Choix de l'enseignant : une étape de jeu, pas seulement une entrée de glossaire.
+- Déroulé : DT (maître d'ouvrage), puis DICT (entreprise de sondage), puis réponses des exploitants avec classe de précision A, B ou C. Aucun sondage n'est possible avant la DICT. Chaque site a deux réseaux enterrés (électricité, gaz, eau, télécoms), en lignes droites, générés par un tirage séparé qui ne modifie pas le site.
+- Position annoncée : écart au tracé réel d'au plus 0,9 fois la tolérance de la classe (A 0,4 m, B 1,5 m, C 4 m). Le couloir à éviter est la tolérance plus 1 m de sécurité. Propriété testée sur 320 sites : toute case hors couloir est sûre, avant et après investigation.
+- Investigation complémentaire (B ou C seulement) : le réseau passe en classe A, position à 0,3 m du réel au plus, pour 2 points.
+- Score : reconnaissance ramenée à 80, plus 12 points si aucun réseau n'est touché, plus 8 points d'incertitude gérée (annulés par un sondage dans un couloir non levé, moins 2 par investigation). Réseau touché : accident, score plafonné à 50. Toutes ces valeurs sont des choix de jeu, listées dans docs/Valeurs_a_valider_geotechnique_V0.1.md.
+- Hors périmètre : le Dossier complet et la Campagne n'ont pas de réseaux (leurs barèmes validés ne changent pas).
+- Glossaire : section « Réglementation : travaux près des réseaux » (DT et DICT, guichet unique, classes A B C, investigation complémentaire, marquage-piquetage, AIPR, réseau sensible). Aucun délai chiffré, aucun article de loi : à compléter par le relecteur. Les classes de précision (40 cm, 1,5 m) sont rappelées de mémoire et à vérifier.
+- Limite : la procédure réelle est simplifiée (une seule déclaration, tracés rectilignes, pas de marquage-piquetage ni d'AIPR joués).
+- Test : tests/dict_check.js (10 mutations détectées sur 11, la onzième après durcissement du test).

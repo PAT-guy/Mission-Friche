@@ -1454,14 +1454,14 @@ function geoAct(a){
   if(k==='zm'){GEO_ZOOM=!GEO_ZOOM;redessinerDepart();return}
   if(k==='menu'){GEO_MENU=!GEO_MENU;redessinerDepart();return}
   if(k==='gl'){GEO_GLOS=!GEO_GLOS;redessinerDepart();return}
-  if(k==='mode'){GEO_MENU=false;GEO_GLOS=false;GEO_APERCU_OK=false;GEOMODE=v;ADT=v==='audit'?auditGen(GEO):null;EXP=v==='sinistre'?expGen(GEO):null;CH=v==='chantier'?chGen(GEO):null;DU=v==='duel'?duelGen(GEO):null;OF=v==='forer'?ofGen(GEO):null;CF=v==='carotte'?cfGen(CF?CF.niv:1,GEO.seed,cfMem()):null;TS=v==='tassement'?tsGen(GEO.seed,GEO.proj):null;if(v!=='campagne'){CP=null}if(v!=='dossier'){DS=null}redessinerDepart();return}
+  if(k==='mode'){GEO_MENU=false;GEO_GLOS=false;GEO_APERCU_OK=false;GEOMODE=v;ADT=v==='audit'?auditGen(GEO):null;EXP=v==='sinistre'?expGen(GEO):null;CH=v==='chantier'?chGen(GEO):null;DU=v==='duel'?duelGen(GEO):null;OF=v==='forer'?ofGen(GEO,true):null;CF=v==='carotte'?cfGen(CF?CF.niv:1,GEO.seed,cfMem()):null;TS=v==='tassement'?tsGen(GEO.seed,GEO.proj):null;if(v!=='campagne'){CP=null}if(v!=='dossier'){DS=null}redessinerDepart();return}
   if(['dss','d1','d1ok','d2i','d2m','d2ok','dn','dsx'].includes(k)){dsAct(k,v);redessinerDepart();window.scrollTo({top:0});return}
   if(k==='dcp'){try{navigator.clipboard.writeText($('dsExport').innerText)}catch(e){}return}
   if(k==='cps'||k==='cpr'||k==='cpn'||k==='cpx'){cpAct(k,v);redessinerDepart();window.scrollTo({top:0});return}
   if(k==='tc'||k==='tv'||k==='to'||k==='tn'){tsAct(k,v);redessinerDepart();return}
   if(k==='fl'){CF=cfGen(+v,GEO.seed,cfMem());redessinerDepart();return}
   if(k==='fa'||k==='fn'){cfAct(k,v);redessinerDepart();return}
-  if(k==='os'||k==='ou'||k==='op'||k==='ook'){ofAct(k,v);redessinerDepart();if(k==='ook')window.scrollTo({top:document.body.scrollHeight});return}
+  if(k==='os'||k==='ou'||k==='op'||k==='ook'||k==='dt'||k==='ic'){ofAct(k,v);redessinerDepart();if(k==='ook')window.scrollTo({top:document.body.scrollHeight});return}
   if(k==='dv'||k==='dc'||k==='de'||k==='dok'){duelAct(k,v);redessinerDepart();if(k==='dok')window.scrollTo({top:document.body.scrollHeight});return}
   if(k==='cm'||k==='ct'||k==='cr'||k==='cc'||k==='cgo'||k==='ce'){chAct(k,v);redessinerDepart();if(k==='ce'||k==='cgo')window.scrollTo({top:document.body.scrollHeight});return}
   if(k==='xs'||k==='xu'||k==='xd'||k==='xr'||k==='xok'){expAct(k,v);redessinerDepart();if(k==='xok')window.scrollTo({top:document.body.scrollHeight});return}
@@ -1475,7 +1475,7 @@ function geoAct(a){
   if(GEOMODE==='sinistre')EXP=expGen(GEO);
   if(GEOMODE==='chantier')CH=chGen(GEO);
   if(GEOMODE==='duel')DU=duelGen(GEO);
-  if(GEOMODE==='forer')OF=ofGen(GEO);
+  if(GEOMODE==='forer')OF=ofGen(GEO,true);
   if(GEOMODE==='carotte')CF=cfGen(CF?CF.niv:1,GEO.seed,cfMem());
   if(GEOMODE==='tassement')TS=tsGen(GEO.seed,GEO.proj);
   redessinerDepart();
@@ -1675,10 +1675,24 @@ function geoDuel(){
 let DU=null;
 /* ---- GÉOTECHNICIEN : Où forer ? (campagne de reconnaissance en deux phases, barème provisoire) ---- */
 const OF_MAX=6, OF_P1=3, OF_CELL=5;
-function ofGen(o){
+const OF_RES_TYPES=[['elec','Électricité','#c0392b'],['gaz','Gaz','#b8860b'],['eau','Eau potable','#2f7f9e'],['tel','Télécoms','#3b8f5a']];
+const OF_TOL={A:0.4,B:1.5,C:4}, OF_STRIKE=1.0, OF_IC_TOL=0.4, OF_RES_PTS={rec:0.8,sans:12,incert:8,ic:2,plafond:50}; // valeurs de jeu, à faire valider
+function ofReseaux(o,g){ // générateur séparé : le tirage du site ne dépend pas des réseaux
+  const r=mulberry((o.seed*2246822519+977)>>>0);r();r();r();
+  const types=OF_RES_TYPES.slice(),res=[];
+  for(let i=0;i<2;i++){
+    const t=types.splice(Math.floor(r()*types.length),1)[0],axe=r()<0.5?'x':'y',e=g.emprises[Math.floor(r()*g.emprises.length)];
+    const lo=axe==='x'?e.x:e.y,hi=axe==='x'?e.x+e.w:e.y+e.h,c=+(lo+(hi-lo)*(0.15+0.7*r())).toFixed(1),u=r(),cl=u<0.25?'A':u<0.65?'B':'C',err=(r()*2-1)*OF_TOL[cl]*0.9;
+    res.push({id:i,t:t[0],nom:t[1],col:t[2],axe,c,cl,decl:+(c+err).toFixed(2),tol:OF_TOL[cl],ic:false})}
+  return res}
+const ofCoord=(r,s)=>r.axe==='x'?s.x:s.y;
+const ofLarge=r=>r.tol+OF_STRIKE; // demi-largeur du couloir à éviter
+function ofGen(o,reseaux){
   const g=geoGen(o.seed,Object.assign({},o,{alea:o.alea==='aucun'?'alea':o.alea})),A=g.alea,R=geoRayonVu(g);
   const indice=(g.doc.mentionne&&(A.type==='lentille'||A.type==='poche'))?'Le dossier laisse penser à une anomalie '+expDir(A.x-g.dom.w/2,A.y-g.dom.h/2)+' du terrain.':null;
-  return {g,A,R,indice,sond:[],phase:1,rendu:false,code:g.code+'-FOR1'};
+  const F={g,A,R,indice,sond:[],phase:1,rendu:false,code:g.code+'-FOR1'};
+  if(reseaux){F.res=ofReseaux(o,g);F.dt=0}
+  return F;
 }
 function ofScore(){
   const F=OF,A=F.A,pts=F.sond,n=pts.length,vu=pts.some(s=>s.vu),near=pts.some(s=>s.d<2*F.R);
@@ -1688,11 +1702,18 @@ function ofScore(){
   const p1=F.sond.filter(s=>s.ph===1);let doc;
   if(F.indice)doc=n>=2&&p1.some(s=>s.d<F.R+15)?15:0;
   else{let m=1e9;for(let i=0;i<p1.length;i++)for(let j=i+1;j<p1.length;j++)m=Math.min(m,Math.hypot(p1[i].x-p1[j].x,p1[i].y-p1[j].y));doc=p1.length>=2&&m>=20?15:0}
-  return {det,cov,sob,doc,maxd,total:det+cov+sob+doc,vu}
+  const base=det+cov+sob+doc;
+  if(F.res){const tou=pts.filter(s=>F.res.some(r=>Math.abs(ofCoord(r,s)-r.c)<OF_STRIKE)),bande=pts.some(s=>F.res.some(r=>Math.abs(ofCoord(r,s)-r.decl)<ofLarge(r))),nic=F.res.filter(r=>r.ic).length;
+    const resA=tou.length?0:OF_RES_PTS.sans,resB=(bande||tou.length)?0:Math.max(0,OF_RES_PTS.incert-OF_RES_PTS.ic*nic),rec=Math.round(base*OF_RES_PTS.rec);let total=rec+resA+resB;if(tou.length)total=Math.min(total,OF_RES_PTS.plafond);
+    return {det,cov,sob,doc,maxd,vu,base,rec,resA,resB,res:resA+resB,touche:tou.length,nic,total}}
+  return {det,cov,sob,doc,maxd,total:base,vu}
 }
 function ofAct(k,v){
   const F=OF;if(!F||F.rendu)return;
-  if(k==='os'){const [X,Y]=v.split('-').map(Number),x=+(X*OF_CELL+OF_CELL/2).toFixed(1),y=+(Y*OF_CELL+OF_CELL/2).toFixed(1),A=F.A,n1=F.sond.filter(s=>s.ph===1).length;
+  if(k==='dt'){if(F.res&&F.dt<2)F.dt++;return}
+  if(k==='ic'){const r=F.res&&F.dt===2&&F.res[+v];if(r&&r.cl!=='A'){r.cl='A';r.tol=OF_IC_TOL;r.decl=+(r.c+Math.max(-0.3,Math.min(0.3,(r.decl-r.c)*0.1))).toFixed(2);r.ic=true}return}
+  if(k==='os'){if(F.res&&F.dt<2)return;
+   const [X,Y]=v.split('-').map(Number),x=+(X*OF_CELL+OF_CELL/2).toFixed(1),y=+(Y*OF_CELL+OF_CELL/2).toFixed(1),A=F.A,n1=F.sond.filter(s=>s.ph===1).length;
     if(F.sond.length<OF_MAX&&(F.phase===2||n1<OF_P1)&&!F.sond.some(s=>s.x===x&&s.y===y)){const d=Math.hypot(x-A.x,y-A.y);
       F.sond.push({id:'S'+(F.sond.length+1),x,y,ph:F.phase,log:geoLog(F.g,x,y),eau:+F.g.nappe(x,y).toFixed(1),d,vu:(A.type==='lentille'||A.type==='poche')&&d<F.R})}}
   else if(k==='ou'){const s=F.sond[F.sond.length-1];if(s&&s.ph===F.phase)F.sond.pop()}
@@ -1705,21 +1726,22 @@ function geoForer(){
   g.emprises.forEach((e,i)=>{plan+=`<rect x="${e.x}" y="${H-e.y-e.h}" width="${e.w}" height="${e.h}" fill="rgba(23,48,44,.15)" stroke="var(--ink)" stroke-width=".7"/><text x="${e.x+e.w-1.5}" y="${H-e.y-e.h+5}" font-size="4.5" text-anchor="end" fill="var(--ink)" stroke="#e7e1cc" stroke-width="1.4" paint-order="stroke">E${i+1} · ${e.q} kPa</text>`});
   if(rendu&&!F.dossier&&A.type!=='nappe')plan+=`<circle cx="${A.x}" cy="${H-A.y}" r="${F.R}" fill="none" stroke="var(--bad)" stroke-width=".8" stroke-dasharray="3 2"/>`;
   let hach='';if(!rendu&&F.phase===2){const z=ofZones(g.emprises,F.sond);hach=`<defs><pattern id="ofHach" width="3" height="3" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="3" stroke="var(--bad)" stroke-width="0.8"/></pattern></defs>`+z.map(c=>`<rect x="${c.x}" y="${H-c.y-OF_CELL}" width="${OF_CELL}" height="${OF_CELL}" fill="url(#ofHach)" opacity=".55"/>`).join('');F.nzones=z.length}
-  plan+=hach;
+  plan+=hach+ofResPlan(F,W,H);
   F.sond.forEach(s=>{plan+=`<circle cx="${s.x}" cy="${H-s.y}" r="1.7" fill="${s.ph===1?'var(--ink)':'#2F7F9E'}"/><text x="${s.x+2.6}" y="${H-s.y-2}" font-size="5" font-weight="700" fill="var(--ink)">${s.id}</text>`});
   const n1=F.sond.filter(s=>s.ph===1).length,peut=!rendu&&F.sond.length<OF_MAX&&(F.phase===2||n1<OF_P1);
-  let grid='';if(peut)for(let X=0;X<W/OF_CELL;X++)for(let Y=0;Y<H/OF_CELL;Y++)grid+=`<rect x="${X*OF_CELL}" y="${H-(Y+1)*OF_CELL}" width="${OF_CELL}" height="${OF_CELL}" fill="rgba(0,0,0,0.001)" data-geo="os:${X}-${Y}" style="cursor:crosshair"/>`;
+  let grid='';if(peut&&(!F.res||F.dt===2))for(let X=0;X<W/OF_CELL;X++)for(let Y=0;Y<H/OF_CELL;Y++)grid+=`<rect x="${X*OF_CELL}" y="${H-(Y+1)*OF_CELL}" width="${OF_CELL}" height="${OF_CELL}" fill="rgba(0,0,0,0.001)" data-geo="os:${X}-${Y}" style="cursor:crosshair"/>`;
   const nom=id=>id==='subs'?g.C.subs:GEO_SOL[id].nom;
   const logs=F.sond.map(s=>`<tr><td style="vertical-align:top"><b>${s.id}</b><br><span class="mut">phase ${s.ph}<br>x ${geoVirg(s.x)}<br>y ${geoVirg(s.y)}</span></td><td>${s.log.map(l=>`${geoVirg(l.top)} à ${geoVirg(l.bottom)} m : ${nom(l.id)}`).join('<br>')}${ofLecon(F,F.sond.indexOf(s))?`<br><i class="mut" style="font-size:12px">${ofLecon(F,F.sond.indexOf(s))}</i>`:''}</td><td style="white-space:nowrap">${geoVirg(s.eau)} m</td></tr>`).join('')||`<tr><td colspan="3" class="mut">Aucun sondage pour le moment.</td></tr>`;
   let fin='';
   if(rendu){const S=ofScore(),V=geoVues(g);
-    fin=`<div class="panel"><h2>Score : ${S.total} / 100</h2><p style="font-size:13.5px;margin:0">Détection : ${S.det} / 40 · couverture : ${S.cov} / 30 · sobriété : ${S.sob} / 15 · usage des documents : ${S.doc} / 15.</p></div>
+    fin=`<div class="panel"><h2>Score : ${S.total} / 100</h2><p style="font-size:13.5px;margin:0">${S.res!==undefined?`Reconnaissance (détection ${S.det} / 40, couverture ${S.cov} / 30, sobriété ${S.sob} / 15, documents ${S.doc} / 15, ramenée à 80) : ${S.rec} / 80 · réseaux : ${S.resA} / 12 · incertitude gérée : ${S.resB} / 8.`:`Détection : ${S.det} / 40 · couverture : ${S.cov} / 30 · sobriété : ${S.sob} / 15 · usage des documents : ${S.doc} / 15.`}</p></div>
     <div class="panel"><h2>Ce que ta campagne a vu</h2><p style="font-size:13.5px;margin:0">Aléa réel : <b>${GEO_ALEA[A.type]}</b>. ${A.type==='nappe'?'La nappe se lit dans tous les sondages, mais seuls les relevés récents corrigent le niveau ancien des documents.':S.vu?'Un de tes sondages a traversé l’anomalie.':'Aucun sondage n’a traversé l’anomalie'+(S.det===15?' (un sondage est passé à proximité, sans la voir)':'')+'.'}<br>Point de l’emprise le plus éloigné d’un sondage : ${geoVirg(+S.maxd.toFixed(1))} m (maille visée : ${GEO_MAILLE} m).${F.indice?'<br>'+(S.doc?'Tu as exploité l’indice des documents dès la première phase.':'Tu n’as pas exploité l’indice des documents en première phase.'):'<br>'+(S.doc?'Tes trois premiers sondages étaient bien répartis.':'Tes sondages de première phase étaient trop groupés (moins de 20 m entre deux).')}</p><p class="mut" style="font-size:12px;margin:6px 0 0">Barème provisoire, à faire valider par un géotechnicien.</p></div>
     <div class="panel"><h2>La réalité cachée</h2><svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Plan avec la réalité cachée" style="max-width:560px;display:block">${V.plan}</svg><svg viewBox="-2 -5 ${W+4} ${V.D*V.sz+8}" width="100%" role="img" aria-label="Coupe géologique avec la nappe" style="max-width:560px;display:block;margin-top:8px">${V.cp}</svg></div>`}
   const etat=rendu?'Campagne rendue.':F.phase===1?`Phase 1 : place ${OF_P1} sondages au plus (${n1} posé${n1>1?'s':''}), puis lis leurs logs.`:`Phase 2 : tu peux poser jusqu’à ${OF_MAX-F.sond.length} sondage${OF_MAX-F.sond.length>1?'s':''} de plus.`;
   return `<div class="hero"><button class="btn" data-theme="hub" style="margin-bottom:8px">Accueil</button><h1>Sous nos pieds</h1><p class="sub" style="margin:0 0 6px;font-weight:600">Géotechnicien : où forer ?</p></div>${geoModes()}
   <div class="panel"><b>Mission.</b> Un projet (${GEO_PROJ[g.proj].nom.toLowerCase()}, ${g.C.nom.toLowerCase()}) attend sa reconnaissance G2. Tu disposes de ${OF_MAX} sondages au plus, en deux phases : trois d’abord, puis tu adaptes après lecture des logs. Il faut voir l’aléa, couvrir l’emprise et rester sobre, sans descendre sous deux sondages. Version de travail : barème et valeurs de sol provisoires.</div>
   <div class="panel"><h2>Documents consultés</h2><p style="font-size:13.5px;margin:0">${g.doc.lignes.join('<br>')}${F.indice?'<br><b>'+F.indice+'</b>':''}</p></div>
+  ${ofResPanel(F)}
   <div class="panel"><h2>Plan (touche une case pour poser un sondage)</h2><p style="font-size:13px;margin:0 0 6px"><b>${etat}</b></p>${geoPlanSvg(W,H,plan+grid,'Plan du site : touche une case pour placer un sondage')}<p class="mut" style="font-size:12px;margin:4px 0 0">Points noirs : phase 1. Points bleus : phase 2.${F.phase===2&&!rendu?` Zones hachurées : à plus de ${GEO_MAILLE} m de tout sondage posé (${F.nzones||0} case${(F.nzones||0)>1?'s':''} de 5 m).`:''}</p>
   ${rendu?'':`<div class="prog"><button class="btn" data-geo="ou:0"${F.sond.length&&F.sond[F.sond.length-1].ph===F.phase?'':' disabled'}>Retirer le dernier sondage</button>${F.phase===1?`<button class="btn pri" data-geo="op:0"${F.sond.length?'':' disabled'}>Valider la phase 1</button>`:`<button class="btn pri" data-geo="ook:0"${F.sond.length?'':' disabled'}>Rendre ma campagne</button>`}</div>`}</div>
   <div class="panel" style="overflow-x:auto"><h2>Logs</h2><table style="font-size:12.5px;border-collapse:collapse;width:100%"><thead><tr><th style="text-align:left">Sondage</th><th style="text-align:left">Coupe</th><th>Eau</th></tr></thead><tbody>${logs}</tbody></table></div>
@@ -1731,6 +1753,20 @@ function geoForer(){
   <p class="mut mono" style="font-size:12px">${F.code}</p>`;
 }
 let OF=null;
+function ofResPlan(F,W,H){
+  if(!F.res||F.dt<2)return '';let o='';
+  for(const r of F.res){const h=ofLarge(r),v=r.axe==='x',lab=`${r.nom} ${r.cl}`;
+    o+=v?`<rect x="${(r.decl-h).toFixed(2)}" y="0" width="${2*h}" height="${H}" fill="${r.col}" fill-opacity=".2"/><line x1="${r.decl}" y1="0" x2="${r.decl}" y2="${H}" stroke="${r.col}" stroke-width="1" stroke-dasharray="4 2"/><text x="${r.decl+1.2}" y="8" font-size="4.5" font-weight="700" fill="${r.col}" stroke="#e7e1cc" stroke-width="1.2" paint-order="stroke">${lab}</text>`
+      :`<rect x="0" y="${(H-r.decl-h).toFixed(2)}" width="${W}" height="${2*h}" fill="${r.col}" fill-opacity=".2"/><line x1="0" y1="${H-r.decl}" x2="${W}" y2="${H-r.decl}" stroke="${r.col}" stroke-width="1" stroke-dasharray="4 2"/><text x="2" y="${(H-r.decl-1.4).toFixed(2)}" font-size="4.5" font-weight="700" fill="${r.col}" stroke="#e7e1cc" stroke-width="1.2" paint-order="stroke">${lab}</text>`;
+    if(F.rendu)o+=v?`<line data-vrai="1" x1="${r.c}" y1="0" x2="${r.c}" y2="${H}" stroke="#000" stroke-width=".5"/>`:`<line data-vrai="1" x1="0" y1="${H-r.c}" x2="${W}" y2="${H-r.c}" stroke="#000" stroke-width=".5"/>`}
+  return o}
+function ofResPanel(F){
+  if(!F.res)return '';
+  const cl={A:'précision de 40 cm environ',B:'précision de 1,5 m environ',C:'au-delà de 1,5 m, ou position inconnue'};
+  if(F.rendu){const S=ofScore();return `<div class="panel"><h2>Réseaux enterrés</h2>${F.res.map(r=>{const d=F.sond.length?Math.min(...F.sond.map(s=>Math.abs(ofCoord(r,s)-r.c))):null;return `<p style="font-size:13.5px;margin:4px 0"><b>${r.nom}</b> : annoncé à ${geoVirg(r.decl)} m ± ${geoVirg(r.tol)} m (classe ${r.cl}${r.ic?', après investigation complémentaire':''}), réel à ${geoVirg(r.c)} m. ${d===null?'':'Sondage le plus proche : '+geoVirg(+d.toFixed(1))+' m.'}</p>`}).join('')}<p style="font-size:13.5px;margin:6px 0 0">${S.touche?'<b>Un sondage a touché un réseau : sur un vrai chantier, c’est un accident grave. Score plafonné à 50.</b>':'Aucun réseau touché.'}</p></div>`}
+  if(F.dt===0)return `<div class="panel"><h2>Avant de forer : déclarer les travaux</h2><p style="font-size:13.5px;margin:0 0 6px">On ne fore pas sans savoir ce qui passe sous le sol : électricité, gaz, eau, télécoms. Le maître d’ouvrage dépose d’abord une DT (déclaration de projet de travaux) sur le guichet unique des réseaux. Sans réponse des exploitants, tu ne peux poser aucun sondage.</p><div class="prog"><button class="btn pri" data-geo="dt:0">Déposer la DT</button></div></div>`;
+  if(F.dt===1)return `<div class="panel"><h2>DT déposée</h2><p style="font-size:13.5px;margin:0 0 6px">Exploitants concernés : ${F.res.map(r=>r.nom).join(', ')}. La DT ne donne pas encore la position précise des réseaux. L’entreprise qui réalise les sondages dépose maintenant la DICT (déclaration d’intention de commencement de travaux).</p><div class="prog"><button class="btn pri" data-geo="dt:0">Déposer la DICT</button></div></div>`;
+  return `<div class="panel"><h2>Réponses des exploitants</h2>${F.res.map(r=>`<p style="font-size:13.5px;margin:6px 0 2px"><span class="sw" style="background:${r.col}"></span><b>${r.nom}</b> : classe ${r.cl} (${cl[r.cl]}). Couloir à éviter : ± ${geoVirg(+ofLarge(r).toFixed(1))} m autour du tracé annoncé.${r.ic?' Investigation faite : position confirmée.':''}</p>${r.cl!=='A'?`<div class="prog" style="margin:0"><button class="btn" data-geo="ic:${r.id}">Faire une investigation complémentaire (−2 points)</button></div>`:''}`).join('')}<p class="mut" style="font-size:12px;margin:8px 0 0">Les tracés sont simplifiés en lignes droites. Une investigation complémentaire (détection, fouilles à la main) fait passer le réseau en classe A, avec un couloir étroit, mais elle coûte du temps : 2 points sur 8 chacune. Un sondage dans un couloir non levé annule ces 8 points.</p></div>`}
 
 /* ---- V1.52 : ergonomie téléphone, menu des modes, glossaire ---- */
 let GEO_ZOOM=(typeof innerWidth!=='undefined'&&innerWidth<600), GEO_MENU=true, GEO_GLOS=false;
@@ -1779,7 +1815,15 @@ const GEO_GLOS_HYDRO=[
  ['Essai Lugeon','De l’eau est injectée sous pression, par paliers, dans un tronçon de forage isolé par des obturateurs, en roche. L’absorption se donne en unités Lugeon : un Lugeon vaut un litre par minute et par mètre de forage sous une pression de 1 MPa. Il renseigne sur la fracturation du massif. Il ne teste qu’un tronçon à la fois, et une fuite le long des obturateurs fausse le résultat.'],
  ['Essai de choc hydraulique (slug test)','Le niveau d’eau d’un piézomètre est modifié d’un coup, en y plongeant ou en retirant un cylindre plein. On suit la remontée du niveau vers sa valeur d’équilibre. Rapide, sans pompage ni rejet d’eau, il donne la perméabilité locale. Comme le Lefranc, il ne teste qu’un petit volume : il ne remplace pas un essai de pompage pour une valeur d’ensemble.'],
  ['Transmissivité, perméabilité, porosité efficace','La perméabilité k (m/s) mesure l’aptitude d’un milieu à laisser passer l’eau. La transmissivité T vaut k multipliée par l’épaisseur saturée b (m²/s) : elle caractérise la nappe entière. La porosité efficace n est la part du volume des vides où l’eau circule ; elle intervient dans la vitesse réelle de l’eau et le temps de transfert, mais pas dans le débit.']];
-const GEO_GLOS_SECTIONS=[['Notions du jeu',GEO_GLOS_TERMS,true],['Forage : machine, outils et soutènement',GEO_GLOS_FORAGE,false],['Géotechnique : prélèvement, essais en place et en laboratoire',GEO_GLOS_ESSAIS,false],['Hydrogéologie : ouvrages et essais',GEO_GLOS_HYDRO,false]];
+const GEO_GLOS_REGL=[
+ ['DT et DICT','La DT (déclaration de projet de travaux) est déposée par le maître d’ouvrage au stade du projet. La DICT (déclaration d’intention de commencement de travaux) est déposée par l’entreprise qui exécute les travaux, y compris un sondage de reconnaissance. Les deux passent par le guichet unique, qui les transmet aux exploitants de réseaux concernés. Ceux-ci répondent avec la position de leurs ouvrages et des recommandations. Les délais de réponse et la durée de validité sont fixés par la réglementation : à vérifier avant usage, ils ne sont pas donnés ici.'],
+ ['Guichet unique des réseaux','Service national en ligne où l’on localise les exploitants de réseaux autour d’un chantier et où l’on dépose les déclarations. Il évite d’écrire séparément à chaque exploitant. Il ne remplace pas la reconnaissance sur le terrain : une réponse ne dit pas toujours où passe réellement le réseau.'],
+ ['Classes de précision A, B, C','Pour chaque réseau, l’exploitant indique la précision de sa position. Classe A : position connue à 40 cm environ (50 cm pour un réseau souple). Classe B : à 1,5 m environ. Classe C : au-delà de 1,5 m, ou position inconnue. Plus la classe est mauvaise, plus il faut de précautions avant de forer. Dans le jeu : A ± 0,4 m, B ± 1,5 m, C ± 4 m, des valeurs simplifiées.'],
+ ['Investigation complémentaire','Quand la précision d’un réseau est insuffisante, l’exécutant le retrouve avant de forer : détection par géoradar ou par méthode électromagnétique, ou fouilles à la main. Elle coûte du temps et de l’argent, mais elle ramène le réseau en classe A. Une détection ne voit pas tout : certains matériaux ou profondeurs restent mal détectés.'],
+ ['Marquage-piquetage','Repérage sur le sol, avec de la peinture et des piquets, du tracé des réseaux avant le début des travaux. Il matérialise le couloir à éviter, mais il reste aussi précis que l’information qui le fonde : un marquage tiré d’une classe C reste incertain.'],
+ ['AIPR','Autorisation d’intervenir à proximité des réseaux : attestation de compétence que doivent détenir les personnes qui conçoivent, encadrent ou exécutent des travaux près des réseaux. Elle s’obtient après un examen et se renouvelle. Un opérateur de sondeuse sans AIPR ne devrait pas forer au droit d’un réseau.'],
+ ['Réseau sensible','Réseau dont l’endommagement peut avoir des conséquences graves pour les personnes ou l’environnement : gaz, électricité à haute tension, matières dangereuses. Il impose des précautions renforcées. Un forage qui touche un réseau de gaz ou d’électricité est un accident grave, pas un simple incident de chantier.']];
+const GEO_GLOS_SECTIONS=[['Notions du jeu',GEO_GLOS_TERMS,true],['Forage : machine, outils et soutènement',GEO_GLOS_FORAGE,false],['Géotechnique : prélèvement, essais en place et en laboratoire',GEO_GLOS_ESSAIS,false],['Hydrogéologie : ouvrages et essais',GEO_GLOS_HYDRO,false],['Réglementation : travaux près des réseaux (DT, DICT)',GEO_GLOS_REGL,false]];
 function geoPlanSvg(W,H,inner,label){const z=GEO_ZOOM;
   return `<div style="overflow-x:auto;-webkit-overflow-scrolling:touch"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${label}" style="display:block;width:${z?'200%':'100%'};max-width:${z?'1120px':'560px'}">${inner}</svg></div><div class="prog" style="margin-top:4px"><button class="btn" data-geo="zm:0">${z?'Réduire le plan':'Agrandir le plan'}</button></div>`}
 function geoGlossaire(){
@@ -1787,7 +1831,7 @@ function geoGlossaire(){
   if(!GEO_GLOS)return btn;
   return `<div id="geoGlossaire" style="position:fixed;inset:0;background:var(--panel);z-index:20;overflow:auto;padding:16px 16px 76px"><h2>Glossaire</h2><p class="mut" style="font-size:12.5px">Définitions simplifiées, à faire valider par un géotechnicien et un hydrogéologue. Les normes d’essai ne sont pas citées : elles seront ajoutées après relecture.</p>${GEO_GLOS_SECTIONS.map(g=>`<details${g[2]?' open':''} style="margin:10px 0"><summary style="font-weight:700;font-size:15px;cursor:pointer">${g[0]} (${g[1].length})</summary><dl style="margin:0">${g[1].map(t=>`<dt style="font-weight:700;margin-top:10px">${t[0]}</dt><dd style="margin:2px 0 0;font-size:13.5px">${t[1]}</dd>`).join('')}</dl></details>`).join('')}</div>`+btn}
 /* ---- V1.51 : zones peu informées, leçon par sondage, lien de retour ---- */
-const GEO_VER='V1.56';
+const GEO_VER='V1.57';
 function ofZones(emprises,pts){ // cases de 5 m des emprises situées à plus de GEO_MAILLE de tout sondage : ne dépend que des emprises et des sondages posés
   const out=[];if(!pts.length)return out;
   for(const e of emprises)for(let x=Math.floor(e.x/OF_CELL)*OF_CELL;x<e.x+e.w;x+=OF_CELL)for(let y=Math.floor(e.y/OF_CELL)*OF_CELL;y<e.y+e.h;y+=OF_CELL){

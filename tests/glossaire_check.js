@@ -5,7 +5,7 @@ const f=fs.readdirSync(path.join(__dirname,'..')).filter(n=>/^SSP_Diagnostic_V\d
 await p.goto('file://'+path.resolve(__dirname,'..',f));await p.evaluate(()=>localStorage.clear());await p.reload();
 const pb=await p.evaluate(()=>{const o=[];
  const S=GEO_GLOS_SECTIONS;
- if(S.length!==4)o.push('4 sections attendues, '+S.length);
+ if(S.length!==5)o.push('5 sections attendues, '+S.length);
  const tous=S.flatMap(s=>s[1]),noms=tous.map(t=>t[0]);
  if(new Set(noms).size!==noms.length)o.push('terme en double');
  // termes de forage indispensables
@@ -14,7 +14,8 @@ const pb=await p.evaluate(()=>{const o=[];
   'piézomètre':/piézom/i,'crépine':/crépine/i,'développement':/développement/i,'pompage':/essai de pompage/i,'Lefranc':/lefranc/i,'Lugeon':/lugeon/i,'slug':/slug|choc hydraulique/i};
  for(const [k,r] of Object.entries(need))if(!noms.some(n=>r.test(n)))o.push('terme absent : '+k);
  // qualité des définitions
- const neufs=S[1][1].concat(S[2][1],S[3][1]);
+ const neufs=S[1][1].concat(S[2][1],S[3][1],S[4][1]);
+ for(const [n,d] of S[4][1])if(/\b\d+\s*(jours|mois|ans)\b|article\s+[LR]\s*\d/i.test(d))o.push('délai ou article non vérifié dans : '+n);
  for(const [n,d] of neufs){if(!d||d.length<200)o.push('définition trop courte : '+n+' ('+(d||'').length+')');if(d.length>760)o.push('définition trop longue : '+n)}
  for(const [n,d] of tous){
   if(/—/.test(n+d))o.push('tiret cadratin : '+n);
@@ -26,7 +27,7 @@ const pb=await p.evaluate(()=>{const o=[];
  // affichage : géotechnique
  setTheme('geo');GEO_GLOS=true;redessinerDepart();
  const g=document.getElementById('geoGlossaire');if(!g)o.push('glossaire géotechnique non ouvert');
- else{const dt=[...g.querySelectorAll('details')];if(dt.length!==4)o.push('4 sections affichées attendues, '+dt.length);
+ else{const dt=[...g.querySelectorAll('details')];if(dt.length!==5)o.push('5 sections affichées attendues, '+dt.length);
   if(dt.filter(d=>d.open).length!==1)o.push('une seule section ouverte par défaut');
   const tc=g.textContent;for(const n of noms)if(!tc.includes(n))o.push('non affiché : '+n);
   if(!/à faire valider/.test(tc))o.push('mention « à faire valider » absente')}
