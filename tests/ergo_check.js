@@ -9,7 +9,7 @@ const r=await p.evaluate(()=>{
   setTheme('hub');if(!/Pour débuter/.test(txt())||/Le reste est en conception/.test(txt()))pb.push('hub : parcours conseillé absent ou texte périmé');
   setTheme('geo');
   // menu des modes
-  GEO_MENU=true;geoAct('mode:apercu');GEO_MENU=true;redessinerDepart();
+  GEO_MENU=true;geoAct('mode:accueil');GEO_MENU=true;redessinerDepart();
   const bm=[...document.querySelectorAll('[data-geo^="mode:"]')];
   if(bm.length!==10)pb.push('menu ouvert : '+bm.length+' modes au lieu de 10');
   if(bm.some(x=>!/min|outil/.test(x.innerText)))pb.push('un mode sans durée ni niveau');
@@ -28,7 +28,7 @@ const r=await p.evaluate(()=>{
   const sw=()=>document.documentElement.scrollWidth;
   const textes={};
   const garde=(nom)=>{if(sw()>innerWidth+1)pb.push('débordement horizontal ('+sw()+' px) dans '+nom);textes[nom]=txt()};
-  for(const m of ['audit','duel','sinistre','chantier','forer','carotte','tassement','apercu']){geoAct('mode:'+m);garde(m)}
+  for(const m of ['audit','duel','sinistre','chantier','forer','carotte','tassement','apercu']){geoAct('mode:'+m);if(m==='apercu')geoAct('apok:0');garde(m)}
   geoAct('mode:forer');for(const c of ['3-3','10-3','18-10'])geoAct('os:'+c);geoAct('op:0');geoAct('os:20-5');garde('forer, phase 2');
   geoAct('mode:tassement');for(let i=0;i<5;i++){geoAct('tv:0');geoAct('to:0');geoAct('to:double');geoAct('tn:0')}garde('tassement, étapes');
   geoAct('mode:campagne');geoAct('cps:0');garde('campagne');geoAct('cpx:0');

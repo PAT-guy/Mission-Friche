@@ -137,7 +137,7 @@ async function principal(){
         await p.evaluate(()=>{for(const c of ['3-3','10-3','18-10'])geoAct('os:'+c);geoAct('op:0');geoAct('os:20-5')});
         ok(/Zones hachurées/.test(await p.evaluate(()=>document.body.innerText)),'légende des zones hachurées absente');
         ok(await p.evaluate(()=>!!document.querySelector('a[href*="issues/new"]')),'lien de retour absent');
-        await p.evaluate(()=>geoAct('mode:apercu'));
+        await p.evaluate(()=>{geoAct('mode:apercu');geoAct('apok:0')});
       }
     }
     // Aide et réglages
