@@ -1831,7 +1831,7 @@ function geoGlossaire(){
   if(!GEO_GLOS)return btn;
   return `<div id="geoGlossaire" style="position:fixed;inset:0;background:var(--panel);z-index:20;overflow:auto;padding:16px 16px 76px"><h2>Glossaire</h2><p class="mut" style="font-size:12.5px">Définitions simplifiées, à faire valider par un géotechnicien et un hydrogéologue. Les normes d’essai ne sont pas citées : elles seront ajoutées après relecture.</p>${GEO_GLOS_SECTIONS.map(g=>`<details${g[2]?' open':''} style="margin:10px 0"><summary style="font-weight:700;font-size:15px;cursor:pointer">${g[0]} (${g[1].length})</summary><dl style="margin:0">${g[1].map(t=>`<dt style="font-weight:700;margin-top:10px">${t[0]}</dt><dd style="margin:2px 0 0;font-size:13.5px">${t[1]}</dd>`).join('')}</dl></details>`).join('')}</div>`+btn}
 /* ---- V1.51 : zones peu informées, leçon par sondage, lien de retour ---- */
-const GEO_VER='V1.57';
+const GEO_VER='V1.58';
 function ofZones(emprises,pts){ // cases de 5 m des emprises situées à plus de GEO_MAILLE de tout sondage : ne dépend que des emprises et des sondages posés
   const out=[];if(!pts.length)return out;
   for(const e of emprises)for(let x=Math.floor(e.x/OF_CELL)*OF_CELL;x<e.x+e.w;x+=OF_CELL)for(let y=Math.floor(e.y/OF_CELL)*OF_CELL;y<e.y+e.h;y+=OF_CELL){
@@ -4234,16 +4234,16 @@ function hyPerim(g,rv){
 }
 function hyCoupe5(g,Q,rw){
   const W=360,H=250;
-  return hySvg(W,H,`<g id="hyCg">${hyCoupe5g(g,Q,rw)}</g>`,'Coupe du puits : aquifère, aquitard, niveau d’eau et rabattement');
+  return hySvg(W,H,`<g id="hyCg">${hyCoupe5g(g,Q,rw)}</g>`,'Coupe du puits : aquitard au toit, aquifère, substratum, niveau d’eau et rabattement');
 }
 function hyCoupe5g(g,Q,rw){
   const W=360,H=250,top=20,zs=4,tot=zs+g.b+3,k=(H-top-16)/tot, cx=W/2, ZY=z=>top+z*k;
   const sw=Q/3600/(4*Math.PI*g.T)*g.Lw(rw), okS=sw<=g.smax, lim=zs+g.smax;
   const wl=Math.min(zs+sw,zs+g.b+0.5), wr=Math.max(5,rw*45);
-  let s=`<rect x="10" y="${ZY(0)}" width="${W-20}" height="${zs*k}" fill="#c9b48a" opacity=".7"/>`;
+  let s=`<rect x="10" y="${ZY(0)}" width="${W-20}" height="${zs*k}" fill="#8fa0a8" opacity=".75"/>`;
   s+=`<rect x="10" y="${ZY(zs)}" width="${W-20}" height="${g.b*k}" fill="#e6d28f" opacity=".85"/>`;
-  s+=`<rect x="10" y="${ZY(zs+g.b)}" width="${W-20}" height="${3*k}" fill="#8fa0a8"/>`;
-  s+=`<text x="16" y="${ZY(zs/2)+4}" font-size="9.5" fill="var(--ink)">terrain non saturé</text><text x="16" y="${ZY(zs+g.b/2)+4}" font-size="9.5" fill="var(--ink)">aquifère · ${g.b} m</text><text x="16" y="${ZY(zs+g.b+1.5)+4}" font-size="9.5" fill="var(--ink)">aquitard</text>`;
+  s+=`<rect x="10" y="${ZY(zs+g.b)}" width="${W-20}" height="${3*k}" fill="#8a8f7a"/>`;
+  s+=`<text x="16" y="${ZY(zs/2)+4}" font-size="9.5" fill="var(--ink)">aquitard limoneux (toit)</text><text x="16" y="${ZY(zs+g.b/2)+4}" font-size="9.5" fill="var(--ink)">aquifère · ${g.b} m</text><text x="16" y="${ZY(zs+g.b+1.5)+4}" font-size="9.5" fill="var(--ink)">substratum</text>`;
   // niveau statique, cône
   s+=`<line x1="10" y1="${ZY(zs)}" x2="${W-10}" y2="${ZY(zs)}" stroke="#2b7bb5" stroke-width="1" stroke-dasharray="4 3"/><text x="${W-14}" y="${ZY(zs)-3}" font-size="9" text-anchor="end" fill="#2b7bb5">niveau statique</text>`;
   let d=`M ${cx+wr} ${ZY(wl)}`; for(let i=1;i<=24;i++){const r=i/24, dx=wr+r*(W/2-wr-12), dz=zs+sw*Math.max(0,1-Math.log(1+r*9)/Math.log(10)); d+=` L ${cx+dx} ${ZY(dz)}`}
@@ -4290,13 +4290,13 @@ function hyView(){
     h+=HY.fb[3]||'';
   } else if(st===4){
     const rw=HY.ans.rw||0.15,Q=HY.ans.Q||5, sw=g.Qmax?Q/3600/(4*Math.PI*g.T)*g.Lw(rw):0;
-    h+=`<p style="font-size:13.5px;margin:0 0 8px">Le syndicat a besoin de ${g.Qneed} m³/h. Dimensionne le puits : choisis le débit de pompage et le rayon de forage. Le rabattement au puits après 30 jours de pompage ne doit pas dépasser le tiers de l’épaisseur saturée (${g.b} m), soit ${hyF(g.smax,1)} m. C’est une règle de précaution : au-delà, la pompe risque de se dénoyer. Rabattement : s = 0,183 × Q ÷ T × log₁₀(2,25 × T × t ÷ (rw² × S)), avec Q en m³/s, t en secondes, T = ${hyS(g.T*1000,3)}·10⁻³ m²/s, S = ${hyS(g.S*1000,2)}·10⁻³.</p>`;
+    h+=`<p style="font-size:13.5px;margin:0 0 8px">Le syndicat a besoin de ${g.Qneed} m³/h. Dimensionne le puits (14 points) : choisis le débit de pompage et le rayon de forage, puis la méthode de forage et l’équipement (6 points). Le rabattement au puits après 30 jours de pompage ne doit pas dépasser le tiers de l’épaisseur saturée (${g.b} m), soit ${hyF(g.smax,1)} m. C’est une règle de précaution : au-delà, la pompe risque de se dénoyer. Rabattement : s = 0,183 × Q ÷ T × log₁₀(2,25 × T × t ÷ (rw² × S)), avec Q en m³/s, t en secondes, T = ${hyS(g.T*1000,3)}·10⁻³ m²/s, S = ${hyS(g.S*1000,2)}·10⁻³.</p>`;
     h+=hyCoupe5(g,Q,rw);
     if(HY.ph==='q'){
       h+=`<label style="display:block;font-size:13.5px">Débit de pompage : <b id="hyQv" class="mono">${Q} m³/h</b><input type="range" id="hyQ" min="5" max="150" step="5" value="${Q}" style="width:100%"></label>
       <div class="btns" style="margin:6px 0">${[0.1,0.15,0.25].map(v=>`<button class="btn${rw===v?' pri':''}" data-hy="rw" data-i="${v}">Rayon ${v*100} cm</button>`).join('')}</div>
       <div class="panel" style="margin:6px 0"><div class="row"><span>Rabattement calculé au puits après 30 jours</span><span class="v" id="hySw">${hyF(sw,1)} m</span></div><p class="mut" style="font-size:12.5px;margin:4px 0 0" id="hySt">${sw<=g.smax?'Sous la limite de '+hyF(g.smax,1)+' m.':'Au-dessus de la limite de '+hyF(g.smax,1)+' m : la pompe se dénoie.'} Débit demandé : ${g.Qneed} m³/h.</p></div>
-      <div class="btns"><button class="btn pri" data-hy="ok">Valider ce puits</button></div>`;
+      ${hyEqHtml()}<div class="btns"><button class="btn pri" data-hy="ok">Valider ce puits</button></div>`;
     }
     h+=HY.fb[4]||'';
   }
@@ -4317,6 +4317,25 @@ function hySemi(g,ligne){
   g.s.forEach((v,k)=>{s+=`<circle cx="${X(g.tmin[k])}" cy="${Y(v)}" r="4.5" fill="var(--accent)" stroke="var(--panel)" stroke-width="1.2"/>`});
   return hySvg(W,H,s,'Rabattement en fonction du temps, échelle semi-logarithmique');
 }
+const HY_EQ=[
+ {q:'L’aquifère est fait d’alluvions meubles (sables et graviers) sous la nappe. Quelle méthode de forage évite que les parois s’éboulent ?',o:[
+  ['Une tarière pleine, sans tubage',0,'Sous la nappe, sables et graviers s’éboulent derrière la tarière : le trou se referme avant la pose de la crépine.'],
+  ['Un marteau fond de trou, sans tubage',0,'Cet outil est conçu pour la roche dure. Dans des alluvions meubles, les parois s’éboulent et l’air peut chasser des fines dans la nappe.'],
+  ['Un forage destructif avec boue ou tubage d’accompagnement',1,'La boue ou le tubage soutient les parois pendant l’avancement. Attention : la boue colmate la paroi, ce qui impose un bon développement ensuite.'],
+  ['Une fouille à la pelle mécanique',0,'La pelle atteint 4 m environ et ne travaille pas sous la nappe : le puits est bien plus profond.']]},
+ {q:'Où placer la crépine, la partie perforée du tube par où l’eau entre ?',o:[
+  ['Sur toute la hauteur du puits, aquitard compris',0,'L’aquitard limoneux laisserait entrer des fines et mettrait en relation des couches d’eaux différentes. La crépine est réservée à la couche captée.'],
+  ['Face à l’aquifère seulement, avec du tube plein ailleurs',1,'L’eau n’entre que par l’aquifère. Un massif de gravier calibré entoure la crépine et un scellement isole les autres couches.'],
+  ['Au toit du puits seulement, pour garder la pompe au sec',0,'Une crépine hors de l’aquifère ne capte rien : la pompe se dénoierait aussitôt.'],
+  ['Dans le substratum, qui est la couche la plus profonde',0,'Le substratum est peu perméable : le débit serait très faible.']]},
+ {q:'Le puits est équipé. Que faire avant l’essai de pompage ?',o:[
+  ['Rien : l’essai de pompage servira de nettoyage',0,'Les fines et la boue restantes faussent les premières mesures : un puits non développé a un rendement apparent trop faible.'],
+  ['Développer le puits (pompage, air-lift ou surpompage) pour retirer boue et fines',1,'Le développement rend à la paroi sa perméabilité d’origine : l’essai mesure ensuite la nappe, pas le colmatage.'],
+  ['Injecter de la boue pour consolider la paroi',0,'C’est le contraire de ce qu’on cherche : la boue colmate.'],
+  ['Boucher la crépine au ciment pour la protéger',0,'Une crépine bouchée ne capte plus rien : le puits ne donnerait presque pas d’eau.']]}];
+function hyEqPerm(q){const r=mulberry(HY.seed*31+q*7+1),a=[0,1,2,3];for(let i=3;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function hyEqHtml(){const eq=HY.ans.eq||[];return `<div class="panel" style="margin:8px 0"><h2 style="margin:0 0 4px">Méthode de forage et équipement (6 points)</h2>${HY_EQ.map((q,i)=>`<p style="font-size:13.5px;margin:8px 0 4px"><b>${i+1}.</b> ${q.q}</p><div class="btns" style="flex-direction:column;align-items:stretch">${hyEqPerm(i).map(k=>`<button class="btn${eq[i]===k?' pri':''}" data-hy="eq" data-q="${i}" data-i="${k}" style="text-align:left">${q.o[k][0]}</button>`).join('')}</div>`).join('')}</div>`}
+function hyEqBilan(eq){return HY_EQ.map((q,i)=>{const o=q.o[eq[i]],bon=q.o.find(x=>x[1]);return `<p class="rc1"><b>Équipement ${i+1} : ${o[1]?'juste (2 / 2)':'raté (0 / 2)'}.</b> ${o[1]?o[2]:'Tu as répondu « '+o[0]+' » : '+o[2]+' Bonne réponse : '+bon[0]+'. '+bon[2]}</p>`}).join('')}
 function hyOk(){
   const g=HY.g, st=HY.step; let pts=0, fb='';
   const box=(t)=>`<div class="panel" style="margin:10px 0 0"><div class="score" style="font-size:28px">${pts}<span class="mut" style="font-size:16px"> / 20</span></div>${t}</div>`;
@@ -4345,10 +4364,13 @@ function hyOk(){
     const a_=g.Qp*24/(2*Math.PI*g.b*g.n);
     fb=box(`<p class="rc1">Rayon volumétrique attendu (sans écoulement naturel) : ${hyF(g.r50,0)} m. Limite amont exacte à 50 jours : ${hyF(g.xa,0)} m (règle approchée : ${hyF(g.r50+0.5*g.va/365.25*50,0)} m). Elle vient de t(x) = [x − (a/va)·ln(1 + va·x/a)] ÷ va, avec a = Q ÷ (2π·b·n) = ${hyF(a_,0)} m²/jour et va = ${hyS(g.va/365.25,2)} m/jour : le pompage et l’écoulement naturel s’additionnent en amont. ${amb?'La source est à moins de 10 % de cette limite : les deux réponses sont acceptées. ':''}L’installation (${g.D} m) est ${g.dedans?'dans':'hors du'} périmètre. ${g.dedans?'Dans le périmètre des 50 jours, une pollution atteindrait le captage très vite : il faut encadrer ou supprimer la source et surveiller.':g.tt<=20?'Hors des 50 jours, mais '+g.ct.nom+' arrive au captage en '+hyS(g.tt,3)+' ans : c’est dans un horizon de gestion. Il faut agir sur la source et surveiller.':g.tt>200?'Hors des 50 jours, et '+g.ct.nom+' mettrait '+hyS(g.tt,3)+' ans à arriver, car il s’accroche au sol : pas d’urgence, une surveillance suffit.':'Hors des 50 jours, mais '+g.ct.nom+' arrive en '+hyS(g.tt,3)+' ans : on surveille avec un piézomètre entre la source et le captage.'}</p><p class="rc1">Les 50 jours protègent surtout contre les agents microbiens. Pour une substance chimique, le temps de transfert de la mission 3 compte autant.</p>`);
   } else if(st===4){
+    const eq=HY.ans.eq||[];if([0,1,2].some(i=>eq[i]===undefined)){hyToast('Réponds aux trois questions d’équipement.');return}
     const rw=HY.ans.rw||0.15,Q=HY.ans.Q||5, sw=Q/3600/(4*Math.PI*g.T)*g.Lw(rw), okS=sw<=g.smax;
-    pts=okS?(Q>=g.Qneed?20:Math.round(18*Q/g.Qneed)):Math.min(6,Math.round(6*g.Qneed/Q));
+    const dim=okS?(Q>=g.Qneed?20:Math.round(18*Q/g.Qneed)):Math.min(6,Math.round(6*g.Qneed/Q)), pd=Math.round(dim*0.7), pe=HY_EQ.reduce((a,q,i)=>a+(q.o[eq[i]][1]?2:0),0);
+    pts=pd+pe;
     const QM=g.Qmax(rw);
     fb=box(`<p class="rc1">Ton puits : ${Q} m³/h, rayon ${rw*100} cm, rabattement ${hyF(sw,1)} m pour une limite de ${hyF(g.smax,1)} m. ${okS?(Q>=g.Qneed?'Le besoin est couvert et la pompe reste noyée.':'La pompe reste noyée, mais le besoin de '+g.Qneed+' m³/h n’est pas couvert.'):'La pompe se dénoie : ce puits ne tient pas 30 jours.'}</p><p class="rc1">Débit maximal admissible avec un rayon de ${rw*100} cm : ${hyF(QM,0)} m³/h. Agrandir le rayon aide peu, car il agit par un logarithme : doubler le rayon ne réduit le rabattement que de quelques pour cent. C’est la transmissivité de la nappe qui commande.</p>`);
+    fb=fb.replace(/<\/div>$/,`<p class="rc1"><b>Dimensionnement : ${pd} / 14.</b></p>`+hyEqBilan(eq)+'</div>');
   }
   HY.sc[st]=pts; HY.fb[st]=fb; HY.ph='r'; hyView();
 }
@@ -4371,6 +4393,7 @@ function hyAct(a,t){
     case 'dir': HY.ans.dir=+t.dataset.i;{const v=($('hyG')||{}).value;hyView();if(v&&$('hyG'))$('hyG').value=v}break;
     case 'in': HY.ans.in=+t.dataset.i;hyKeep();break;
     case 'act': HY.ans.act=+t.dataset.i;hyKeep();break;
+    case 'eq': {HY.ans.eq=HY.ans.eq||[];HY.ans.eq[+t.dataset.q]=+t.dataset.i;HY.ans.Q=+($('hyQ')||{}).value||HY.ans.Q;const top=$('hyd').scrollTop;hyView();$('hyd').scrollTop=top;break}
     case 'rw': HY.ans.rw=+t.dataset.i;HY.ans.Q=+($('hyQ')||{}).value||HY.ans.Q;hyView();break;
     case 'ok': hyOk();break;
     case 'hint': HY.hint=!HY.hint;{const v=($('hyG')||{}).value;hyView();if(v&&$('hyG'))$('hyG').value=v}break;
