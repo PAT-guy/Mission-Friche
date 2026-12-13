@@ -9,3 +9,5 @@
 ## À dire à l'enseignant qui reçoit le lien
 
 L'accueil s'affiche en coupe de terrain sur un écran de 1240 px de large ou plus (ordinateur, vidéoprojecteur). En dessous (téléphone, petit portable), il reste les trois cartes d'avant : le jeu est identique dans les deux cas. Un lien « Afficher l'accueil classique » est proposé sous la coupe.
+
+Note du 13 décembre : la mise en ligne de la V1.63 a demandé un second déploiement GitHub Pages, le premier étant resté bloqué.
