@@ -51,3 +51,17 @@ Neuf questions, une réponse par point (oui, non, ou à corriger) me suffit :
 Je ne vous demande ni de relire le code ni de tester le jeu. Merci d'avance, même une réponse partielle m'aide beaucoup.
 
 [Votre nom]
+
+## Complément V1.53 : message au relecteur en géotechnique
+
+Objet : relecture de valeurs pour un jeu pédagogique de géotechnique (30 minutes)
+
+Bonjour,
+
+Je prépare un jeu pour des étudiants de licence et master : ils lisent des rapports de sol fictifs, choisissent où forer, estiment un tassement. Toutes les valeurs sont provisoires et je ne suis pas géotechnicien. Je cherche quelqu'un pour dire ce qui est faux.
+
+Deux choses, par ordre d'importance. D'abord le tableau joint (plages de paramètres de sols, tassements admissibles, qc, notes de la table de causalité) : une croix par ligne, correct, à corriger ou à supprimer. Ensuite, si vous avez dix minutes, trois modes à essayer : Audit d'un rapport, Expertise d'un sinistre, Tassement guidé.
+
+Un point précis : Cc, e0, cv et γ de l'argile sont tirés indépendamment, alors qu'ils sont corrélés. Comment les lier proprement ?
+
+Un retour par e-mail suffit, texte libre. Merci.

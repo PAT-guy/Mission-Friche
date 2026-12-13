@@ -1449,6 +1449,7 @@ function auditGen(o){
 let GEO={seed:4242,ctx:'alluv',proj:'pavillon',alea:'alea'};
 function geoAct(a){
   const [k,v]=a.split(':');
+  if(k==='bil'){geoBilan(document.querySelector('[data-geo="bil:0"]'));return}
   if(k==='zm'){GEO_ZOOM=!GEO_ZOOM;redessinerDepart();return}
   if(k==='menu'){GEO_MENU=!GEO_MENU;redessinerDepart();return}
   if(k==='gl'){GEO_GLOS=!GEO_GLOS;redessinerDepart();return}
@@ -1757,7 +1758,7 @@ function geoGlossaire(){
   if(!GEO_GLOS)return btn;
   return `<div id="geoGlossaire" style="position:fixed;inset:0;background:var(--panel);z-index:20;overflow:auto;padding:16px 16px 76px"><h2>Glossaire</h2><p class="mut" style="font-size:12.5px">Définitions simplifiées, à faire valider.</p><dl style="margin:0">${GEO_GLOS_TERMS.map(t=>`<dt style="font-weight:700;margin-top:10px">${t[0]}</dt><dd style="margin:2px 0 0;font-size:13.5px">${t[1]}</dd>`).join('')}</dl></div>`+btn}
 /* ---- V1.51 : zones peu informées, leçon par sondage, lien de retour ---- */
-const GEO_VER='V1.52';
+const GEO_VER='V1.53';
 function ofZones(emprises,pts){ // cases de 5 m des emprises situées à plus de GEO_MAILLE de tout sondage : ne dépend que des emprises et des sondages posés
   const out=[];if(!pts.length)return out;
   for(const e of emprises)for(let x=Math.floor(e.x/OF_CELL)*OF_CELL;x<e.x+e.w;x+=OF_CELL)for(let y=Math.floor(e.y/OF_CELL)*OF_CELL;y<e.y+e.h;y+=OF_CELL){
@@ -1775,7 +1776,9 @@ function ofLecon(F,i){ // phrase fondée sur le seul log du sondage et sur les s
   return prev.length?['Coupe comparable à tes autres sondages : rien de nouveau ici, mieux vaut aller voir ailleurs.','Rien d’anormal dans ce log par rapport aux autres : cette zone paraît homogène.','Ce sondage confirme les précédents : inutile de le répéter au même endroit.'][i%3]:'Premier sondage : il sert de référence pour comparer les suivants.'}
 function geoCodeCourant(){const o={audit:ADT,sinistre:EXP,chantier:CH,duel:DU,forer:OF,carotte:CF,tassement:TS,campagne:CP,dossier:DS}[GEOMODE];return (o&&o.code)||'aucun'}
 function geoRetourUrl(){return 'https://github.com/PAT-guy/Mission-Friche/issues/new?title='+encodeURIComponent('Retour sur le mode '+GEOMODE)+'&body='+encodeURIComponent('Version : '+GEO_VER+'\nMode : '+GEOMODE+'\nCode : '+geoCodeCourant()+'\n\nCe qui était clair :\n\nCe qui posait problème :\n\nAutre remarque :\n')}
-function geoRetour(){return `<p class="mut" style="font-size:12.5px;margin:16px 0 4px"><a href="${geoRetourUrl()}" target="_blank" rel="noopener">Faire un retour sur ce mode</a> (ouvre une fiche GitHub préremplie, sans donnée personnelle).</p>`}
+function geoBilanTexte(){const el=$('start');if(!el)return '';const c=el.cloneNode(true);c.querySelectorAll('#geoGlossaire,textarea,button').forEach(n=>n.remove());return 'Sous nos pieds '+GEO_VER+' | mode : '+GEOMODE+' | code : '+geoCodeCourant()+'\n\n'+c.innerText.replace(/\n{3,}/g,'\n\n').trim()}
+function geoBilan(t){const tx=geoBilanTexte();const ok=()=>{t.textContent='Bilan copié'},ko=()=>{t.textContent='Copie impossible ici : sélectionne le texte ci-dessous';let a=$('geoBilanTxt');if(a){a.hidden=false;a.value=tx;a.select()}};try{navigator.clipboard.writeText(tx).then(ok,ko)}catch(e){ko()}}
+function geoRetour(){return `<div class="prog" style="margin-top:16px"><button class="btn" data-geo="bil:0">Copier mon bilan</button></div><textarea id="geoBilanTxt" class="inp" rows="6" hidden style="width:100%"></textarea><p class="mut" style="font-size:12.5px;margin:6px 0 4px">Le bilan copié est le texte de l’écran, à coller dans un e-mail pour l’enseignant. Rien n’est envoyé automatiquement.</p><p class="mut" style="font-size:12.5px;margin:16px 0 4px"><a href="${geoRetourUrl()}" target="_blank" rel="noopener">Faire un retour sur ce mode</a> (ouvre une fiche GitHub préremplie, sans donnée personnelle).</p>`}
 /* ---- GÉOTECHNICIEN : Carotte flash (lecture rapide de sols, tables provisoires à faire valider) ---- */
 const CF_SOLS=['remblai','poche','limon','argile','grave','subs'];
 const CF_NOM=id=>id==='subs'?'Substratum (marne ou calcaire altéré)':GEO_SOL[id].nom;

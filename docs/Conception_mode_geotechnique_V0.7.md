@@ -242,3 +242,10 @@ Dans « Où forer ? », pendant la phase 2, les cases de 5 m des emprises situé
 - Glossaire : bouton fixe, 16 termes (emprise, sondage, nappe, maille, aléa, G1/G2/G3, cu, qc, e0, Cc, cv, σ'0, tassement, consolidation et t90, préchargement, substratum). Un test vérifie que le jargon présent à l'écran est couvert.
 - Corrections : Cc affiché avec deux décimales et virgule ; trois variantes de leçons neutres pour éviter la répétition ; texte du mode actif lisible dans le menu.
 - Test : tests/ergo_check.js (viewport 390 px, cases tactiles, absence de débordement horizontal dans chaque mode, glossaire).
+
+## V1.53 : paquet de relecture et bilan copiable
+
+- docs/Valeurs_a_valider_geotechnique_V0.1.md : tableau généré par tools/gen_valeurs.js depuis les constantes du jeu (plages de sols, contextes, projets et tassements admissibles, qc de la Carotte flash, table de causalité, barèmes). Trois colonnes vides par ligne : correct, à corriger, à supprimer. Ne jamais l'éditer à la main.
+- tests/valeurs_check.js : échoue si le tableau diffère du code (une constante modifiée sans régénération est détectée).
+- Bouton « Copier mon bilan » en bas de chaque écran du géotechnicien : copie le texte de l'écran avec la version, le mode et le code du site, sans glossaire ni boutons. Aucun envoi automatique. Si le presse-papiers est refusé, le texte s'affiche dans une zone à sélectionner.
+- Limite : le bilan est le texte de l'écran courant, pas un rapport structuré. Seul le Dossier complet a un export dédié.
