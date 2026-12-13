@@ -1758,7 +1758,7 @@ function geoGlossaire(){
   if(!GEO_GLOS)return btn;
   return `<div id="geoGlossaire" style="position:fixed;inset:0;background:var(--panel);z-index:20;overflow:auto;padding:16px 16px 76px"><h2>Glossaire</h2><p class="mut" style="font-size:12.5px">Définitions simplifiées, à faire valider.</p><dl style="margin:0">${GEO_GLOS_TERMS.map(t=>`<dt style="font-weight:700;margin-top:10px">${t[0]}</dt><dd style="margin:2px 0 0;font-size:13.5px">${t[1]}</dd>`).join('')}</dl></div>`+btn}
 /* ---- V1.51 : zones peu informées, leçon par sondage, lien de retour ---- */
-const GEO_VER='V1.53';
+const GEO_VER='V1.54';
 function ofZones(emprises,pts){ // cases de 5 m des emprises situées à plus de GEO_MAILLE de tout sondage : ne dépend que des emprises et des sondages posés
   const out=[];if(!pts.length)return out;
   for(const e of emprises)for(let x=Math.floor(e.x/OF_CELL)*OF_CELL;x<e.x+e.w;x+=OF_CELL)for(let y=Math.floor(e.y/OF_CELL)*OF_CELL;y<e.y+e.h;y+=OF_CELL){
@@ -2058,11 +2058,18 @@ function geoDossier(){
 let DS=null;
 let GEOMODE='apercu', ADT=null;
 function auScore(){return ADT.claims.reduce((a,c,i)=>a+((ADT.rep[i]==='ok')===c.ok?20:0),0)}
+const GEO_GROUPES=[['S’échauffer',['carotte','forer'],''],['S’entraîner',['audit','tassement'],''],['Être évalué',['dossier'],'À rendre à l’enseignant.'],['À l’essai',['duel','sinistre','chantier','campagne'],'Modes moins éprouvés : barèmes et valeurs encore à valider.'],['Outil',['apercu'],'']];
+const GEO_FAITS_KEY='ssp_modes_faits';
+function geoFaits(){try{const a=JSON.parse(lsGet(GEO_FAITS_KEY)||'[]');return Array.isArray(a)?a:[]}catch(e){return []}}
+function geoFini(m){return m==='audit'?!!(ADT&&ADT.rendu):m==='sinistre'?!!(EXP&&EXP.rendu):m==='chantier'?!!(CH&&CH.fini):m==='duel'?!!(DU&&DU.rendu):m==='forer'?!!(OF&&OF.rendu):m==='carotte'?!!(CF&&CF.fin):m==='tassement'?!!(TS&&TS.fin):m==='campagne'?!!(CP&&CP.fin):m==='dossier'?!!(DS&&DS.fin):false}
+function geoMarque(){const m=GEOMODE;if(!GEO_MODES.some(x=>x[0]===m)||!geoFini(m))return;const a=geoFaits();if(!a.includes(m)){a.push(m);lsSet(GEO_FAITS_KEY,JSON.stringify(a))}}
+function geoLienMode(){try{const m=new URLSearchParams(location.search).get('mode');if(m&&m!=='apercu'&&GEO_MODES.some(x=>x[0]===m)){setTheme('geo');geoAct('mode:'+m)}}catch(e){}}
 function geoModes(){
   if((GEOMODE==='campagne'&&CP&&!CP.fin)||(GEOMODE==='dossier'&&DS&&!DS.fin))return '';
   const cur=GEO_MODES.find(m=>m[0]===GEOMODE);
   if(!GEO_MENU)return `<div class="wrapchips"><button class="chip on" data-geo="menu:0">Mode : ${cur?cur[1]:''} ▾ changer</button></div>`;
-  return `<div class="panel"><h2>Choisis un mode</h2><p class="mut" style="font-size:13px;margin:0 0 6px">Pour débuter : Carotte flash, puis Où forer ?, puis Audit d’un rapport.</p>${GEO_MODES.map(m=>`<button class="chip${GEOMODE===m[0]?' on':''}" data-geo="mode:${m[0]}" style="display:block;width:100%;text-align:left;margin:4px 0">${m[1]} <span class="mut" style="font-size:12px${GEOMODE===m[0]?';color:inherit;opacity:.85':''}">${m[2]}</span></button>`).join('')}</div>`}
+  const fait=geoFaits(),bt=m=>`<button class="chip${GEOMODE===m[0]?' on':''}" data-geo="mode:${m[0]}" style="display:block;width:100%;text-align:left;margin:4px 0">${fait.includes(m[0])?'✓ ':''}${m[1]} <span class="mut" style="font-size:12px${GEOMODE===m[0]?';color:inherit;opacity:.85':''}">${m[2]}</span></button>`;
+  return `<div class="panel"><h2>Choisis un mode</h2><p class="mut" style="font-size:13px;margin:0 0 6px">Pour débuter : Carotte flash, puis Où forer ?, puis Audit d’un rapport. La coche ✓ marque un mode que tu as terminé sur cet appareil.</p>${GEO_GROUPES.map(g=>`<h3 style="font-size:14px;margin:12px 0 2px">${g[0]}</h3>${g[2]?`<p class="mut" style="font-size:12px;margin:0 0 2px">${g[2]}</p>`:''}${g[1].map(id=>bt(GEO_MODES.find(m=>m[0]===id))).join('')}`).join('')}<p class="mut" style="font-size:12px;margin:12px 0 0">Enseignant : sur l’adresse GitHub Pages du jeu, ajouter ?mode=audit (ou carotte, forer, tassement, dossier, duel, sinistre, chantier, campagne) ouvre directement ce mode.</p></div>`}
 function geoAudit(){
   const g=ADT.g,W=g.dom.w,H=g.dom.h,A=g.alea,rendu=ADT.rendu,ch=(grp,val,lab)=>`<button class="chip${GEO[grp]===val?' on':''}" data-geo="${grp}:${val}">${lab}</button>`;
   let plan=`<rect x="0" y="0" width="${W}" height="${H}" fill="#e7e1cc"/>`;
@@ -2119,7 +2126,7 @@ function geoVues(g){
   g.emprises.forEach(e=>{if(yc>=e.y&&yc<=e.y+e.h)cp+=`<rect x="${e.x}" y="-3" width="${e.w}" height="3" fill="var(--ink)"/>`});
   return {plan,cp,D,ids,A,sz};
 }
-function geoTheme(){return geoThemeCore()+geoRetour()+geoGlossaire()}
+function geoTheme(){geoMarque();return geoThemeCore()+geoRetour()+geoGlossaire()}
 function geoThemeCore(){
   if(GEOMODE==='audit'&&ADT) return geoAudit();
   if(GEOMODE==='sinistre'&&EXP) return geoSinistre();
@@ -4593,6 +4600,7 @@ renderFiches();
     showTab('terrain');if(s.fini){conclure()}else refresh();
   } else {startOn=true;G=null;renderStartBoot();if(oldSave)setTimeout(()=>toast('Ancienne sauvegarde incompatible avec la profondeur : nouvelle partie.'),400)}
 })();
+geoLienMode();
 function renderStartBoot(){
   // pas encore de partie : afficher seulement l'écran de départ
   const el=$('start'); el.hidden=false; $('game').hidden=true; $('dock').hidden=true;

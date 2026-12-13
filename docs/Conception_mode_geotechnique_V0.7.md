@@ -249,3 +249,11 @@ Dans « Où forer ? », pendant la phase 2, les cases de 5 m des emprises situé
 - tests/valeurs_check.js : échoue si le tableau diffère du code (une constante modifiée sans régénération est détectée).
 - Bouton « Copier mon bilan » en bas de chaque écran du géotechnicien : copie le texte de l'écran avec la version, le mode et le code du site, sans glossaire ni boutons. Aucun envoi automatique. Si le presse-papiers est refusé, le texte s'affiche dans une zone à sélectionner.
 - Limite : le bilan est le texte de l'écran courant, pas un rapport structuré. Seul le Dossier complet a un export dédié.
+
+## V1.54 : parcours par niveau, lien direct, coches
+
+Issu du Council « modes de jeu vus par l'enseignant et par l'élève ».
+- Menu en quatre niveaux : S'échauffer (Carotte flash, Où forer ?), S'entraîner (Audit, Tassement guidé), Être évalué (Dossier complet), À l'essai (Duel, Expertise, Chantier, Campagne), plus l'Aperçu du générateur comme outil. Le classement « à l'essai » est un jugement de lecture critique, pas une observation : à réviser après le premier test humain.
+- Lien direct : ?mode=audit (ou carotte, forer, tassement, dossier, duel, sinistre, chantier, campagne) ouvre le mode. L'aperçu est refusé volontairement (il montre la réalité cachée). index.html transmet la requête. À confirmer sur GitHub Pages une fois activé ; non vérifié sur l'artefact claude.ai.
+- Coche ✓ : un mode est coché seulement une fois rendu ou terminé, jamais à l'ouverture. Stockage local (ssp_modes_faits), propre à l'appareil. Pas de recommandation automatique : aucune donnée de joueurs pour la fonder.
+- Test : tests/parcours_check.js.

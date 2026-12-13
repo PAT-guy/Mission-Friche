@@ -1,6 +1,6 @@
 # Valeurs à valider : mode géotechnicien
 
-Document généré par tools/gen_valeurs.js à partir du code du jeu (V1.53). Ne pas le modifier à la main : toute correction passe par le code, puis le document est régénéré. Toutes les valeurs sont provisoires. Pour chaque ligne, cocher une des trois colonnes.
+Document généré par tools/gen_valeurs.js à partir du code du jeu (V1.54). Ne pas le modifier à la main : toute correction passe par le code, puis le document est régénéré. Toutes les valeurs sont provisoires. Pour chaque ligne, cocher une des trois colonnes.
 
 ## 1. Paramètres des sols (plages tirées au hasard, indépendamment les unes des autres)
 
