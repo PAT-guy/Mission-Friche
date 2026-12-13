@@ -37,3 +37,13 @@ Les prix de laboratoire, du piézomètre, du prélèvement d'air et d'eau de riv
 1. La limite amont par intégration de la vitesse radiale et de la vitesse naturelle est-elle admissible pour un usage pédagogique, et faut-il tracer la zone d'appel complète (solution en écoulement uniforme) ? La règle approchée donnée aux élèves est-elle acceptable ?
 2. Quels Kd retiendriez-vous pour un usage pédagogique, et faut-il des polluants intermédiaires (arsenic, zinc, naphtalène) pour peupler la plage de 20 à 200 ans ?
 3. Faut-il lever la mention « semi-captive » ou ajouter une correction de nappe libre ?
+
+## V1.58 : méthode de forage et équipement du puits (mission 5)
+
+- La mission 5 (dimensionner un puits) vaut toujours 20 points : dimensionnement ramené à 14 (même calcul qu'avant, multiplié par 0,7 et arrondi), plus 6 points pour trois questions de méthode de forage et d'équipement (2 points chacune) : méthode qui tient les parois dans des alluvions meubles sous la nappe, position de la crépine, développement avant l'essai de pompage.
+- Les options sont mélangées selon la graine du dossier (même ordre pour un même code), une seule bonne réponse par question, chaque mauvaise réponse a une explication.
+- Limite assumée : les bonnes réponses sont des principes généraux (tubage ou boue dans les alluvions, crépine face à l'aquifère, développement). Elles ne couvrent pas les cas particuliers (tarière creuse peu profonde, forage à l'air en roche) : à faire relire par un hydrogéologue.
+- Correction d'une incohérence : la coupe du puits dessinait l'aquitard sous l'aquifère, alors que l'énoncé de la mission 1 parle d'une nappe semi-captive « recouverte par un aquitard ». La coupe montre maintenant l'aquitard limoneux au toit et le substratum au fond. Le calcul ne change pas.
+- Les anciens scores de la mission 5 ne sont pas comparables à ceux de la V1.58 (barème modifié).
+- Test : tests/puits_check.js (8 mutations détectées).
+- Non fait : la méthode de forage dans les modes géotechniques (choix par sondage dans Où forer ?, ou mode dédié) reste à décider.
