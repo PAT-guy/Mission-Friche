@@ -95,7 +95,7 @@ async function principal(){
         await p.evaluate(()=>document.querySelector('[data-geo^="de:"]').click());
         await p.evaluate(()=>document.querySelector('[data-geo="dok:0"]').click());
         ok(/Score : \d+ \/ 100/.test(await p.evaluate(()=>document.body.innerText)),'score de duel absent');
-        await p.evaluate(()=>{geoAct('mode:forer');geoAct('dt:0');geoAct('dt:0')});
+        await p.evaluate(()=>{geoAct('mode:forer');geoAct('dt:0');geoAct('dt:0');geoAct('om:carot')});
         ok(/Phase 1/.test(await p.evaluate(()=>document.body.innerText)),'écran Où forer absent');
         for(const c of ['3-3','10-3','18-10'])await p.evaluate(c=>document.querySelector('[data-geo="os:'+c+'"]').dispatchEvent(new MouseEvent('click',{bubbles:true})),c);
         await p.evaluate(()=>document.querySelector('[data-geo="op:0"]').click());
@@ -133,7 +133,7 @@ async function principal(){
         await p.evaluate(()=>{geoAct('d1:inconnu');document.getElementById('dsTxt').value='aucun indice, maille serrée par prudence';geoAct('d1ok:0');geoAct('dn:0')});
         ok(/phase G2 \/ 3/.test(await p.evaluate(()=>document.body.innerText)),'phase G2 absente');
         await p.evaluate(()=>geoAct('dsx:0'));
-        await p.evaluate(()=>{geoAct('mode:forer');geoAct('dt:0');geoAct('dt:0')});
+        await p.evaluate(()=>{geoAct('mode:forer');geoAct('dt:0');geoAct('dt:0');geoAct('om:carot')});
         await p.evaluate(()=>{for(const c of ['3-3','10-3','18-10'])geoAct('os:'+c);geoAct('op:0');geoAct('os:20-5')});
         ok(/Zones hachurées/.test(await p.evaluate(()=>document.body.innerText)),'légende des zones hachurées absente');
         ok(await p.evaluate(()=>!!document.querySelector('a[href*="issues/new"]')),'lien de retour absent');

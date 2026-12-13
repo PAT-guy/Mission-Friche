@@ -17,7 +17,7 @@ const r=await p.evaluate(()=>{
   geoAct('mode:forer');
   if(document.querySelectorAll('[data-geo^="mode:"]').length!==0||document.querySelectorAll('[data-geo="menu:0"]').length!==1)pb.push('menu non replié après le choix d’un mode');
   geoAct('menu:0');if(document.querySelectorAll('[data-geo^="mode:"]').length!==10)pb.push('menu non rouvert');
-  geoAct('mode:forer');geoAct('dt:0');geoAct('dt:0');
+  geoAct('mode:forer');geoAct('dt:0');geoAct('dt:0');geoAct('om:carot');
   // cases tactiles
   const larg=sel=>{const e=document.querySelector(sel);return e?e.getBoundingClientRect().width:0};
   if(!GEO_ZOOM)pb.push('zoom du plan inactif par défaut sur téléphone');
@@ -29,7 +29,7 @@ const r=await p.evaluate(()=>{
   const textes={};
   const garde=(nom)=>{if(sw()>innerWidth+1)pb.push('débordement horizontal ('+sw()+' px) dans '+nom);textes[nom]=txt()};
   for(const m of ['audit','duel','sinistre','chantier','forer','carotte','tassement','apercu']){geoAct('mode:'+m);if(m==='apercu')geoAct('apok:0');garde(m)}
-  geoAct('mode:forer');geoAct('dt:0');geoAct('dt:0');for(const c of ['3-3','10-3','18-10'])geoAct('os:'+c);geoAct('op:0');geoAct('os:20-5');garde('forer, phase 2');
+  geoAct('mode:forer');geoAct('dt:0');geoAct('dt:0');geoAct('om:carot');for(const c of ['3-3','10-3','18-10'])geoAct('os:'+c);geoAct('op:0');geoAct('os:20-5');garde('forer, phase 2');
   geoAct('mode:tassement');for(let i=0;i<5;i++){geoAct('tv:0');geoAct('to:0');geoAct('to:double');geoAct('tn:0')}garde('tassement, étapes');
   geoAct('mode:campagne');geoAct('cps:0');garde('campagne');geoAct('cpx:0');
   geoAct('mode:dossier');geoAct('dss:0');garde('dossier');geoAct('dsx:0');

@@ -1,6 +1,6 @@
 # Valeurs à valider : mode géotechnicien
 
-Document généré par tools/gen_valeurs.js à partir du code du jeu (V1.58). Ne pas le modifier à la main : toute correction passe par le code, puis le document est régénéré. Toutes les valeurs sont provisoires. Pour chaque ligne, cocher une des trois colonnes.
+Document généré par tools/gen_valeurs.js à partir du code du jeu (V1.59). Ne pas le modifier à la main : toute correction passe par le code, puis le document est régénéré. Toutes les valeurs sont provisoires. Pour chaque ligne, cocher une des trois colonnes.
 
 ## 1. Paramètres des sols (plages tirées au hasard, indépendamment les unes des autres)
 
@@ -125,5 +125,8 @@ Règle de décision du mode Tassement guidé : accepter si s ≤ 0,8 × admissib
 | Où forer ? réseaux : aucun réseau touché | 12 points | | | |
 | Où forer ? réseaux : incertitude gérée | 8 points, moins 2 par investigation complémentaire | | | |
 | Où forer ? réseaux : plafond du score en cas de réseau touché | 50 | | | |
+| Où forer ? méthodes : coût (pelle / tarière / pénétromètre / destructif / carottier) | 1 / 1 / 1 / 2 / 3 | | | |
+| Où forer ? méthodes : budget indicatif (unités) | 9 | | | |
+| Où forer ? méthodes : sobriété 15 points jusqu’à 6 unités, 10 jusqu’au budget, 5 au delà | 6 / 9 | | | |
 
 Notes : les prix et barèmes des modes hydrogéologue et sols pollués font l'objet de documents séparés.
