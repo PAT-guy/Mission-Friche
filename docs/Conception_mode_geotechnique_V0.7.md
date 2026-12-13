@@ -298,3 +298,13 @@ Choix de l'enseignant : la méthode de forage entre aussi dans les modes de géo
 - Valeurs (coûts, budget, seuils, qc moyen, limites de profondeur) : voir docs/Valeurs_a_valider_geotechnique_V0.1.md, à faire valider par le relecteur.
 - Limites : l'éboulement et la limite de 4 m ou 7 m sont des simplifications ; pas de coût en euros ; pas de temps de mobilisation.
 - Test : tests/methodes_check.js (5 mutations détectées sur 6 ; celle qui supprime la fusion des couches fines du destructif survit car l'arrondi au mètre efface déjà ces couches).
+
+## V1.60 : accueil en coupe de terrain
+
+Issu de la maquette de design validée (PR de la maquette) et des choix de Guy : une coupe de terrain commune aux trois métiers, couches de lecture, mission du jour.
+- Écrans de 1240 px et plus : l'accueil du jeu est une planche de coupe (cartouche, mission du jour, quatre onglets, coupe de 12 m avec nappe, pollution, immeuble sur fondations, foreuses, légende). En dessous, l'accueil reste les trois cartes d'avant : le téléphone fait l'objet d'un sujet séparé et allégé, pas encore traité.
+- Vue d'ensemble : trois portes (Géotechnicien, Hydrogéologue, Site pollué). Couche Ouvrage : les 9 modes de géotechnique. Couche Eau : les 5 missions d'hydro ; leur bouton ouvre le dossier complet, les missions s'enchaînent (pas de départ au milieu). Couche Pollution : une entrée vers le diagnostic de site pollué. Un clic sélectionne et remplit la fiche du bas, le bouton de la fiche lance.
+- Mission du jour : Carotte flash, puis Où forer ?, puis Audit d'un rapport, puis Dossier complet, selon les ✓ déjà présents.
+- Les illustrations sont générées par tools/gen_coupe.js, qui insère le bloc COUPE dans le fichier du jeu. Les noms et durées des 9 modes sont vérifiés contre le menu par tests/coupe_check.js.
+- Limites : les chiffres du cartouche (GEO-0147, 1 : 200, A – A') sont décoratifs ; le sens d'écoulement et les piézomètres sont illustratifs ; la coupe a des couleurs fixes (pas de thème sombre) ; titres des missions d'hydro tirés de la description de la carte, à vérifier.
+- Test : tests/coupe_check.js (7 mutations détectées sur 7).

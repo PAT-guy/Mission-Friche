@@ -20,8 +20,14 @@ async function principal(){
     contexte=nom+' / démarrage';
     await p.goto('file://'+fichier);await p.waitForTimeout(800);
     ok(/Sous nos pieds/.test(await p.title()),'titre absent de la page');
-    ok(await p.locator('[data-theme="ssp"]').first().isVisible(),'carte du thème Site pollué introuvable à l\'accueil');
-    await p.locator('[data-theme="ssp"]').first().click();await p.waitForTimeout(150);
+    if(vp.width>=1240){ // accueil en coupe : la porte « Site pollué », puis le bouton Jouer de la fiche
+      ok(await p.locator('.cpScene').isVisible(),'coupe de l\'accueil introuvable');
+      await p.locator('[data-cp="layer:pollution"]').first().click();await p.waitForTimeout(100);
+      await p.locator('[data-cp="go:pollue"]').click();await p.waitForTimeout(150);
+    }else{
+      ok(await p.locator('[data-theme="ssp"]').first().isVisible(),'carte du thème Site pollué introuvable à l\'accueil');
+      await p.locator('[data-theme="ssp"]').first().click();await p.waitForTimeout(150);
+    }
     ok(await p.locator('#bGo').isVisible(),'bouton Jouer introuvable après choix du thème');
 
     // Jeu principal : 3 niveaux x 3 difficultés x 2 graines
