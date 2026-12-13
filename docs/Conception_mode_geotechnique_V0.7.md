@@ -267,3 +267,11 @@ Issu du Council « organisation et compréhension de l'accueil ».
 - Accueil : public (licence et master en sciences de la Terre) et durée (3 à 30 minutes) indiqués. « Neuf modes » (l'aperçu est un outil, pas un mode de jeu).
 - Non fait : chaîne site pollué, nappe, sol dans l'accueil (demande un texte pédagogique à valider par un enseignant). Écran de départ du thème Diagnostic de site pollué non revu.
 - Test : tests/accueil_check.js (7 mutations détectées).
+
+## V1.56 : glossaire du matériel et des méthodes de forage
+
+- Le glossaire passe de 16 à 40 entrées en quatre sections repliables : Notions du jeu (ouverte), Forage (sondeuse, tarière, carottier, forage destructif, tubage, boue, fouille à la pelle), Géotechnique (échantillons intacts et remaniés, CPT, pénétromètre dynamique, SPT, pressiomètre, scissomètre, oedomètre, triaxial, granulométrie et Atterberg), Hydrogéologie (piézomètre, crépine et massif filtrant, développement, essai de pompage, Lefranc, Lugeon, slug test, transmissivité et perméabilité).
+- Chaque essai dit ce qu'il donne et signale une limite. Définitions détaillées (200 à 760 caractères), à faire relire par un géotechnicien et un hydrogéologue.
+- Le bouton Glossaire existe aussi sur l'écran de l'hydrogéologue. Non fait : dans les missions elles-mêmes (la fenêtre des missions est un calque séparé) et dans le thème Diagnostic de site pollué.
+- Aucune norme citée volontairement : les références (séries NF EN ISO 22475, 22476, essais Lefranc et Lugeon) sont à ajouter par le relecteur, pour éviter un numéro faux.
+- Test : tests/glossaire_check.js.
