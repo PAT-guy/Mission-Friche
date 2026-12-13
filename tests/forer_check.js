@@ -43,10 +43,42 @@ const r=await p.evaluate(()=>{
     OF=ofGen(o);poser(g.emprises[0].x+1,g.emprises[0].y+1);ofAct('op','0');ofAct('ook','0');
     if(ofScore().total>60)pb.push('un seul sondage score trop haut '+ofScore().total+' '+OF.code);
   }
-  return {pb:[...new Set(pb)].slice(0,8),n,gagne,tot,moyG:sumG/tot,moyR:sumR/tot,max100,types}});
+  // V1.51 : zones peu informées sans fuite de l'aléa, leçons véridiques et muettes en mode dossier, lien de retour
+  const z={pas:0,vides:0,pleines:0,lecons:{poche:0,ecart:0,eau:0,ref:0,neutre:0}};
+  for(const ctx of Object.keys(GEO_CTX))for(const proj of Object.keys(GEO_PROJ))for(let seed=2000;seed<2008;seed++){
+    const al=GEO_CTX[ctx].aleas;const sites=al.map(a=>ofGen({seed,ctx,proj,alea:a}));
+    if(sites.some(F=>JSON.stringify(F.g.emprises)!==JSON.stringify(sites[0].g.emprises)))continue;
+    z.pas++;const e=sites[0].g.emprises[0],pts=[{x:e.x+2,y:e.y+2},{x:e.x+e.w-2,y:e.y+e.h-2}];
+    const zs=sites.map(F=>JSON.stringify(ofZones(F.g.emprises,pts)));
+    if(new Set(zs).size!==1)pb.push('zones dépendantes de l’aléa '+sites[0].code);
+    if(ofZones(sites[0].g.emprises,[]).length!==0)pb.push('zones sans aucun sondage');
+    const D=geoEmpriseDist(sites[0].g,pts),n=ofZones(sites[0].g.emprises,pts).length;
+    if(D>GEO_MAILLE+4&&n===0)pb.push('zone manquante alors que la maille est dépassée de '+D.toFixed(1));
+    if(D<=GEO_MAILLE-4&&n>0)pb.push('zone signalée alors que la maille est tenue ('+D.toFixed(1)+')');
+    if(n===0)z.vides++;else z.pleines++;
+    // leçons
+    for(const F of sites){const c=F.g.C;for(let k=0;k<6;k++){const x=5+((seed*7+k*23)%110),y=5+((seed*11+k*17)%70);OF=F;ofAct('os',Math.floor(x/OF_CELL)+'-'+Math.floor(y/OF_CELL));}
+      F.sond.forEach((s,i)=>{const t=ofLecon(F,i);if(!t){pb.push('leçon vide');return}
+        const ep=(q,id)=>q.log.filter(a=>a.id===id).reduce((v,a)=>v+a.bottom-a.top,0),idM=F.g.C.mesure,prev=F.sond.slice(0,i);
+        if(/Remblai lâche/.test(t)){z.lecons.poche++;if(!s.log.some(a=>a.id==='poche'))pb.push('leçon « remblai lâche » fausse')}
+        else if(/très différente/.test(t)){z.lecons.ecart++;const m=prev.reduce((v,q)=>v+ep(q,idM),0)/prev.length;if(Math.abs(ep(s,idM)-m)<1.5-1e-6)pb.push('leçon d’écart d’épaisseur fausse')}
+        else if(/^Eau à/.test(t)){z.lecons.eau++;if(!(s.eau<=F.g.doc.nappe-0.5))pb.push('leçon d’eau fausse')}
+        else if(/^Premier sondage/.test(t)){z.lecons.ref++;if(i!==0)pb.push('« premier sondage » mal placé')}
+        else{z.lecons.neutre++;if(i===0)pb.push('leçon neutre sur le premier sondage')}
+        if(/lentille|nappe plus haute|aucun aléa|hasard/i.test(t))pb.push('la leçon nomme l’aléa : '+t)});
+      const Fd=ofGen({seed,ctx,proj,alea:'alea'});Fd.dossier=true;OF=Fd;ofAct('os','3-3');ofAct('os','9-9');if(ofLecon(Fd,0)||ofLecon(Fd,1))pb.push('leçon non muette en mode dossier');}
+  }
+  // lien de retour et version
+  setTheme('geo');GEO={seed:2000,ctx:'alluv',proj:'pavillon',alea:'alea'};geoAct('mode:forer');
+  const th=geoTheme();if(!/<a href="https:\/\/github\.com\/PAT-guy\/Mission-Friche\/issues\/new\?title=[^"]+" target="_blank" rel="noopener">Faire un retour/.test(th)||th.includes('<!--')||!th.includes(encodeURIComponent('Version : '+GEO_VER)))pb.push('lien de retour absent ou incomplet');
+  if(/\bundefined\b|NaN/.test(geoRetourUrl()))pb.push('lien de retour invalide');
+  if(!geoRetourUrl().includes(encodeURIComponent(OF.code)))pb.push('le code du mode manque au lien de retour');
+  return {pb:[...new Set(pb)].slice(0,8),n,gagne,tot,moyG:sumG/tot,moyR:sumR/tot,max100,types,z}});
 const probs=r.pb.slice();const part=r.gagne/r.tot;
 if(part<0.8)probs.push('la stratégie raisonnable ne bat le hasard que dans '+(100*part).toFixed(0)+' % des cas');
 if(r.moyG<65)probs.push('la bonne stratégie plafonne à '+r.moyG.toFixed(0)+' en moyenne');
+if(r.z.pas<20||!r.z.vides||!r.z.pleines)probs.push('zones : échantillon insuffisant '+JSON.stringify(r.z));
+for(const k of ['poche','ecart','eau','ref','neutre'])if(!r.z.lecons[k])probs.push('leçon jamais produite : '+k);
 if(!r.types.nappe||!r.types.lentille||!r.types.poche)probs.push('aléa jamais tiré '+JSON.stringify(r.types));
 if(probs.length||errs.length){console.error('ÉCHEC',probs,errs);process.exit(1)}
 console.log('OK : '+r.n+' campagnes ; stratégie raisonnable '+r.moyG.toFixed(0)+' / 100 contre hasard '+r.moyR.toFixed(0)+' ; elle bat le hasard dans '+(100*part).toFixed(0)+' % des cas ; aléas '+JSON.stringify(r.types)+' ;',f);await b.close()})();
