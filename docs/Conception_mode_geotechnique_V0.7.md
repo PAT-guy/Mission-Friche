@@ -316,3 +316,9 @@ Issu de la maquette de design validée (PR de la maquette) et des choix de Guy :
 - « Afficher l'accueil classique » (et le retour « Afficher l'accueil en coupe de terrain ») : choix mémorisé dans le navigateur (clé ssp_accueil_classique).
 - Les cartes classiques rappellent que la coupe s'affiche à partir de 1240 px de large.
 - Non fait, par choix : un code de dossier commun aux trois métiers (la seule façon de rendre vraie l'idée d'un même site) et un accueil sans étiquettes où l'on clique directement les objets. À reconsidérer après un retour d'enseignant.
+
+## V1.62 : accueil sur téléphone
+
+Sous 1240 px de large, l'accueil affiche une coupe simplifiée en silhouettes sombres (immeuble, foreuse, nappe, panache de pollution) sur laquelle les trois métiers sont posés comme trois étiquettes : Géotechnicien en haut, Hydrogéologue à hauteur de la nappe, Site pollué dans le panache. Aucun mode n'est masqué. Sous l'illustration, une carte « Mission du jour » reprend la logique de l'accueil en coupe (Carotte flash, puis Où forer ?, puis Audit, puis Dossier, selon les coches). Les descriptions détaillées des trois métiers restent accessibles dans un volet « Décrire les trois métiers », fermé par défaut. Le menu du métier Géotechnicien indique toujours « téléphone » ou « ordinateur » pour chaque mode.
+
+Limites assumées : l'illustration est fixe (pas de thème sombre), les étiquettes sont positionnées en pourcentages et ne se chevauchent pas de 320 à 768 px (tests/coupe_tel_check.js). Aucun humain n'a encore utilisé cet accueil.
