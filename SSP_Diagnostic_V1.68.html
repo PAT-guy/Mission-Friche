@@ -744,7 +744,7 @@ function missHtml(){
   if(!G||!G.miss)return '';const M=MISSIONS[G.miss.id];
   let h=`<h2>Dossier de mission : ${M.nom}</h2><p style="font-size:13.5px;margin:0 0 6px">${M.ctx}</p><p style="font-size:13.5px;margin:0 0 6px"><b>Ta mission.</b> ${M.but}</p>`;
   if(G.miss.id==='reconv')h+=seuilsUsageHtml();
-  h+=`<p style="font-size:13.5px;margin:8px 0 4px"><b>${M.q}</b></p><label style="font-size:13px">Ton verdict <select id="missV" style="font:inherit;padding:6px"${G.fini?' disabled':''}><option value="">à choisir</option>${M.o.map(o=>`<option value="${o[0]}"${G.mv===o[0]?' selected':''}>${o[1]}</option>`).join('')}</select></label><p class="mut" style="font-size:12.5px;margin:6px 0 0">Ce verdict est comparé à la réalité au bilan. Il n'entre pas encore dans la note.</p>`;
+  h+=`<p style="font-size:13.5px;margin:8px 0 4px"><b>${M.q}</b></p><label style="font-size:13px">Ton verdict <select id="missV" style="font:inherit;padding:6px"${G.fini?' disabled':''}><option value="">à choisir</option>${M.o.map(o=>`<option value="${o[0]}"${G.mv===o[0]?' selected':''}>${o[1]}</option>`).join('')}</select></label>${G.miss.id==='reconv'&&(G.mv==='depol'||G.mv==='lourd')?`<p style="font-size:13.5px;margin:10px 0 4px"><b>Quelle technique de dépollution proposes-tu ?</b></p><label style="font-size:13px">Technique <select id="missT" style="font:inherit;padding:6px"${G.fini?' disabled':''}><option value="">à choisir</option>${Object.entries(TECHS).map(([k,t])=>`<option value="${k}"${G.mt===k?' selected':''}>${t.nom}</option>`).join('')}</select></label><p class="mut" style="font-size:12.5px;margin:4px 0 0">${G.mt?TECHS[G.mt].pq:'Quatre techniques : excavation, venting, pompage, confinement.'}</p>`:''}<p class="mut" style="font-size:12.5px;margin:6px 0 0">Ce verdict est comparé à la réalité au bilan, avec ses conséquences chiffrées. Il n'entre pas encore dans la note.</p>`;
   return h;
 }
 function missionBilan(){
@@ -752,6 +752,82 @@ function missionBilan(){
   const ok=G.mv===v.v;
   const det=v.rr!==undefined?` Plus forte concentration réelle sous l'emprise, rapportée au seuil : ×${fmtN(v.rr)}.`:'';
   return `<p style="margin:8px 0 0;font-size:13.5px"><b>Mission « ${M.nom} » : ${G.mv?(ok?'verdict juste.':'verdict faux.'):'aucun verdict rendu.'}</b> <span class="mut">Ton verdict : ${lab(G.mv)}. Réalité : ${lab(v.v)}.${det}</span></p>`;
+}
+
+// ---------- V1.68 : conséquences du verdict, choix de technique, modèle du site ----------
+// Tous les montants sont des valeurs de jeu PROVISOIRES, à valider par un praticien (voir docs/Valeurs_a_valider_site_pollue).
+const TECHS={
+ excavation:{nom:'Excavation et évacuation des terres',eurM2:150,pq:"Les terres polluées sont retirées puis traitées hors site. Adapté à une pollution non volatile, peu étendue, dans un sol hors nappe."},
+ venting:{nom:'Venting (extraction des gaz du sol)',eurM2:70,pq:"On aspire les gaz du sol pour entraîner les composés volatils. Adapté dès que le composé dominant est volatil (solvants, BTEX), inutile pour les métaux."},
+ pompage:{nom:'Pompage et traitement de la nappe',eurM2:110,pq:"On pompe l'eau polluée et on la traite en surface. Adapté à un polluant non volatil quand la nappe sous l'emprise dépasse déjà la limite de l'eau potable."},
+ confinement:{nom:'Confinement (couverture et barrière)',eurM2:50,pq:"On isole la pollution sous une couverture étanche sans l'enlever. Adapté à une pollution très forte, non volatile, quand l'excavation coûterait trop."}};
+const CONSEQ={
+ valeurTerrain:{eurM2:120,note:'valeur de jeu du terrain nu, par m²'},
+ suivi:{'non|oui':[[350000,"La DREAL constate que le puits communal est resté contaminé alors que ton dossier le disait épargné : elle met l'exploitant en demeure et impose une alimentation en eau de substitution."]],
+        'oui|non':[[80000,"Un traitement de l'eau du puits est engagé sans qu'il soit nécessaire."]]},
+ reconv:{'ok|depol':[[250000,"Les logements sont déjà prévus sur un sol qui dépasse le seuil de l'usage : dépollution à engager après coup, sur un chantier arrêté."]],
+         'ok|lourd':[[900000,"Le sol est très au-dessus du seuil de l'usage : dépollution lourde après le permis, relogement des premiers occupants et recours contre le bureau d'études."]],
+         'depol|lourd':[[400000,"La dépollution ciblée prévue ne suffit pas : surcoût en cours de chantier."]],
+         'lourd|depol':[[150000,"Le projet est revu à tort : un an de retard et un manque à gagner pour l'aménageur."]],
+         'lourd|ok':[[150000,"Le projet est abandonné ou retardé à tort : le sol était compatible."]],
+         'depol|ok':[[60000,"Des travaux de dépollution inutiles sont engagés."]]},
+ cession:{'non|oui':[[0.35,"L'acheteur découvre la pollution après la vente : le prix est renégocié à la baisse de 35 %.",'prix'],[60,"La dépollution de la parcelle reste à la charge du vendeur (60 € par m²).",'m2']],
+          'oui|non':[[0.20,"Ton dossier déclare une pollution qui n'existe pas : le prix de vente baisse de 20 % pour rien.",'prix']]}};
+function zoneStats(){
+  const T=G.T,z=G.miss.zone;if(!z)return null;const i=G.miss.usage?USAGES[G.miss.usage].idx:1;let rr=0,rw=0,cc=null;
+  for(let x=z.cx-z.w/2;x<=z.cx+z.w/2;x+=5)for(let y=z.cy-z.h/2;y<=z.cy+z.h/2;y+=5){const f=champ(x,y,T);for(const c of T.composes){const a=f[vkey(c,'S')]/COMPOSES[c].seuils.S[i];if(a>rr){rr=a;cc=c}const K=COMPOSES[c];rw=Math.max(rw,f[vkey(c,'E')]/(K.lim||K.seuils.E[1]))}}
+  return {rr,rw,c:cc,aire:z.w*z.h};
+}
+function techVraie(){
+  const z=zoneStats();if(!z||z.rr<=1)return null;
+  const t=COMPOSES[z.c].vol?'venting':z.rw>1?'pompage':z.rr>10?'confinement':'excavation';
+  return Object.assign({t},z);
+}
+function conseqDe(){
+  if(!G||!G.miss)return null;const M=G.miss,v=missionVrai(),L=[];
+  if(!G.mv)return {lignes:[],total:0,vide:true};
+  if(G.mv!==v.v){
+    const k=(M.id==='suivi'||M.id==='cession')?(G.mv+'|'+v.v):(G.mv+'|'+v.v),defs=(CONSEQ[M.id]||{})[k]||[];
+    for(const d of defs){
+      if(M.id==='cession'){const aire=M.zone.w*M.zone.h;L.push({eur:d[2]==='prix'?Math.round(d[0]*aire*CONSEQ.valeurTerrain.eurM2):Math.round(d[0]*aire),txt:d[1]})}
+      else L.push({eur:d[0],txt:d[1]})
+    }
+  }
+  if(M.id==='reconv'&&(G.mv==='depol'||G.mv==='lourd')){
+    const tv=techVraie();
+    if(tv&&G.mt){
+      const cho=TECHS[G.mt],vr=TECHS[tv.t];
+      if(G.mt!==tv.t)L.push({eur:Math.round(cho.eurM2*tv.aire),txt:'Technique inadaptée ('+cho.nom.toLowerCase()+') : les travaux sont à refaire avec la bonne méthode ('+vr.nom.toLowerCase()+'), le premier chantier est perdu.'});
+    }
+  }
+  return {lignes:L,total:L.reduce((a,l)=>a+l.eur,0),vide:false};
+}
+function conseqHtml(){
+  if(!G||!G.miss)return '';const M=MISSIONS[G.miss.id],c=conseqDe(),v=missionVrai(),tv=G.miss.id==='reconv'?techVraie():null;
+  let h=`<h2 style="margin-top:14px">Conséquences de ton diagnostic</h2><div class="rc">`;
+  if(c.vide)h+=`<p class="rc1" style="margin:0">Tu n'as rendu aucun verdict sur la mission : le dossier est jugé incomplet et le client refuse de le signer. Aucune conclusion ne peut être opposée à un tiers.</p>`;
+  else if(!c.lignes.length)h+=`<p class="rc1" style="margin:0">Ton verdict est conforme à la réalité : le dossier est opposable et aucune conséquence financière ne retombe sur toi.</p>`;
+  else{h+=c.lignes.map(l=>`<p class="rc1" style="margin:0 0 6px">${l.txt} <b>${eur(l.eur)}</b></p>`).join('')+`<p class="rc1" style="margin:6px 0 0"><b>Coût imputé à ton erreur : ${eur(c.total)}.</b></p>`}
+  if(tv){
+    const T=TECHS[tv.t];
+    h+=`<p class="rc1" style="margin:8px 0 0"><b>Technique adaptée ici : ${T.nom}.</b> ${T.pq} Sous l'emprise, le sol dépasse le seuil de l'usage ×${fmtN(tv.rr)} (${COMPOSES[tv.c].court}), la nappe ×${fmtN(tv.rw)} la limite de l'eau potable. Coût indicatif : ${eur(T.eurM2*tv.aire)} pour ${tv.aire} m².</p>`;
+    if(G.mt)h+=`<p class="rc1" style="margin:4px 0 0">Ton choix : ${TECHS[G.mt].nom.toLowerCase()} (${G.mt===tv.t?'bon choix':'inadapté'}).</p>`;
+  }
+  h+=`<p class="mut" style="font-size:12px;margin:8px 0 0">Montants de jeu provisoires, en attente de validation par un praticien.</p></div>`;
+  return h;
+}
+function modeleHtml(){
+  const T=G.T,cs=6,nx=Math.ceil(SITE.L/cs),ny=Math.ceil(SITE.H/cs);let sol='',eau='';
+  for(let i=0;i<nx;i++)for(let j=0;j<ny;j++){const x=(i+.5)*cs,y=(j+.5)*cs,f=champ(x,y,T);let a=0,w=0;for(const c of T.composes){const K=COMPOSES[c];a=Math.max(a,f[vkey(c,'S')]/K.seuils.S[1]);w=Math.max(w,f[vkey(c,'E')]/(K.lim||K.seuils.E[1]))}
+    if(a>1)sol+=`<rect x="${i*cs}" y="${j*cs}" width="${cs}" height="${cs}" fill="rgba(230,110,20,${Math.min(.75,.3+Math.log10(a)*.25)})"/>`;
+    if(w>1)eau+=`<rect x="${i*cs}" y="${j*cs}" width="${cs}" height="${cs}" fill="rgba(40,120,200,${Math.min(.7,.25+Math.log10(w)*.25)})"/>`}
+  const z=G.miss.zone,ux=Math.cos(T.ang),uy=Math.sin(T.ang),ax=SITE.L-46,ay=40;
+  const ez=z?`<rect x="${z.cx-z.w/2}" y="${z.cy-z.h/2}" width="${z.w}" height="${z.h}" fill="none" stroke="#222" stroke-width="1.6" stroke-dasharray="5 3"/><text x="${z.cx-z.w/2+2}" y="${z.cy-z.h/2-3}" font-size="8" fill="#222">${G.miss.id==='cession'?'Parcelle vendue':'Emprise du projet'}</text>`:'';
+  const src=T.sources.map(s=>`<path d="M${s.x-3.5} ${s.y-3.5}l7 7M${s.x+3.5} ${s.y-3.5}l-7 7" stroke="#b3362a" stroke-width="2"/>`).join('');
+  const pu=`<circle cx="${T.cap.x}" cy="${T.cap.y}" r="4" fill="#fff" stroke="#1f6f8b" stroke-width="2"/><text x="${T.cap.x+6}" y="${T.cap.y+3}" font-size="8" fill="#1f6f8b">Puits</text>`;
+  const fl=`<path d="M${ax-ux*16} ${ay-uy*16}L${ax+ux*16} ${ay+uy*16}" stroke="#1f6f8b" stroke-width="2.4"/><path d="M${ax+ux*16} ${ay+uy*16}l${-ux*7-uy*4} ${-uy*7+ux*4}M${ax+ux*16} ${ay+uy*16}l${-ux*7+uy*4} ${-uy*7-ux*4}" stroke="#1f6f8b" stroke-width="2.4" fill="none"/><text x="${ax-22}" y="${ay+26}" font-size="8" fill="#1f6f8b">Écoulement</text>`;
+  const key=(c,t)=>`<span class="cl"><svg viewBox="0 0 22 16" width="22" height="16"><rect x="3" y="2" width="16" height="12" fill="${c}"/></svg><span>${t}</span></span>`;
+  return `<h2 style="margin-top:14px">Modèle du site : où est la pollution</h2><div class="rc"><svg id="modele" viewBox="0 0 ${SITE.L} ${SITE.H}" style="width:100%;max-width:560px;background:#f4f1ea;border:1px solid var(--line);display:block">${eau}${sol}${ez}${src}${pu}${fl}</svg><div class="cls" style="margin-top:6px">${key('rgba(230,110,20,.55)','Sol au-dessus du seuil de jeu intermédiaire')}${key('rgba(40,120,200,.5)','Nappe au-dessus de la limite de l\'eau potable (le panache)')}</div><p class="rc1" style="margin:4px 0 0">Les croix rouges sont les sources, le trait bleu donne le sens de l'écoulement réel (${cap8(T.ang).deg}°, ${cap8(T.ang).nom}). Le panache s'allonge vers l'aval des sources.</p></div>`;
 }
 function briefHtml(){
   const M=MISSIONS[G.miss.id];
@@ -934,7 +1010,7 @@ function genererPartie(seed,opts){
      budget:budget0, jours:D.jours, ere:2015, ouvert:{2015:true}, outil:null, couche:vkey(F.composes[0],'S'),
      mes:[], acts:[], hyp:[], indices:[], pending:null, sel:null, fini:false, reveal:false, valsOn:false, vu:false,
      mob:false, dict:false, plAir:false, prog:null, visite:false, vuln:false, depForage:0, ersPaid:false, ers:{c:null,C:0,pop:'enf',verdict:''}, plan:{}, planp:{}, pk:[], liste:[],
-     cnt:{S:0,P:0,A:0,H:0}, miss:missionDe(seed), mv:''};
+     cnt:{S:0,P:0,A:0,H:0}, miss:missionDe(seed), mv:'', mt:''};
   return G;
 }
 
@@ -1965,7 +2041,7 @@ function geoGlossaire(){
   if(!GEO_GLOS)return btn;
   return `<div id="geoGlossaire" style="position:fixed;inset:0;background:var(--panel);z-index:20;overflow:auto;padding:16px 16px 76px"><h2>Glossaire</h2><p class="mut" style="font-size:12.5px">Définitions simplifiées, à faire valider par un géotechnicien et un hydrogéologue. Les normes d’essai ne sont pas citées : elles seront ajoutées après relecture.</p>${GEO_GLOS_SECTIONS.map(g=>`<details${g[2]?' open':''} style="margin:10px 0"><summary style="font-weight:700;font-size:15px;cursor:pointer">${g[0]} (${g[1].length})</summary><dl style="margin:0">${g[1].map(t=>`<dt style="font-weight:700;margin-top:10px">${t[0]}</dt><dd style="margin:2px 0 0;font-size:13.5px">${t[1]}</dd>`).join('')}</dl></details>`).join('')}</div>`+btn}
 /* ---- V1.51 : zones peu informées, leçon par sondage, lien de retour ---- */
-const GEO_VER='V1.67';
+const GEO_VER='V1.68';
 function ofZones(emprises,pts){ // cases de 5 m des emprises situées à plus de GEO_MAILLE de tout sondage : ne dépend que des emprises et des sondages posés
   const out=[];if(!pts.length)return out;
   for(const e of emprises)for(let x=Math.floor(e.x/OF_CELL)*OF_CELL;x<e.x+e.w;x+=OF_CELL)for(let y=Math.floor(e.y/OF_CELL)*OF_CELL;y<e.y+e.h;y+=OF_CELL){
@@ -3459,7 +3535,7 @@ function drawVerite(c,px,vx0,vy0){
 /* ---- sauvegarde ---- */
 function sauver(){
   if(!G) return;
-  lsSet('ssp_save',JSON.stringify({v:6,seed:G.seed,opts:G.opts,acts:G.acts,hyp:G.hyp,ouvert:G.ouvert,budget:G.budget,jours:G.jours,ere:G.ere,couche:G.couche,fini:G.fini,valsOn:G.valsOn,cntH:G.cnt.H,mob:G.mob,dict:G.dict,plAir:G.plAir,prog:G.prog,visite:G.visite,vuln:G.vuln,depForage:G.depForage,ersPaid:G.ersPaid,ers:G.ers,plan:G.plan,planp:G.planp,pk:G.pk,liste:G.liste,camp:G.camp,b0:G.budget0}));
+  lsSet('ssp_save',JSON.stringify({v:6,seed:G.seed,opts:G.opts,acts:G.acts,hyp:G.hyp,ouvert:G.ouvert,budget:G.budget,jours:G.jours,ere:G.ere,couche:G.couche,fini:G.fini,valsOn:G.valsOn,cntH:G.cnt.H,mob:G.mob,dict:G.dict,plAir:G.plAir,mv:G.mv,mt:G.mt,prog:G.prog,visite:G.visite,vuln:G.vuln,depForage:G.depForage,ersPaid:G.ersPaid,ers:G.ers,plan:G.plan,planp:G.planp,pk:G.pk,liste:G.liste,camp:G.camp,b0:G.budget0}));
 }
 let oldSave=false;
 function restaurer(){
@@ -3479,7 +3555,7 @@ function restaurer(){
     G.acts=s.acts; G.hyp=s.hyp||[]; G.cnt.H=s.cntH||0; G.ouvert=s.ouvert||{2015:true};
     G.budget=s.budget; G.jours=s.jours; G.ere=s.ere||2015; G.valsOn=!!s.valsOn;
     G.couche=couches().includes(s.couche)?s.couche:(couches()[0]||G.couche);
-    G.mob=!!s.mob; G.dict=!!s.dict; G.plAir=!!s.plAir; G.prog=s.prog||null; G.depForage=s.depForage||0; G.ersPaid=!!s.ersPaid; G.ers=s.ers||G.ers; G.plan=s.plan||{}; G.planp=s.planp||{}; G.pk=s.pk||[]; G.liste=s.liste||(s.pk?[]:G.T.composes.slice());
+    G.mob=!!s.mob; G.dict=!!s.dict; G.plAir=!!s.plAir;G.mv=s.mv||'';G.mt=s.mt||''; G.prog=s.prog||null; G.depForage=s.depForage||0; G.ersPaid=!!s.ersPaid; G.ers=s.ers||G.ers; G.plan=s.plan||{}; G.planp=s.planp||{}; G.pk=s.pk||[]; G.liste=s.liste||(s.pk?[]:G.T.composes.slice());
     if(s.camp){G.camp=s.camp;G.budget0=s.b0||G.budget0}
     if(s.visite) faireVisite(true);
     if(s.vuln) G.vuln=true;
@@ -3741,7 +3817,8 @@ function conclure(){
   const cons=conseils(ev), cach=cachees().concat(profondeurInfo(),prelevInfo()), same=memeSource();
   if(G.camp&&CAMP&&CAMP.scores.length===G.camp.i){CAMP.scores[G.camp.i]=ev.total;CAMP.b=G.budget+G.camp.resB;CAMP.j=G.jours+G.camp.resJ;campSave()}
   let h=G.camp?campCard():'';
-  if(cons.length) h+=`<h2>Tes priorités pour progresser</h2><ol class="prio">${(()=>{const g=new Map();cons.forEach(l=>{const n=l.nom.replace(/ \(.*/,'');g.set(l.tip,(g.get(l.tip)||[]).concat(n))});return [...g].map(([t,n])=>`<li><b>${n.join(', ')}</b> : ${t}</li>`).join('')})()}</ol>`;
+  h+=conseqHtml()+modeleHtml();
+  if(cons.length) h+=`<h2 style="margin-top:14px">Tes priorités pour progresser</h2><ol class="prio">${(()=>{const g=new Map();cons.forEach(l=>{const n=l.nom.replace(/ \(.*/,'');g.set(l.tip,(g.get(l.tip)||[]).concat(n))});return [...g].map(([t,n])=>`<li><b>${n.join(', ')}</b> : ${t}</li>`).join('')})()}</ol>`;
   h+=`<h2 style="margin-top:14px">Ce qui était réellement là</h2>
     <div class="rc"><p class="rc1" style="margin:0">${pv.rows.join('.<br>')}.</p>
     <p class="rc1">Sens d'écoulement réel : ${cap8(G.T.ang).deg}° (${cap8(G.T.ang).nom}).</p></div>`;
@@ -3936,7 +4013,8 @@ document.addEventListener('change',e=>{
   const t=e.target;
   if(t.id==='ersC'){G.ers.c=t.value||null;ersUpdate();refresh()}
   if(t.id==='ersP'){G.ers.pop=t.value;ersUpdate();sauver()}
-  if(t.id==='missV'){G.mv=t.value;refresh();return}
+  if(t.id==='missV'){G.mv=t.value;if(G.mv!=='depol'&&G.mv!=='lourd')G.mt='';refresh();return}
+  if(t.id==='missT'){G.mt=t.value;refresh();return}
   if(t.id==='ersV'){G.ers.verdict=t.value;refresh()}
   if(t.id==='listeAdd'&&t.value&&G){G.liste.push(t.value);refresh();return}
   if(t.dataset&&t.dataset.plan!==undefined){G.plan[t.dataset.plan]=t.value;refresh()}
