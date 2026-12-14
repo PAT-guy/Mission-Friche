@@ -365,7 +365,7 @@ La bannière « Mission du jour » est remplacée par un petit bouton « Défi d
 
 Logo retenu par Guy parmi trois pistes : la carotte de sondage (piste B), avec ses cotes et la flèche d'écoulement à hauteur de la nappe. Il sert d'icône d'onglet (favicon SVG intégré, aussi sur index.html) et précède le titre « Sous nos pieds » sur l'accueil et dans tous les thèmes. Fichier source : docs/logo/Logo_Sous_nos_pieds_V0.1.svg.
 
-## V1.72 : quatrième métier, le géothermicien (0 à 500 m)
+## V1.72 : quatrième métier, le géothermicien (0 à 250 m)
 
 Mode à part, construit sur le moteur du dossier hydrogéologue (mêmes champs de saisie, même notation sur 5 × 20 points, codes de partage GTH-1-NNNN, meilleur score mémorisé). Cinq missions sur un même bâtiment et un même terrain :
 
@@ -380,3 +380,19 @@ Répartition mesurée sur 500 dossiers : doublet attendu dans 46 % des cas, gyps
 Accueil : cinquième onglet « Chaleur · Géothermicien » et quatrième porte sur la coupe (ordinateur), sondes dessinées avec un symbole de rupture puisque la coupe s'arrête à 12 m ; quatrième bouton sur la coupe du téléphone ; carte dans l'accueil classique. Le libellé « Lire la coupe » devient l'étiquette accessible du groupe d'onglets, pour que les cinq onglets et le Défi du jour tiennent sur une ligne.
 
 Valeurs de jeu à valider par un spécialiste : COP, besoin surfacique, règle q ≈ 22 λ, seuil de 200 m et régime de la GMI, marge au gypse, espacement de 8 m, écartement maximal de 300 m, critère de débit maximal (rabattement d'un tiers de l'épaisseur sur 30 jours). Le retard thermique et l'interaction entre sondes sur plusieurs années ne sont pas modélisés. Test : tests/geothermie_check.js.
+
+## V1.73 : géothermie, corrections de fond (suite du council)
+
+Décisions de Guy : profondeur affichée de 0 à 250 m ; corrections de fond avant les mini-jeux ; dossier commun aux quatre métiers juste après les mini-jeux.
+
+Dimensionnement sur l'énergie. Chaque dossier fixe des heures de fonctionnement à pleine puissance (1 200, 1 800 ou 2 400 h). La mission 1 demande en plus l'énergie annuelle prélevée dans le sous-sol (MWh). La puissance linéique de jeu dépend des heures : 28 λ, 22 λ ou 18 λ, bornée entre 20 et 70 W/m. Notation de la mission 1 : 7 + 7 + 6 points, la moitié des points pour une valeur juste calculée à partir d'une valeur précédente fausse.
+
+Zonage réglementaire. Chaque site est en zone verte, orange ou rouge (50 %, 32 %, 18 %), montrée sur un extrait de carte en mission 5. La question sur le seuil de 200 m est remplacée par la démarche à faire, qui dépend de la zone et de la profondeur choisie en mission 3 : déclaration seule (verte), déclaration avec attestation d'un expert agréé (orange), autorisation au titre du code minier (rouge ou plus de 200 m).
+
+Choix de la solution sur le coût à 20 ans. L'ancienne règle « le doublet est retenu car moins cher » était fausse pour les petits bâtiments. Le doublet est attendu si la nappe le permet (débit, distance critique, pas de pollution) et s'il coûte moins cher sur 20 ans : 60 000 € pour les deux puits et 3 000 € par an d'entretien, contre 70 € par mètre de sonde. Doublet attendu dans 33 à 35 % des dossiers.
+
+Questions de risque réécrites avec des distracteurs plausibles : bouchon de ciment en tête seulement, sable et gravier, trou laissé à l'eau ; gonflement (confusion avec l'anhydrite), rendement, usure des outils.
+
+Codes : GTH-2-NNNN (les codes GTH-1 de la V1.72 sont signalés comme venant d'une autre version).
+
+Toutes ces valeurs restent à valider, en particulier les seuils et la démarche réglementaires (200 m, 500 kW, 80 m³/h, rôle de l'expert agréé en zone orange), cités de mémoire. Non fait : résistance thermique du forage lue sur le test de réponse, prévue mais reportée.

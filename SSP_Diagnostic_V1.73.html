@@ -2047,7 +2047,7 @@ function geoGlossaire(){
   if(!GEO_GLOS)return btn;
   return `<div id="geoGlossaire" style="position:fixed;inset:0;background:var(--panel);z-index:20;overflow:auto;padding:16px 16px 76px"><h2>Glossaire</h2><p class="mut" style="font-size:12.5px">Définitions simplifiées, à faire valider par un géotechnicien et un hydrogéologue. Les normes d’essai ne sont pas citées : elles seront ajoutées après relecture.</p>${GEO_GLOS_SECTIONS.map(g=>`<details${g[2]?' open':''} style="margin:10px 0"><summary style="font-weight:700;font-size:15px;cursor:pointer">${g[0]} (${g[1].length})</summary><dl style="margin:0">${g[1].map(t=>`<dt style="font-weight:700;margin-top:10px">${t[0]}</dt><dd style="margin:2px 0 0;font-size:13.5px">${t[1]}</dd>`).join('')}</dl></details>`).join('')}</div>`+btn}
 /* ---- V1.51 : zones peu informées, leçon par sondage, lien de retour ---- */
-const GEO_VER='V1.72';
+const GEO_VER='V1.73';
 function ofZones(emprises,pts){ // cases de 5 m des emprises situées à plus de GEO_MAILLE de tout sondage : ne dépend que des emprises et des sondages posés
   const out=[];if(!pts.length)return out;
   for(const e of emprises)for(let x=Math.floor(e.x/OF_CELL)*OF_CELL;x<e.x+e.w;x+=OF_CELL)for(let y=Math.floor(e.y/OF_CELL)*OF_CELL;y<e.y+e.h;y+=OF_CELL){
@@ -2515,7 +2515,7 @@ function hubHtml(enCours){
   +`<div class="cpOff">${hubTelHtml()}<details class="cpDet"><summary>Décrire les quatre métiers</summary>`
   +card('ssp','Diagnostic de site pollué','Archives, sondages, piézomètres, budget et délais : retrouve les sources de pollution et dis si le puits du hameau est menacé.','Ouvrir')
   +card('hyd','Hydrogéologue','Un dossier de cinq missions de calcul sur une même nappe : sens d\'écoulement, essai de pompage, temps de transfert, périmètre de protection, puits.','Ouvrir')
-  +card('gth','Géothermicien','Un dossier de cinq missions pour chauffer un bâtiment avec la chaleur du sous-sol, de 0 à 500 m : besoin, test de réponse thermique, champ de sondes, doublet sur nappe, risques. Valeurs de jeu en attente de relecture.','Ouvrir',' soon')
+  +card('gth','Géothermicien','Un dossier de cinq missions pour chauffer un bâtiment avec la chaleur du sous-sol, de 0 à 250 m : besoin, test de réponse thermique, champ de sondes, doublet sur nappe, risques. Valeurs de jeu en attente de relecture.','Ouvrir',' soon')
   +card('geo','Géotechnicien','Reconnaissance d\'un sol pour un projet de construction. Neuf modes de 3 à 30 minutes, de la lecture de carottes au dossier complet. Pour débuter : Carotte flash, puis Où forer ?, puis Audit d\'un rapport. Version de travail : valeurs de sol en attente de relecture.','Ouvrir',' soon')
   +`</details></div><button class="btn" data-set="open" style="width:100%;margin-top:4px;max-width:720px;display:block;margin-left:auto;margin-right:auto">Affichage</button>`;
 }
@@ -2525,10 +2525,10 @@ function hydTheme(){
   <button class="btn" data-set="open" style="width:100%">Affichage</button>`+geoGlossaire();
 }
 
-/* ---- V1.72 : GÉOTHERMIE DE SURFACE (0 à 500 m), dossier de cinq missions ----
+/* ---- V1.72 : GÉOTHERMIE DE SURFACE (0 à 250 m), dossier de cinq missions. V1.73 : dimensionnement sur l'énergie, zonage réglementaire, questions de risque réécrites ----
    Toutes les valeurs (COP, puissance linéique, seuil de 200 m, règle du gypse, critère de recyclage) sont des valeurs de jeu à valider. */
 let GT=null;
-const GT_VER=1;
+const GT_VER=2;
 const GT_N=['Besoin du bâtiment','Test de réponse thermique','Champ de sondes','Doublet sur nappe','Choix de la solution et risques'];
 const GT_BAT=[{nom:'un groupe scolaire',p:[45,60]},{nom:'un immeuble de logements',p:[40,55]},{nom:'un immeuble de bureaux',p:[50,70]},{nom:'une médiathèque',p:[55,75]}];
 const GT_RHOC=4180;      // capacité thermique volumique de l'eau, kJ/(m³·K)
@@ -2538,8 +2538,12 @@ const GT_ESP=8;          // espacement minimal entre sondes (m), règle de jeu
 const GT_H=[100,150,199,250];
 const GT_LMAX=300;      // écartement maximal possible entre les deux puits du doublet (m), règle de jeu
 function gtVers(k){const n=HY_CMP[k];return /^[eo]/.test(n)?'vers l’'+n:'vers le '+n}
-function gtQl(lam){return Math.max(25,Math.min(70,Math.round(22*lam)))}
-function gtParse(t){const m=/^\s*GTH-(?:(\d{1,2})-)?(\d{3,6})\s*$/i.exec(t||'');if(!m)return null;if(+(m[1]||1)!==GT_VER)return {ancien:true};return {seed:+m[2]}}
+const GT_KH={1200:28,1800:22,2400:18}; // puissance linéique de jeu q = k × λ selon les heures de fonctionnement à pleine puissance, à valider
+const GT_ZN={vert:'verte',orange:'orange',rouge:'rouge'},GT_ZC={vert:'#6BA35A',orange:'#E39A3B',rouge:'#C9483B'};
+const GT_PROC=['Une déclaration en ligne suffit','Une déclaration, avec l’attestation d’un expert agréé sur la faisabilité du forage','Une autorisation au titre du code minier, avec un dossier plus lourd et des délais plus longs','Un simple permis de construire, sans démarche propre au forage'];
+function gtProc(zone,H){return (zone==='rouge'||H>GT_GMI)?2:zone==='orange'?1:0}
+function gtQl(lam,h){return Math.max(20,Math.min(70,Math.round(GT_KH[h||1800]*lam)))}
+function gtParse(t){const m=/^\s*GTH-(?:(\d{1,2})-)?(\d{3,6})\s*$/i.exec(t||'');if(!m)return null;if(+(m[1]||GT_VER)!==GT_VER)return {ancien:true};return {seed:+m[2]}}
 function gtBest(){return parseInt(lsGet('ssp_gt_best')||'0')||0}
 function gtCap(W,D,e){return (Math.floor(W/e)+1)*(Math.floor(D/e)+1)}
 function gtGen(seed){
@@ -2552,7 +2556,8 @@ function gtGen(seed){
   g.th=[10,20,30,50,100];const k=g.q/(4*Math.PI*g.lam),c0=U(1.5,2.5);
   g.T=g.th.map(t=>Math.round((g.T0+c0+k*Math.log(t)+0.02*gz())*100)/100);
   g.D10=g.T[4]-g.T[0];g.lamE=2.303*g.q/(4*Math.PI*g.D10);
-  g.ql=gtQl(g.lam);g.L=g.Ps*1000/g.ql;
+  g.h=[1200,1800,2400][Math.floor(mulberry(seed*17+5)()*3)];g.E=g.Ps*g.h/1000;
+  g.ql=gtQl(g.lam,g.h);g.L=g.Ps*1000/g.ql;
   // terrain : gypse éventuel, parcelle
   g.zg=r()<0.55?Math.round(U(120,240)/10)*10:null;
   g.Hok=GT_H.filter(h=>h<=GT_GMI&&(!g.zg||h<=g.zg-GT_GYPSE_MARGE));
@@ -2565,7 +2570,11 @@ function gtGen(seed){
   g.Lc=2*(g.Q/3600)/(Math.PI*g.K*g.i*g.b);
   const Tr=g.K*g.b,Sy=0.05,Lw=Math.log(2.25*Tr*30*86400/(0.15*0.15*Sy));g.Qmax=(g.b/3)*4*Math.PI*Tr/Lw*3600;
   g.pol=r()<0.3;
-  g.best=(g.Q<=g.Qmax&&!g.pol&&g.Lc<=GT_LMAX)?'doublet':'sondes';
+  {const z=mulberry(seed*31+11)();g.zone=z<0.5?'vert':z<0.82?'orange':'rouge'}
+  // coûts de jeu à valider : forage de sonde 70 €/m, deux puits 60 000 €, entretien d’un doublet 3 000 € par an sur 20 ans
+  {const Hb=Math.max(...g.Hok);g.nb=Math.ceil(g.L/Hb);g.cs=g.nb*Hb*70;g.cd=60000+20*3000}
+  g.ok=g.Q<=g.Qmax&&!g.pol&&g.Lc<=GT_LMAX;
+  g.best=(g.ok&&g.cd<=g.cs)?'doublet':'sondes';
   return g;
 }
 function gtOpen(){$('gth').hidden=false;document.body.style.overflow='hidden';gtHome()}
@@ -2640,30 +2649,44 @@ function gtDoublet(g,dir,L,rev){
   return hySvg(W,H,`<g id="gtDb">${s}</g>`,'Plan du doublet : puits de pompage P, puits de réinjection I, sens d’écoulement');
 }
 const GT_QCM=[
- {q:'La sonde traverse deux nappes séparées par une couche d’argile. Que faut-il faire en la posant ?',o:[
-  ['Cimenter l’espace annulaire sur toute la hauteur du forage',1,'Le ciment refait l’étanchéité de la couche d’argile : les deux nappes ne communiquent pas par le trou.'],
-  ['Laisser le trou ouvert autour de la sonde pour mieux échanger la chaleur',0,'Un trou non cimenté met les nappes en relation : une nappe polluée ou salée peut contaminer l’autre.'],
-  ['Remplir le trou avec les déblais du forage',0,'Les déblais ne refont pas l’étanchéité : les nappes restent en communication.'],
-  ['Rien : l’argile se referme seule autour de la sonde',0,'L’argile ne se referme pas de façon fiable : c’est le cimentation qui garantit l’étanchéité.']]},
- {q:'Un concurrent propose des sondes de 250 m de profondeur. Qu’est-ce que cela change ?',o:[
-  ['Rien, la profondeur n’a pas d’effet sur la procédure',0,'Au-delà de 200 m, on sort de la géothermie de minime importance (valeur de jeu, à valider).'],
-  ['On sort du régime de la géothermie de minime importance : il faut une autorisation, avec des délais plus longs',1,'Sous 200 m, une déclaration suffit (valeur de jeu). Plus profond, le dossier relève du code minier.'],
-  ['Il faut seulement prévenir la mairie',0,'La mairie n’est pas l’autorité compétente pour les forages géothermiques profonds.'],
-  ['La sonde devient un forage d’eau potable',0,'Une sonde fermée ne prélève pas d’eau : ce n’est pas un forage d’eau potable.']]},
- {q:'Une couche de gypse est connue dans la région. Pourquoi les sondes doivent-elles l’éviter ?',o:[
-  ['Le gypse conduit mal la chaleur',0,'C’est secondaire : le vrai danger est la dissolution.'],
-  ['L’eau qui circule le long du forage peut dissoudre le gypse et provoquer des affaissements',1,'Le gypse est soluble : un forage qui le met en contact avec une nappe peut créer des cavités, puis des affaissements en surface.'],
-  ['Le gypse est trop dur à forer',0,'Le gypse se fore facilement ; c’est sa solubilité qui pose problème.'],
-  ['Le gypse rend l’eau de la sonde potable',0,'La sonde est fermée : son fluide ne touche pas le terrain.']]}];
+ {q:'La sonde traverse deux nappes séparées par une couche d’argile. Comment combler l’espace entre la sonde et la paroi du forage ?',o:[
+  ['Avec un coulis de ciment injecté du fond vers la surface, sur toute la hauteur',1,'Le coulis refait l’étanchéité de la couche d’argile sur toute sa hauteur : les deux nappes ne communiquent pas par le forage.'],
+  ['Avec un bouchon de ciment sur les dix premiers mètres, pour protéger la surface',0,'Le bouchon protège la tête du forage, mais plus bas les deux nappes restent reliées par le trou.'],
+  ['Avec du sable et du gravier propres, qui transmettent bien la chaleur',0,'Le sable conduit bien la chaleur mais il est perméable : l’eau circule d’une nappe à l’autre.'],
+  ['On laisse l’eau de la nappe remplir le trou : l’eau conduit bien la chaleur',0,'Un trou rempli d’eau est un chemin direct entre les deux nappes : une nappe polluée ou salée peut contaminer l’autre.']]},
+ null,
+ {q:'Une couche de gypse est connue dans la région. Quel est le principal danger si les sondes l’atteignent ?',o:[
+  ['Le gypse gonfle en absorbant l’eau et soulève le terrain',0,'C’est l’anhydrite qui gonfle en s’hydratant. Pour le gypse, le danger principal est la dissolution.'],
+  ['L’eau qui circule le long du forage dissout le gypse : des cavités se forment, puis le sol s’affaisse',1,'Le gypse est soluble : un forage qui le met en contact avec une eau qui circule peut créer des cavités, puis des affaissements ou des effondrements en surface.'],
+  ['Le gypse conduit mal la chaleur : les sondes perdent en rendement',0,'Le rendement baisse un peu, mais c’est secondaire : le vrai danger est la dissolution.'],
+  ['Le gypse use très vite les outils de forage',0,'Le gypse est tendre et se fore facilement ; c’est sa solubilité qui pose problème.']]}];
+function gtQs(){
+  const g=GT.g,H=GT.H3||Math.max(...g.Hok),k=gtProc(g.zone,H);
+  const ex=['Une simple déclaration ne vaut que dans une zone verte et à moins de 200 m.','L’attestation d’un expert agréé est exigée en zone orange, à moins de 200 m.','L’autorisation au titre du code minier est exigée en zone rouge ou au-delà de 200 m.','Le permis de construire ne couvre pas le forage : celui-ci a sa propre démarche.'];
+  const q2={q:`Le site est en zone ${GT_ZN[g.zone]} de la carte réglementaire de la géothermie de minime importance, et tu as choisi des sondes de ${H} m. Quelle démarche faut-il faire ?`,o:GT_PROC.map((t,i)=>[t,i===k?1:0,ex[i]])};
+  return [GT_QCM[0],q2,GT_QCM[2]];
+}
+function gtZonage(g){
+  const r=mulberry(g.seed*37+1),W=360,H=172,c=8,l=5,cw=29,ch=26,ox=4,oy=22;let s='';
+  const cols=['vert','orange','rouge'];
+  for(let j=0;j<l;j++)for(let i=0;i<c;i++){let z=(i===3&&j===2)?g.zone:cols[r()<0.5?0:r()<0.7?1:2];s+=`<rect x="${ox+i*cw}" y="${oy+j*ch}" width="${cw}" height="${ch}" fill="${GT_ZC[z]}" opacity=".75" stroke="var(--panel)" stroke-width="1"/>`}
+  s+=`<rect x="${ox+3*cw+8}" y="${oy+2*ch+6}" width="${cw-16}" height="${ch-12}" fill="none" stroke="var(--ink)" stroke-width="2.2"/><text x="${ox+3*cw+cw/2}" y="${oy+5*ch+14}" font-size="10" text-anchor="middle" fill="var(--ink)" font-weight="700">▲ site</text>`;
+  s+=`<text x="${ox}" y="14" font-size="10.5" fill="var(--ink)" font-weight="700">Carte réglementaire (extrait)</text>`;
+  ['vert','orange','rouge'].forEach((z,k)=>{s+=`<rect x="${ox+c*cw+10}" y="${oy+k*24}" width="14" height="14" fill="${GT_ZC[z]}" opacity=".75"/><text x="${ox+c*cw+28}" y="${oy+k*24+11}" font-size="10" fill="var(--ink)">zone ${GT_ZN[z]}</text>`});
+  return hySvg(W,H,s,'Carte réglementaire : le site est en zone '+GT_ZN[g.zone]);
+}
+function gtCout(g){
+  return `Coûts sur 20 ans (valeurs de jeu) : champ de sondes ${gtF(g.cs/1000,0)} k€ (${g.nb} × ${Math.max(...g.Hok)} m à 70 €/m) ; doublet ${gtF(g.cd/1000,0)} k€ (60 k€ de puits et 20 × 3 k€ d’entretien).`;
+}
 function gtQPerm(q){const r=mulberry(GT.seed*29+q*5+3),a=[0,1,2,3];for(let i=3;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 function gtView(){
   const g=GT.g,st=GT.step;$('gth').scrollTop=0;
   let h=gtHead(),nx=GT.ph==='r'?`<div class="btns" style="margin-top:12px"><button class="btn pri" data-gt="next">${st<4?'Mission suivante':'Voir le bilan'}</button></div>`:'';
   if(st===0){
-    h+=gtP(`Le maître d’ouvrage veut chauffer ${g.bat} de ${gtF(g.S,0)} m² avec une pompe à chaleur géothermique. Le besoin de chauffage, ramené à la surface, est de ${g.p} W/m². La pompe à chaleur a un coefficient de performance (COP) de ${gtF(g.COP,1)} : pour 1 kW d’électricité, elle fournit ${gtF(g.COP,1)} kW de chaleur au bâtiment.`);
+    h+=gtP(`Le maître d’ouvrage veut chauffer ${g.bat} de ${gtF(g.S,0)} m² avec une pompe à chaleur géothermique. Le besoin de chauffage, ramené à la surface, est de ${g.p} W/m². La pompe à chaleur a un coefficient de performance (COP) de ${gtF(g.COP,1)} : pour 1 kW d’électricité, elle fournit ${gtF(g.COP,1)} kW de chaleur au bâtiment. Sur une année, elle fonctionne l’équivalent de ${gtF(g.h,0)} heures à pleine puissance.`);
     h+=gtPac(g,GT.ph==='r');
-    h+=gtAide('Puissance du bâtiment P = surface × besoin. La part prise au sous-sol est P × (1 − 1 ÷ COP) : le reste vient de l’électricité. C’est cette puissance que le sous-sol doit fournir.');
-    if(GT.ph==='q')h+=gtField('gtPb','Puissance de chauffage du bâtiment (kW)','par exemple 180')+gtField('gtPs','Puissance à prélever dans le sous-sol (kW)','')+`<div class="btns"><button class="btn pri" data-gt="ok">Valider la mission</button></div>`;
+    h+=gtAide('Puissance du bâtiment P = surface × besoin. La part prise au sous-sol est P × (1 − 1 ÷ COP) : le reste vient de l’électricité. C’est cette puissance que le sous-sol doit fournir. L’énergie prélevée dans l’année est cette puissance × les heures de fonctionnement (1 MWh = 1 000 kWh). C’est elle qui épuise ou non le sous-sol au fil des hivers.');
+    if(GT.ph==='q')h+=gtField('gtPb','Puissance de chauffage du bâtiment (kW)','par exemple 180')+gtField('gtPs','Puissance à prélever dans le sous-sol (kW)','')+gtField('gtE','Énergie prélevée dans le sous-sol en un an (MWh)','')+`<div class="btns"><button class="btn pri" data-gt="ok">Valider la mission</button></div>`;
   }else if(st===1){
     h+=gtP(`Un forage test de ${g.Ht} m est équipé d’une sonde. On y injecte ${gtF(g.Qi,1)} kW de chaleur pendant 100 heures et on suit la température moyenne du fluide (température du sol au départ : ${gtF(g.T0,1)} °C). Déduis-en la conductivité thermique λ du terrain.`);
     h+=`<div class="tw" style="overflow-x:auto"><table style="border-collapse:collapse;font-size:13.5px"><tr><th style="text-align:left;padding:3px 8px">Temps (h)</th>${g.th.map(t=>`<td style="padding:3px 8px">${t}</td>`).join('')}</tr><tr><th style="text-align:left;padding:3px 8px">Température (°C)</th>${g.T.map(v=>`<td style="padding:3px 8px">${gtF(v,2)}</td>`).join('')}</tr></table></div>`;
@@ -2672,7 +2695,7 @@ function gtView(){
     if(GT.ph==='q')h+=gtField('gtQ','Puissance par mètre q (W/m)','')+gtField('gtL','Conductivité thermique λ (W/(m·K))','par exemple 2,1')+`<div class="btns"><button class="btn pri" data-gt="ok">Valider la mission</button></div>`;
   }else if(st===2){
     const n=GT.ans.n||0,e=GT.ans.e||0,H=GT.ans.H||0;
-    h+=gtP(`Solution par sondes verticales fermées. Le sous-sol doit fournir ${gtF(g.Ps,0)} kW. Le test donne λ = ${gtF(g.lam,1)} W/(m·K). Règle de jeu : une sonde peut extraire q ≈ 22 × λ watts par mètre, entre 25 et 70 W/m, soit ici ${g.ql} W/m. ${g.zg?`Une couche de gypse commence à ${g.zg} m : les sondes doivent s’arrêter au moins ${GT_GYPSE_MARGE} m au-dessus.`:'Aucune couche soluble n’est connue jusqu’à 300 m.'} Au-delà de ${GT_GMI} m, on sort de la géothermie de minime importance. Les sondes doivent être espacées d’au moins ${GT_ESP} m pour ne pas se refroidir l’une l’autre.`);
+    h+=gtP(`Solution par sondes verticales fermées. Le sous-sol doit fournir ${gtF(g.Ps,0)} kW. Le test donne λ = ${gtF(g.lam,1)} W/(m·K). La pompe à chaleur tourne ${gtF(g.h,0)} heures par an. Règle de jeu : plus elle tourne, moins chaque mètre de sonde peut donner sans épuiser le terrain. Une sonde extrait q = 28 × λ W/m pour 1 200 h, 22 × λ pour 1 800 h, 18 × λ pour 2 400 h, entre 20 et 70 W/m, soit ici ${g.ql} W/m. ${g.zg?`Une couche de gypse commence à ${g.zg} m : les sondes doivent s’arrêter au moins ${GT_GYPSE_MARGE} m au-dessus.`:'Aucune couche soluble n’est connue jusqu’à 300 m.'} Au-delà de ${GT_GMI} m, on sort de la géothermie de minime importance. Les sondes doivent être espacées d’au moins ${GT_ESP} m pour ne pas se refroidir l’une l’autre.`);
     h+=`<div id="gtChW">${gtChamp(g,n,e,H)}</div>`;
     h+=gtAide('Longueur totale = puissance ÷ puissance par mètre. Nombre de sondes = longueur totale ÷ profondeur d’une sonde, arrondi au-dessus.');
     if(GT.ph==='q')h+=`<div class="mut" style="font-size:13.5px">Profondeur de chaque sonde</div><div class="btns" style="margin:4px 0 6px">${GT_H.map(v=>`<button class="btn${H===v?' pri':''}" data-gt="H" data-i="${v}">${v} m</button>`).join('')}</div><div class="mut" style="font-size:13.5px">Espacement entre sondes</div><div class="btns" style="margin:4px 0 6px">${[5,8,10].map(v=>`<button class="btn${e===v?' pri':''}" data-gt="e" data-i="${v}">${v} m</button>`).join('')}</div>`+gtField('gtN','Nombre de sondes','')+`<div class="btns"><button class="btn pri" data-gt="ok">Valider la mission</button></div>`;
@@ -2684,9 +2707,10 @@ function gtView(){
     if(GT.ph==='q')h+=gtField('gtDq','Débit de pompage Q (m³/h)','')+`<div class="mut" style="font-size:13.5px;margin-top:6px">Dans quelle direction placer le puits de réinjection, vu depuis le puits de pompage ?</div><div class="btns" style="margin-top:4px">${HY_CMP.map((nm,k)=>`<button class="btn${dir===k?' pri':''}" data-gt="dir" data-i="${k}">${nm}</button>`).join('')}</div>`+gtField('gtDL','Distance entre les deux puits (m)','')+`<div class="btns"><button class="btn pri" data-gt="ok">Valider la mission</button></div>`;
   }else if(st===4){
     const eq=GT.ans.eq||[];
-    h+=gtP(`Il faut choisir. Le doublet demande ${gtF(g.Q,0)} m³/h. Un essai de pompage montre qu’un puits dans cette nappe peut fournir au plus ${gtF(g.Qmax,0)} m³/h sans se dénoyer. ${g.pol?'Une ancienne station-service, à 120 m en amont de la parcelle, a pollué la nappe aux hydrocarbures.':'Aucune pollution connue dans la nappe.'} Les abords de la parcelle permettent d’écarter les deux puits de ${GT_LMAX} m au plus. ${g.zg?`Le gypse commence à ${g.zg} m.`:''} Règle de jeu : quand la nappe le permet sans risque, le doublet est retenu, car il coûte moins cher à puissance égale.`);
+    h+=gtP(`Il faut choisir. Le doublet demande ${gtF(g.Q,0)} m³/h. Un essai de pompage montre qu’un puits dans cette nappe peut fournir au plus ${gtF(g.Qmax,0)} m³/h sans se dénoyer. ${g.pol?'Une ancienne station-service, à 120 m en amont de la parcelle, a pollué la nappe aux hydrocarbures.':'Aucune pollution connue dans la nappe.'} Les abords de la parcelle permettent d’écarter les deux puits de ${GT_LMAX} m au plus. ${g.zg?`Le gypse commence à ${g.zg} m.`:''} Règle de jeu : si la nappe le permet sans risque, on retient la solution la moins chère sur 20 ans, entretien compris. Coûts de jeu : 70 € par mètre de sonde, avec le champ le plus court possible et peu d’entretien ; 60 000 € pour les deux puits du doublet, plus 3 000 € par an d’entretien (colmatage, corrosion, suivi de la réinjection).`);
+    h+=gtZonage(g);
     if(GT.ph==='q')h+=`<div class="mut" style="font-size:13.5px">Quelle solution recommandes-tu (8 points) ?</div><div class="btns" style="margin:4px 0 8px">${[['sondes','Champ de sondes fermées'],['doublet','Doublet sur nappe']].map(([k,t])=>`<button class="btn${GT.ans.sol===k?' pri':''}" data-gt="sol" data-i="${k}">${t}</button>`).join('')}</div>`
-      +`<div class="panel" style="margin:8px 0"><h2 style="margin:0 0 4px">Risques (12 points)</h2>${GT_QCM.map((q,i)=>`<p style="font-size:13.5px;margin:8px 0 4px"><b>${i+1}.</b> ${q.q}</p><div class="btns" style="flex-direction:column;align-items:stretch">${gtQPerm(i).map(k=>`<button class="btn${eq[i]===k?' pri':''}" data-gt="eq" data-q="${i}" data-i="${k}" style="text-align:left">${q.o[k][0]}</button>`).join('')}</div>`).join('')}</div><div class="btns"><button class="btn pri" data-gt="ok">Valider la mission</button></div>`;
+      +`<div class="panel" style="margin:8px 0"><h2 style="margin:0 0 4px">Risques (12 points)</h2>${gtQs().map((q,i)=>`<p style="font-size:13.5px;margin:8px 0 4px"><b>${i+1}.</b> ${q.q}</p><div class="btns" style="flex-direction:column;align-items:stretch">${gtQPerm(i).map(k=>`<button class="btn${eq[i]===k?' pri':''}" data-gt="eq" data-q="${i}" data-i="${k}" style="text-align:left">${q.o[k][0]}</button>`).join('')}</div>`).join('')}</div><div class="btns"><button class="btn pri" data-gt="ok">Valider la mission</button></div>`;
   }
   h+=GT.fb[st]||'';
   $('gthB').innerHTML=h+nx;
@@ -2697,17 +2721,18 @@ function gtOk(){
   const g=GT.g,st=GT.step;let pts=0,fb='';
   const box=t=>`<div class="panel" style="margin:10px 0 0"><div class="score" style="font-size:28px">${pts}<span class="mut" style="font-size:16px"> / 20</span></div>${t}</div>`;
   if(st===0){
-    const Pb=hyNum('gtPb'),Ps=hyNum('gtPs');if(Pb===null||Ps===null){gtToast('Entre les deux puissances.');return}
-    // la part du sous-sol est aussi acceptée (5 points) si elle découle correctement d’une puissance du bâtiment fausse
-const a=gtNote(Pb,g.Pb,0.05,0.15,10,5),ref=Pb*(1-1/g.COP),coh=Pb>0&&Math.abs(Ps-ref)/ref<=0.05;let b=gtNote(Ps,g.Ps,0.05,0.15,10,5);if(!b&&coh)b=5;pts=a+b;
-    fb=box(`<p class="rc1">P = ${gtF(g.S,0)} × ${g.p} = ${gtF(g.Pb,0)} kW. Part du sous-sol : ${gtF(g.Pb,0)} × (1 − 1 ÷ ${gtF(g.COP,1)}) = ${gtF(g.Ps,0)} kW. L’électricité fournit les ${gtF(g.Pb/g.COP,0)} kW restants.</p><p class="rc1">${Ps>=Pb*0.98?'Attention : le sous-sol ne fournit pas toute la puissance, la pompe à chaleur ajoute l’énergie électrique qu’elle consomme.':'Plus le COP est élevé, plus la part du sous-sol est grande et moins on paie d’électricité.'}</p>`);
+    const Pb=hyNum('gtPb'),Ps=hyNum('gtPs'),E=hyNum('gtE');if(Pb===null||Ps===null||E===null){gtToast('Entre les deux puissances et l’énergie.');return}
+    // une valeur calculée juste à partir d’une valeur précédente fausse rapporte la moitié des points
+    const a=gtNote(Pb,g.Pb,0.05,0.15,7,3),ref=Pb*(1-1/g.COP),coh=Pb>0&&Math.abs(Ps-ref)/ref<=0.05;let b=gtNote(Ps,g.Ps,0.05,0.15,7,3);if(!b&&coh)b=3;
+    const refE=Ps*g.h/1000;let c=gtNote(E,g.E,0.05,0.15,6,3);if(!c&&Ps>0&&Math.abs(E-refE)/refE<=0.05)c=3;pts=a+b+c;
+    fb=box(`<p class="rc1">P = ${gtF(g.S,0)} × ${g.p} = ${gtF(g.Pb,0)} kW. Part du sous-sol : ${gtF(g.Pb,0)} × (1 − 1 ÷ ${gtF(g.COP,1)}) = ${gtF(g.Ps,0)} kW. L’électricité fournit les ${gtF(g.Pb/g.COP,0)} kW restants. Énergie prélevée dans le sous-sol : ${gtF(g.Ps,0)} kW × ${gtF(g.h,0)} h = ${gtF(g.E,0)} MWh par an. ${E>g.E*50?'Attention aux unités : 1 MWh = 1 000 kWh.':''}</p><p class="rc1">${Ps>=Pb*0.98?'Attention : le sous-sol ne fournit pas toute la puissance, la pompe à chaleur ajoute l’énergie électrique qu’elle consomme.':'Plus le COP est élevé, plus la part du sous-sol est grande et moins on paie d’électricité.'}</p>`);
   }else if(st===1){
     const q=hyNum('gtQ'),l=hyNum('gtL');if(q===null||l===null){gtToast('Entre q et λ.');return}
     const pq=gtNote(q,g.q,0.03,0.1,6,3),pl=gtNote(l,g.lamE,0.1,0.25,14,7);pts=pq+pl;
     fb=box(`<p class="rc1">q = ${gtF(g.Qi,1)} kW ÷ ${g.Ht} m = ${gtF(g.q,0)} W/m. Δ = ${gtF(g.T[4],2)} − ${gtF(g.T[0],2)} = ${gtF(g.D10,2)} °C par cycle. λ = 2,303 × ${gtF(g.q,0)} ÷ (4π × ${gtF(g.D10,2)}) = ${gtF(g.lamE,2)} W/(m·K). ${pl===14?'Juste.':pl===7?'Approché.':'Écart trop grand.'}</p><p class="rc1">On retient λ = ${gtF(g.lam,1)} W/(m·K) pour la suite. ${g.lam<2?'C’est un terrain peu conducteur : il faudra beaucoup de mètres de sonde.':g.lam>2.7?'C’est un bon terrain : les sondes extraient beaucoup de chaleur par mètre.':'C’est un terrain moyen.'}</p>`);
   }else if(st===2){
     const n=Math.round(hyNum('gtN')||0),e=GT.ans.e,H=GT.ans.H;if(!n||!e||!H){gtToast('Choisis la profondeur, l’espacement et le nombre de sondes.');return}
-    GT.ans.n=n;const tot=n*H,ra=tot/g.L,pl=(ra>=0.95&&ra<=1.35)?8:((ra>=0.85&&ra<=1.6)?4:0);
+    GT.ans.n=n;GT.H3=H;const tot=n*H,ra=tot/g.L,pl=(ra>=0.95&&ra<=1.35)?8:((ra>=0.85&&ra<=1.6)?4:0);
     const gy=g.zg&&H>g.zg-GT_GYPSE_MARGE,ph=gy?0:(H>GT_GMI?2:6);
     const fit=n<=gtCap(g.W,g.Dp,e),pe=(e>=GT_ESP&&fit)?6:((e>=GT_ESP||fit)?2:0);pts=pl+ph+pe;
     const Hb=Math.max(...g.Hok);
@@ -2719,9 +2744,9 @@ const a=gtNote(Pb,g.Pb,0.05,0.15,10,5),ref=Pb*(1-1/g.COP),coh=Pb>0&&Math.abs(Ps-
     fb=box(`<p class="rc1">Q = ${gtF(g.Ps,0)} ÷ (${GT_RHOC} × ${g.dT}) × 3600 = ${gtF(g.Q,1)} m³/h. ${pq===6?'Juste.':pq===3?'Approché.':'Écart trop grand.'}</p><p class="rc1">Réinjection : à l’aval, c’est-à-dire ${gtVers(g.beta/45)}. ${pd===6?'Bonne direction.':pd===3?'Direction proche.':'Mauvaise direction : l’eau froide revient vers le puits de pompage.'} L’écoulement naturel emporte la bulle froide loin du pompage.</p><p class="rc1">Distance critique : 2 × ${hyS(g.Q/3600,3)} ÷ (π × ${hyS(g.K,2)} × ${gtF(g.i,3)} × ${g.b}) = ${gtF(g.Lc,0)} m. ${pl===8?'Ta distance est sûre.':L<g.Lc?'Trop près : recyclage thermique, l’eau pompée se refroidit et le rendement chute.':'Très loin : sûr, mais les tuyaux et la parcelle coûtent.'}</p>`);
   }else if(st===4){
     const eq=GT.ans.eq||[];if(!GT.ans.sol||[0,1,2].some(i=>eq[i]===undefined)){gtToast('Choisis une solution et réponds aux trois questions.');return}
-    const ps=GT.ans.sol===g.best?8:0,pq=GT_QCM.reduce((a,q,i)=>a+(q.o[eq[i]][1]?4:0),0);pts=ps+pq;
-    const why=g.pol?'la nappe est polluée : le doublet pomperait et déplacerait la pollution':g.Q>g.Qmax?`la nappe ne fournit pas ${gtF(g.Q,0)} m³/h (au plus ${gtF(g.Qmax,0)} m³/h)`:g.Lc>GT_LMAX?`il faudrait écarter les puits de ${gtF(g.Lc,0)} m, plus que les ${GT_LMAX} m disponibles`:'la nappe fournit le débit nécessaire, les puits tiennent dans l’espace disponible et aucune pollution n’est connue';
-    fb=box(`<p class="rc1">Solution attendue : ${g.best==='doublet'?'doublet sur nappe':'champ de sondes'}, parce que ${why}. ${ps?'Bon choix.':'Ce n’est pas ton choix.'}</p>`+GT_QCM.map((q,i)=>{const o=q.o[eq[i]],bon=q.o.find(x=>x[1]);return `<p class="rc1"><b>Risque ${i+1} : ${o[1]?'juste (4 / 4)':'raté (0 / 4)'}.</b> ${o[1]?o[2]:'Tu as répondu « '+o[0]+' » : '+o[2]+' Bonne réponse : '+bon[0]+'. '+bon[2]}</p>`}).join(''));
+    const ps=GT.ans.sol===g.best?8:0,Q5=gtQs(),pq=Q5.reduce((a,q,i)=>a+(q.o[eq[i]][1]?4:0),0);pts=ps+pq;
+    const why=g.pol?'la nappe est polluée : le doublet pomperait et déplacerait la pollution':g.Q>g.Qmax?`la nappe ne fournit pas ${gtF(g.Q,0)} m³/h (au plus ${gtF(g.Qmax,0)} m³/h)`:g.Lc>GT_LMAX?`il faudrait écarter les puits de ${gtF(g.Lc,0)} m, plus que les ${GT_LMAX} m disponibles`:g.best==='sondes'?'le doublet serait possible, mais il coûte plus cher sur 20 ans':'la nappe le permet sans risque et le doublet coûte moins cher sur 20 ans';
+    fb=box(`<p class="rc1">Solution attendue : ${g.best==='doublet'?'doublet sur nappe':'champ de sondes'}, parce que ${why}. ${ps?'Bon choix.':'Ce n’est pas ton choix.'}</p><p class="rc1">${gtCout(g)}</p>`+Q5.map((q,i)=>{const o=q.o[eq[i]],bon=q.o.find(x=>x[1]);return `<p class="rc1"><b>Risque ${i+1} : ${o[1]?'juste (4 / 4)':'raté (0 / 4)'}.</b> ${o[1]?o[2]:'Tu as répondu « '+o[0]+' » : '+o[2]+' Bonne réponse : '+bon[0]+'. '+bon[2]}</p>`}).join(''));
   }
   GT.sc[st]=pts;GT.fb[st]=fb;GT.ph='r';gtView();
 }
