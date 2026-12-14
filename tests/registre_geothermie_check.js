@@ -7,7 +7,7 @@ try{execFileSync('node',[path.join(__dirname,'..','tools','gen_registre_gth.js')
 const b=await chromium.launch();const p=await b.newPage({viewport:{width:390,height:844}});const errs=[];p.on('pageerror',e=>errs.push(e.message));
 await p.goto('file://'+path.resolve(__dirname,'..',f));await p.evaluate(()=>localStorage.clear());
 const d=await p.evaluate(()=>{const out=[],R={};for(const r of GT_REG){R[r.k]=r;if(!GT_ST[r.st])out.push('statut inconnu '+r.k);if((r.st==='aligné'||r.st==='ajusté')&&!r.src.length&&r.k!=='rhoc')out.push('ligne sans source '+r.k);for(const [,u] of r.src)if(!/^https:\/\//.test(u))out.push('lien invalide '+r.k);if(/—/.test(JSON.stringify(r)))out.push('tiret cadratin '+r.k)}
- const need=['gmi_prof','gmi_puis','gmi_debit','zones','zones_part','espacement','ql','trt','cop','besoin','cout_sonde','cout_doublet','duree','dT','Lc','rhoc','gypse','lambda'];for(const k of need)if(!R[k])out.push('ligne absente '+k);
+ const need=['gradient','tsurf','horner','tlim','recharge','rb','derive','gmi_prof','gmi_puis','gmi_debit','zones','zones_part','espacement','ql','trt','cop','besoin','cout_sonde','cout_doublet','duree','dT','Lc','rhoc','gypse','lambda'];for(const k of need)if(!R[k])out.push('ligne absente '+k);
  let maxPs=0,maxQ=0,z={vert:0,orange:0,rouge:0},n=0,cop=new Set(),pmin=1e9,pmax=0,lmin=9,lmax=0;
  for(let s=1000;s<2000;s++){const g=gtGen(s);n++;maxPs=Math.max(maxPs,g.Ps);maxQ=Math.max(maxQ,g.Q);z[g.zone]++;cop.add(g.COP);pmin=Math.min(pmin,g.p);pmax=Math.max(pmax,g.p);lmin=Math.min(lmin,g.lam);lmax=Math.max(lmax,g.lam);
   if(gtCap(g.W,g.Dp,gtEspOpt(Math.max(...g.Hok)))<Math.ceil(g.L/Math.max(...g.Hok)))out.push('parcelle trop petite pour l’espacement réglementaire '+s)}

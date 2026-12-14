@@ -1,10 +1,10 @@
 # Registre des constantes de la géothermie (V0.1)
 
-Document généré par `tools/gen_registre_gth.js` à partir du bloc `GT_REG` de SSP_Diagnostic_V1.74.html : ne pas le modifier à la main.
+Document généré par `tools/gen_registre_gth.js` à partir du bloc `GT_REG` de SSP_Diagnostic_V1.75.html : ne pas le modifier à la main.
 
 Chaque ligne compare une valeur du jeu à un repère publié. Les repères viennent de recherches faites en décembre 2026, souvent dans des sources secondaires (rapports régionaux, sites commerciaux) : un spécialiste doit les relire. Statuts : **aligné** (valeur du jeu dans la fourchette publiée), **ajusté** (modifiée pour s'aligner), **simplifié** (écart assumé et dit), **non sourcé** (aucun repère trouvé).
 
-Bilan : 9 alignées, 1 ajustées, 2 simplifiées, 6 non sourcées.
+Bilan : 11 alignées, 1 ajustées, 4 simplifiées, 9 non sourcées.
 
 | Constante | Valeur du jeu | Repère | Statut | Sources | Remarque |
 |---|---|---|---|---|---|
@@ -25,6 +25,13 @@ Bilan : 9 alignées, 1 ajustées, 2 simplifiées, 6 non sourcées.
 | Distance critique du doublet | L = 2Q ÷ (π K i b) | les variables (Q, b, K, i, L) sont celles de Casasso et Sethi (2015) ; la formule n’a pas été relue | non sourcé | [Casasso et Sethi, Renewable Energy, 2015](https://iris.polito.it/bitstream/11583/2583144/1/CasassoSethi_RENENE_2015.pdf) |  |
 | Capacité thermique volumique de l’eau | 4 180 kJ/(m³·K) | 4,18 MJ/(m³·K) vers 15 °C | aligné | aucune | Constante physique. |
 | Marge au-dessus du gypse | 10 m | aucune distance publiée trouvée ; le cas de Lochwiller (anhydrite) montre le danger d’un forage qui met l’eau en contact avec ces couches | non sourcé | [Lochwiller, avis sur l’origine des désordres (DREAL Grand Est)](https://www.grand-est.developpement-durable.gouv.fr/IMG/pdf/Avis_sur_origine_desordres_Lochwiller_v2.pdf) |  |
+| Gradient géothermique (mini-jeu Horner) | 2,5 à 4 °C pour 100 m | en moyenne 3 °C pour 100 m en France | simplifié | [Note géothermie, MRAE](https://www.mrae.developpement-durable.gouv.fr/IMG/pdf/20_geothermie.pdf) | Fourchette élargie autour de la moyenne pour varier les parties. |
+| Température du sol près de la surface | 10,5 à 13 °C | 12,8 °C en moyenne sur 462 points entre 0 et 100 m ; égale à la moyenne annuelle de l’air | aligné | [Formation énergie 2014, BRGM (académie de Lyon)](https://edd.enseigne.ac-lyon.fr/spip/IMG/pdf/Formation_energie2014_BRGM.pdf) |  |
+| Correction de Horner | T = T∞ − C × log((tc + Δt) ÷ Δt), droite prolongée jusqu’au rapport 1 | même relation ; au moins trois mesures cohérentes ; incertitude réelle de plusieurs degrés | aligné | [Petrophysics, chapitre 8, université de Leeds](https://homepages.see.leeds.ac.uk/~earpwjg/PG_EN/CD%20Contents/GGL-66565%20Petrophysics%20English/Chapter%208.PDF) | Méthode surtout utilisée pour les forages profonds ; appliquée ici à une sonde test. |
+| Température minimale du fluide (mini-jeu Vingt hivers) | −3 °C | aucun repère trouvé ; les fiches d’économie d’énergie testent les PAC avec une source à 0 ou −3 °C | non sourcé | aucune |  |
+| Chaleur rendue au sol par le rafraîchissement d’été | 50 % de la chaleur prélevée en hiver | aucun repère trouvé | non sourcé | aucune |  |
+| Résistance thermique du forage | 0,1 m·K/W | aucun repère trouvé | non sourcé | aucune |  |
+| Modèle de dérive sur vingt hivers | chute liée à la puissance par mètre, plus dérive en logarithme du temps liée à l’énergie nette par mètre | aucun repère : un bureau d’études simule le champ (fonctions g) | simplifié | aucune | Coefficients choisis pour que le jeu soit lisible, pas pour reproduire un logiciel de dimensionnement. |
 | Conductivité thermique du terrain | 1,5 à 3,2 W/(m·K) | non relu ; tableau des conductivités par roche repéré | non sourcé | [Conductivités des roches, LGB Rhénanie-Palatinat](https://www.lgb-rlp.de/de/fachthemen/geothermie-in-rheinlandpfalz/waermeleitfaehigkeiten.html) |  |
 
 Le même registre s'affiche dans le jeu, sous le menu du dossier de géothermie (« D’où viennent les valeurs ? »). Le test tests/registre_geothermie_check.js vérifie que les valeurs du jeu restent dans les fourchettes des lignes alignées ou ajustées.

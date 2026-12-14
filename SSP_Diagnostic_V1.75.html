@@ -169,6 +169,7 @@ canvas{scroll-margin-top:150px}
 .gl{display:flex;gap:9px;align-items:center;font-size:13.5px;margin:5px 0}
 #guideB h3{font-size:15px;margin:14px 0 4px}#guideB p,#guideB li{font-size:13.5px;line-height:1.45}#guideB ul,#guideB ol{padding-left:20px;margin:4px 0}
 details.panel>summary{cursor:pointer;font-weight:600;min-height:32px;display:flex;align-items:center}
+@keyframes gmUp{from{opacity:0;transform:scaleY(.2)}to{opacity:1;transform:none}}.gmBar{transform-box:fill-box;transform-origin:50% 0;animation:gmUp .35s ease-out both}@media (prefers-reduced-motion:reduce){.gmBar{animation:none}}
 #mini,#aud,#hyd,#gth{position:fixed;inset:0;z-index:80;background:var(--bg);overflow:auto;padding:env(safe-area-inset-top,0px) max(16px,env(safe-area-inset-right,0px)) env(safe-area-inset-bottom,0px) max(16px,env(safe-area-inset-left,0px))}
 .miniin{max-width:520px;margin:0 auto;padding:12px 0 28px}.minih{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
 .msvg{width:100%;max-width:460px;display:block;background:var(--map);border:1px solid var(--line);border-radius:10px;touch-action:manipulation;user-select:none}
@@ -2047,7 +2048,7 @@ function geoGlossaire(){
   if(!GEO_GLOS)return btn;
   return `<div id="geoGlossaire" style="position:fixed;inset:0;background:var(--panel);z-index:20;overflow:auto;padding:16px 16px 76px"><h2>Glossaire</h2><p class="mut" style="font-size:12.5px">Définitions simplifiées, à faire valider par un géotechnicien et un hydrogéologue. Les normes d’essai ne sont pas citées : elles seront ajoutées après relecture.</p>${GEO_GLOS_SECTIONS.map(g=>`<details${g[2]?' open':''} style="margin:10px 0"><summary style="font-weight:700;font-size:15px;cursor:pointer">${g[0]} (${g[1].length})</summary><dl style="margin:0">${g[1].map(t=>`<dt style="font-weight:700;margin-top:10px">${t[0]}</dt><dd style="margin:2px 0 0;font-size:13.5px">${t[1]}</dd>`).join('')}</dl></details>`).join('')}</div>`+btn}
 /* ---- V1.51 : zones peu informées, leçon par sondage, lien de retour ---- */
-const GEO_VER='V1.74';
+const GEO_VER='V1.75';
 function ofZones(emprises,pts){ // cases de 5 m des emprises situées à plus de GEO_MAILLE de tout sondage : ne dépend que des emprises et des sondages posés
   const out=[];if(!pts.length)return out;
   for(const e of emprises)for(let x=Math.floor(e.x/OF_CELL)*OF_CELL;x<e.x+e.w;x+=OF_CELL)for(let y=Math.floor(e.y/OF_CELL)*OF_CELL;y<e.y+e.h;y+=OF_CELL){
@@ -2600,6 +2601,13 @@ const GT_REG=[
  {k:'Lc',nom:'Distance critique du doublet',jeu:'L = 2Q ÷ (π K i b)',rep:'les variables (Q, b, K, i, L) sont celles de Casasso et Sethi (2015) ; la formule n’a pas été relue',st:'non sourcé',src:[['Casasso et Sethi, Renewable Energy, 2015','https://iris.polito.it/bitstream/11583/2583144/1/CasassoSethi_RENENE_2015.pdf']]},
  {k:'rhoc',nom:'Capacité thermique volumique de l’eau',jeu:'4 180 kJ/(m³·K)',rep:'4,18 MJ/(m³·K) vers 15 °C',st:'aligné',src:[],note:'Constante physique.'},
  {k:'gypse',nom:'Marge au-dessus du gypse',jeu:'10 m',rep:'aucune distance publiée trouvée ; le cas de Lochwiller (anhydrite) montre le danger d’un forage qui met l’eau en contact avec ces couches',st:'non sourcé',src:[['Lochwiller, avis sur l’origine des désordres (DREAL Grand Est)','https://www.grand-est.developpement-durable.gouv.fr/IMG/pdf/Avis_sur_origine_desordres_Lochwiller_v2.pdf']]},
+ {k:'gradient',nom:'Gradient géothermique (mini-jeu Horner)',jeu:'2,5 à 4 °C pour 100 m',rep:'en moyenne 3 °C pour 100 m en France',st:'simplifié',src:[['Note géothermie, MRAE','https://www.mrae.developpement-durable.gouv.fr/IMG/pdf/20_geothermie.pdf']],note:'Fourchette élargie autour de la moyenne pour varier les parties.'},
+ {k:'tsurf',nom:'Température du sol près de la surface',jeu:'10,5 à 13 °C',rep:'12,8 °C en moyenne sur 462 points entre 0 et 100 m ; égale à la moyenne annuelle de l’air',st:'aligné',src:[['Formation énergie 2014, BRGM (académie de Lyon)','https://edd.enseigne.ac-lyon.fr/spip/IMG/pdf/Formation_energie2014_BRGM.pdf']]},
+ {k:'horner',nom:'Correction de Horner',jeu:'T = T∞ − C × log((tc + Δt) ÷ Δt), droite prolongée jusqu’au rapport 1',rep:'même relation ; au moins trois mesures cohérentes ; incertitude réelle de plusieurs degrés',st:'aligné',src:[['Petrophysics, chapitre 8, université de Leeds','https://homepages.see.leeds.ac.uk/~earpwjg/PG_EN/CD%20Contents/GGL-66565%20Petrophysics%20English/Chapter%208.PDF']],note:'Méthode surtout utilisée pour les forages profonds ; appliquée ici à une sonde test.'},
+ {k:'tlim',nom:'Température minimale du fluide (mini-jeu Vingt hivers)',jeu:'−3 °C',rep:'aucun repère trouvé ; les fiches d’économie d’énergie testent les PAC avec une source à 0 ou −3 °C',st:'non sourcé',src:[]},
+ {k:'recharge',nom:'Chaleur rendue au sol par le rafraîchissement d’été',jeu:'50 % de la chaleur prélevée en hiver',rep:'aucun repère trouvé',st:'non sourcé',src:[]},
+ {k:'rb',nom:'Résistance thermique du forage',jeu:'0,1 m·K/W',rep:'aucun repère trouvé',st:'non sourcé',src:[]},
+ {k:'derive',nom:'Modèle de dérive sur vingt hivers',jeu:'chute liée à la puissance par mètre, plus dérive en logarithme du temps liée à l’énergie nette par mètre',rep:'aucun repère : un bureau d’études simule le champ (fonctions g)',st:'simplifié',src:[],note:'Coefficients choisis pour que le jeu soit lisible, pas pour reproduire un logiciel de dimensionnement.'},
  {k:'lambda',nom:'Conductivité thermique du terrain',jeu:'1,5 à 3,2 W/(m·K)',rep:'non relu ; tableau des conductivités par roche repéré',st:'non sourcé',src:[['Conductivités des roches, LGB Rhénanie-Palatinat','https://www.lgb-rlp.de/de/fachthemen/geothermie-in-rheinlandpfalz/waermeleitfaehigkeiten.html']]}];
 const GT_ST={'aligné':'#3F7A3A','ajusté':'#2E5FA3','simplifié':'#A8741A','non sourcé':'#A8452B'};
 function gtRegHtml(){
@@ -2613,7 +2621,7 @@ function gtHome(){
   GT=null;$('gth').scrollTop=0;
   $('gthB').innerHTML=`<h2>Dossier de géothermie</h2><p class="mut" style="font-size:13.5px;margin:0 0 10px;text-align:justify">Un maître d’ouvrage veut chauffer un bâtiment avec la chaleur du sous-sol, entre la surface et 250 m de profondeur. Cinq missions à la suite : le besoin du bâtiment, un test de réponse thermique, un champ de sondes, un doublet sur nappe, puis le choix de la solution et ses risques. Chaque mission rapporte 20 points. Une calculatrice est utile. Les valeurs du jeu attendent la relecture d’un spécialiste.</p>
   <div class="btns"><button class="btn pri" data-gt="new">Ouvrir un dossier</button><span class="mut" style="align-self:center;font-size:13px">Meilleur score : ${gtBest()}</span></div>
-  <p class="mut" style="font-size:13px;margin:12px 0 4px">Code d’un camarade</p><div class="prog"><input class="inp" id="gtCode" placeholder="GTH-${GT_VER}-1234"><button class="btn" data-gt="code">Ouvrir ce dossier</button></div><p id="gtErr" class="mut" style="color:var(--bad);font-size:13px" hidden>Code non reconnu. Format attendu : GTH-${GT_VER}-1234.</p>`+gtRegHtml();
+  <p class="mut" style="font-size:13px;margin:12px 0 4px">Code d’un camarade</p><div class="prog"><input class="inp" id="gtCode" placeholder="GTH-${GT_VER}-1234"><button class="btn" data-gt="code">Ouvrir ce dossier</button></div><p id="gtErr" class="mut" style="color:var(--bad);font-size:13px" hidden>Code non reconnu. Format attendu : GTH-${GT_VER}-1234.</p><div class="btns" style="margin-top:10px"><button class="btn" data-gt="mini">Mini-jeux de géothermie</button></div>`+gtRegHtml();
 }
 function gtNew(seed){seed=seed||Math.floor(Math.random()*90000)+1000;GT={seed,g:gtGen(seed),step:0,ph:'q',sc:[0,0,0,0,0],ans:{},fb:{}};gtView()}
 function gtHead(){
@@ -2790,7 +2798,9 @@ function gtEnd(){
 }
 function gtKeep(ids){const v={};ids.forEach(i=>{const e=$(i);if(e)v[i]=e.value});const top=$('gth').scrollTop;gtView();ids.forEach(i=>{if(v[i]&&$(i))$(i).value=v[i]});$('gth').scrollTop=top}
 function gtAct(a,t){
+  if(/^(mini$|m:|hok$|fn:|fc$|fgo$|z:|znext$)/.test(a)){gmAct(a,t);return}
   switch(a){
+    case 'openmini':gtOpen();gmHome();break;
     case 'open':gtOpen();break;
     case 'close':gtClose();break;
     case 'home':gtHome();break;
@@ -2811,9 +2821,146 @@ document.addEventListener('input',e=>{
   if(e.target.id==='gtN'){const n=Math.round(hyNum('gtN')||0);GT.ans.n=n;const w=$('gtChW');if(w)w.innerHTML=gtChamp(g,n,GT.ans.e||0,GT.ans.H||0)}
   if(e.target.id==='gtDL'){const L=hyNum('gtDL');GT.ans.L=L;const w=$('gtDbW');if(w)w.innerHTML=gtDoublet(g,GT.ans.dir,L,false)}
 });
+/* ---- V1.75 : mini-jeux de géothermie (notés sur 20, meilleur score mémorisé). Valeurs de jeu : voir le registre GT_REG. ---- */
+let GM=null;
+const GM_N={horner:'Température vraie du sol',frise:'Vingt hivers',zonage:'Zonage express'};
+const GM_D={horner:'3 min · calcul · correction de Horner',frise:'3 min · dimensionner un champ de sondes pour qu’il tienne 20 ans',zonage:'2 min · téléphone · quelle démarche pour quel forage ?'};
+const GT_TLIM=-3;   // température minimale du fluide admise (°C), valeur de jeu
+const GT_RECH=0.5;  // part de la chaleur prélevée rendue au sol par le rafraîchissement d’été, valeur de jeu
+const GT_RB=0.1;    // résistance thermique du forage (m·K/W), valeur de jeu
+const GT_HF=150;    // profondeur des sondes dans Vingt hivers (m)
+function gmBest(id){return parseInt(lsGet('ssp_gtm_'+id)||'0')||0}
+function gmSave(id,v){try{if(v>gmBest(id))lsSet('ssp_gtm_'+id,String(v))}catch(e){}}
+function gmHome(){
+  GM=null;$('gth').scrollTop=0;
+  $('gthB').innerHTML=`<h2>Mini-jeux de géothermie</h2><p class="mut" style="font-size:13.5px;margin:0 0 10px;text-align:justify">Trois exercices courts, notés sur 20. Les valeurs du jeu sont listées dans le registre du dossier.</p>`
+  +Object.keys(GM_N).map(k=>`<section class="dom" style="margin:8px 0"><h2>${GM_N[k]}</h2><p class="mut" style="font-size:12.5px;margin:2px 0 8px">${GM_D[k]} · meilleur score : ${gmBest(k)} / 20</p><button class="btn pri" data-gt="m:${k}" style="width:100%">Jouer</button></section>`).join('')
+  +`<div class="btns" style="margin-top:10px"><button class="btn" data-gt="home">Dossier de géothermie</button></div>`;
+}
+function gmFin(pts,txt){
+  gmSave(GM.id,pts);
+  return `<div class="panel" style="margin:10px 0 0"><div class="score" style="font-size:28px">${pts}<span class="mut" style="font-size:16px"> / 20</span></div>${txt}<div class="btns" style="margin-top:8px"><button class="btn pri" data-gt="m:${GM.id}">Rejouer</button><button class="btn" data-gt="mini">Mini-jeux</button></div></div>`;
+}
+/* --- 1. Température vraie du sol (Horner) --- */
+function gmHornerGen(seed){
+  const r=mulberry(seed*7+3),U=(a,b)=>a+r()*(b-a),g={seed};
+  g.Ts=Math.round(U(10.5,13)*10)/10;g.G=Math.round(U(2.5,4)*10)/10;g.D=[120,150,180,200][Math.floor(r()*4)];
+  g.Tinf=g.Ts+g.G*g.D/100;g.tc=Math.round(U(4,8)*2)/2;g.m=U(2.5,5);g.dt=[2,4,6,9,12];
+  g.x=g.dt.map(t=>Math.log10((g.tc+t)/t));g.T=g.x.map(x=>Math.round((g.Tinf-g.m*x+0.04*(r()-0.5))*100)/100);
+  const n=g.x.length,mx=g.x.reduce((a,b)=>a+b)/n,my=g.T.reduce((a,b)=>a+b)/n;let sxy=0,sxx=0;for(let i=0;i<n;i++){sxy+=(g.x[i]-mx)*(g.T[i]-my);sxx+=(g.x[i]-mx)**2}
+  g.pente=sxy/sxx;g.Tfit=my-g.pente*mx;g.Gfit=(g.Tfit-g.Ts)/g.D*100;
+  return g;
+}
+function gmHornerSvg(g,ligne){
+  const W=360,H=200,mx=42,my=14,rmax=Math.max(...g.dt.map(t=>(g.tc+t)/t)),xmax=Math.log10(Math.ceil(rmax)),lo=Math.floor(Math.min(...g.T)-0.5),hi=Math.ceil(g.Tinf+0.6);
+  const X=x=>mx+x/xmax*(W-mx-14),Y=v=>H-30-(v-lo)/(hi-lo)*(H-30-my);let s='';
+  for(let i=0;i<=4;i++){const v=lo+(hi-lo)*i/4;s+=`<line x1="${mx}" y1="${Y(v)}" x2="${W-14}" y2="${Y(v)}" stroke="var(--line)" stroke-width=".7"/><text x="${mx-5}" y="${Y(v)+3}" font-size="9.5" fill="var(--mute)" text-anchor="end">${gtF(v,1)}</text>`}
+  for(let k=1;k<=Math.ceil(rmax);k++){const x=Math.log10(k);s+=`<line x1="${X(x)}" y1="${my}" x2="${X(x)}" y2="${H-30}" stroke="var(--line)" stroke-width="${k===1?1.2:.5}"/>`;if(k<=4||k===Math.ceil(rmax))s+=`<text x="${X(x)}" y="${H-16}" font-size="10" fill="var(--ink)" text-anchor="middle">${k}</text>`}
+  s+=`<text x="${(mx+W-14)/2}" y="${H-3}" font-size="10" fill="var(--mute)" text-anchor="middle">rapport (tc + Δt) ÷ Δt, échelle logarithmique</text><text x="12" y="${(my+H-30)/2}" font-size="10" fill="var(--mute)" text-anchor="middle" transform="rotate(-90 12 ${(my+H-30)/2})">température (°C)</text>`;
+  s+=`<line x1="${mx}" y1="${H-30}" x2="${W-14}" y2="${H-30}" stroke="var(--ink)"/><line x1="${mx}" y1="${my}" x2="${mx}" y2="${H-30}" stroke="var(--ink)"/>`;
+  if(ligne)s+=`<line x1="${X(0)}" y1="${Y(g.Tfit)}" x2="${X(xmax)}" y2="${Y(g.Tfit+g.pente*xmax)}" stroke="var(--bad)" stroke-width="1.6" stroke-dasharray="5 3"/><circle cx="${X(0)}" cy="${Y(g.Tfit)}" r="5" fill="none" stroke="var(--bad)" stroke-width="2"/><text x="${X(0)+8}" y="${Y(g.Tfit)-6}" font-size="10" fill="var(--bad)" font-weight="700">${gtF(g.Tfit,1)} °C</text>`;
+  g.x.forEach((x,k)=>{s+=`<circle cx="${X(x)}" cy="${Y(g.T[k])}" r="4.5" fill="#C2571A" stroke="var(--panel)" stroke-width="1.2"/>`});
+  return hySvg(W,H,`<g id="gmHs">${s}</g>`,'Diagramme de Horner : température en fonction du rapport des temps');
+}
+function gmHornerView(){
+  const g=GM.g;let h=`<h2>${GM_N.horner}</h2>`;
+  h+=gtP(`On vient de forer une sonde test jusqu’à ${g.D} m. Pendant ${gtF(g.tc,1)} heures, la boue de forage a circulé et a refroidi le fond du trou. On mesure la température au fond à plusieurs moments après l’arrêt de la circulation. La température moyenne de l’air sur l’année, qui est celle du sol près de la surface, est de ${gtF(g.Ts,1)} °C.`);
+  h+=`<div class="tw" style="overflow-x:auto"><table style="border-collapse:collapse;font-size:13.5px"><tr><th style="text-align:left;padding:3px 6px">Δt après l’arrêt (h)</th>${g.dt.map(t=>`<td style="padding:3px 6px">${t}</td>`).join('')}</tr><tr><th style="text-align:left;padding:3px 6px">Température (°C)</th>${g.T.map(v=>`<td style="padding:3px 6px">${gtF(v,2)}</td>`).join('')}</tr></table></div>`;
+  h+=gmHornerSvg(g,GM.ph==='r');
+  h+=gtAide(`Méthode de Horner : la température mesurée suit T = T∞ − C × log((tc + Δt) ÷ Δt), avec tc la durée de circulation. Sur ce diagramme, les points s’alignent ; on prolonge la droite jusqu’au rapport 1 (temps infini) pour lire la température vraie du terrain T∞. Le gradient géothermique vaut (T∞ − température de surface) ÷ profondeur, exprimé en °C pour 100 m.`);
+  if(GM.ph==='q')h+=gtField('gmT','Température vraie au fond T∞ (°C)','')+gtField('gmG','Gradient géothermique (°C pour 100 m)','par exemple 3,1')+`<div class="btns"><button class="btn pri" data-gt="hok">Valider</button></div>`;
+  else h+=GM.fb;
+  $('gthB').innerHTML=h;
+}
+function gmHornerOk(){
+  const g=GM.g,T=hyNum('gmT'),G=hyNum('gmG');if(T===null||G===null){gtToast('Entre la température et le gradient.');return}
+  const eT=Math.abs(T-g.Tfit),pT=eT<=0.3?10:eT<=0.8?5:0;
+  const refG=(T-g.Ts)/g.D*100;let pG=gtNote(G,g.Gfit,0.05,0.15,10,5);if(!pG&&Math.abs(G-refG)<=Math.abs(refG)*0.05)pG=5;
+  const brut=g.T[g.T.length-1];
+  GM.ph='r';GM.fb=gmFin(pT+pG,`<p class="rc1">Droite prolongée jusqu’au rapport 1 : T∞ = ${gtF(g.Tfit,2)} °C. ${pT===10?'Juste.':pT===5?'Approché.':'Écart trop grand.'} La dernière mesure (${gtF(brut,2)} °C) sous-estime encore la vraie température de ${gtF(g.Tfit-brut,2)} °C : la boue a laissé le fond du trou plus froid.</p><p class="rc1">Gradient : (${gtF(g.Tfit,2)} − ${gtF(g.Ts,1)}) ÷ ${g.D} × 100 = ${gtF(g.Gfit,2)} °C pour 100 m. En France, la moyenne est d’environ 3 °C pour 100 m. ${Math.abs(G-g.Gfit)>g.Gfit*0.15&&Math.abs(G*100-g.Gfit)<g.Gfit*0.15?'Attention : le gradient se donne pour 100 m, pas par mètre.':''}</p><p class="rc1">Pour la géothermie de surface, ce gradient compte peu : entre 0 et 200 m, le sol ne gagne que quelques degrés. Une sonde de 200 m voit pourtant un terrain un peu plus chaud qu’une sonde de 100 m.</p>`);
+  gmHornerView();
+}
+/* --- 2. Vingt hivers (dérive thermique d’un champ de sondes) --- */
+function gmFriseGen(seed){
+  const r=mulberry(seed*11+5),U=(a,b)=>a+r()*(b-a),g={seed};
+  g.lam=Math.round(U(1.6,3)*10)/10;g.h=[1200,1800,2400][Math.floor(r()*3)];g.froid=r()<0.5;g.Ts=Math.round(U(11,13)*10)/10;g.G=3;
+  g.T0=g.Ts+g.G*GT_HF/2/100;
+  for(let k=0;k<40;k++){g.Ps=Math.round(U(30,110));const a=gmFriseMin(g,false),b=gmFriseMin(g,true);if(a>=6&&a<=40&&b>=4)break}
+  g.nmin=gmFriseMin(g,false);g.nminC=gmFriseMin(g,true);
+  return g;
+}
+// température minimale du fluide chaque hiver (modèle de jeu, à valider) : chute instantanée liée à la puissance par mètre, plus dérive lente liée à l’énergie nette prélevée par mètre
+function gmFrise(g,n,froid){
+  const L=n*GT_HF,q=g.Ps*1000/L,E=g.Ps*g.h/L*(froid?1-GT_RECH:1);
+  const dTs=q*(0.8/(2*Math.PI*g.lam)+GT_RB);
+  return Array.from({length:20},(_,y)=>Math.round((g.T0-dTs-0.1*E/g.lam*Math.log(2+y))*10)/10);
+}
+function gmFriseMin(g,froid){for(let n=1;n<=80;n++)if(gmFrise(g,n,froid).every(t=>t>=GT_TLIM))return n;return 99}
+function gmFriseSvg(g,T){
+  const W=360,H=190,mx=36,my=12,lo=-8,hi=Math.ceil(g.T0),X=i=>mx+4+i*((W-mx-12)/20),Y=v=>my+(hi-Math.max(lo,Math.min(hi,v)))/(hi-lo)*(H-40-my);let s='';
+  for(const v of [hi,0,GT_TLIM,lo])s+=`<line x1="${mx}" y1="${Y(v)}" x2="${W-8}" y2="${Y(v)}" stroke="${v===GT_TLIM?'var(--bad)':'var(--line)'}" stroke-width="${v===GT_TLIM?1.4:.7}" ${v===GT_TLIM?'stroke-dasharray="5 3"':''}/><text x="${mx-4}" y="${Y(v)+3}" font-size="9.5" fill="${v===GT_TLIM?'var(--bad)':'var(--mute)'}" text-anchor="end">${v} °C</text>`;
+  if(T)T.forEach((t,i)=>{const ok=t>=GT_TLIM,bw=(W-mx-12)/20-3;s+=`<rect class="gmBar" style="animation-delay:${i*60}ms" x="${X(i)}" y="${Math.min(Y(t),Y(0))}" width="${bw}" height="${Math.max(2,Math.abs(Y(t)-Y(0)))}" fill="${ok?'#2b7bb5':'var(--bad)'}"/>`;if(i%5===4||i===0)s+=`<text x="${X(i)+bw/2}" y="${H-24}" font-size="9.5" text-anchor="middle" fill="var(--ink)">${i+1}</text>`});
+  s+=`<text x="${(mx+W)/2}" y="${H-8}" font-size="10" text-anchor="middle" fill="var(--mute)">hiver n°, température la plus basse du fluide</text>`;
+  return hySvg(W,H,`<g id="gmFr">${s}</g>`,'Température minimale du fluide sur vingt hivers');
+}
+function gmFriseView(){
+  const g=GM.g,n=GM.n,L=n*GT_HF;let h=`<h2>${GM_N.frise}</h2>`;
+  h+=gtP(`Un bâtiment demande ${gtF(g.Ps,0)} kW au sous-sol, ${gtF(g.h,0)} heures par an. Le terrain a une conductivité λ = ${gtF(g.lam,1)} W/(m·K) et une température de ${gtF(g.T0,1)} °C en moyenne sur la hauteur des sondes. Chaque sonde descend à ${GT_HF} m. ${g.froid?'Le bâtiment a besoin de fraîcheur en été : la pompe à chaleur peut renvoyer cette chaleur dans le sol.':'Le bâtiment n’a pas besoin de fraîcheur en été : rien ne recharge le sol.'} Chaque hiver, le fluide des sondes descend plus bas, et le sol se refroidit d’année en année. Si le fluide passe sous ${GT_TLIM} °C, la pompe à chaleur se met en sécurité : le chauffage s’arrête.`);
+  h+=gtAide('Choisis le nombre de sondes le plus petit qui tient vingt hivers : chaque sonde de plus coûte environ 10 000 €. La note récompense un champ qui tient, sans sondes en trop.');
+  h+=`<div class="btns" style="align-items:center;margin:6px 0"><button class="btn" data-gt="fn:-1" aria-label="Une sonde de moins">−</button><b id="gmN" style="min-width:150px;text-align:center">${n} sondes · ${gtF(L,0)} m</b><button class="btn" data-gt="fn:1" aria-label="Une sonde de plus">+</button></div>`;
+  if(g.froid)h+=`<div class="btns"><button class="btn${GM.froid?' pri':''}" data-gt="fc" aria-pressed="${!!GM.froid}">Rafraîchissement d’été : ${GM.froid?'oui':'non'}</button></div>`;
+  h+=`<div id="gmFrW">${gmFriseSvg(g,GM.T)}</div>`;
+  h+=`<div class="btns"><button class="btn pri" data-gt="fgo">${GM.ph==='q'?'Lancer les vingt hivers':'Relancer (hors note)'}</button></div>`;
+  if(GM.ph==='r')h+=GM.fb;
+  $('gthB').innerHTML=h;
+}
+function gmFriseGo(){
+  const g=GM.g,T=gmFrise(g,GM.n,!!GM.froid);GM.T=T;const k=T.findIndex(t=>t<GT_TLIM);
+  if(GM.ph==='r'){gmFriseView();return}
+  const best=g.froid?g.nminC:g.nmin;let pts;
+  if(k>=0)pts=Math.round(6*k/20);else{const eff=best/GM.n;pts=10+Math.round(10*Math.max(0,Math.min(1,(eff-0.6)/0.4)))}
+  GM.ph='r';
+  GM.fb=gmFin(pts,`<p class="rc1">${k>=0?`Le chauffage s’arrête pendant l’hiver ${k+1} : le fluide descend à ${gtF(T[k],1)} °C. Trop peu de sondes pour cette énergie : le sol s’épuise.`:`Le champ tient vingt hivers (fluide au plus bas : ${gtF(T[19],1)} °C).`}</p><p class="rc1">Le plus petit champ qui tient : ${best} sondes (${gtF(best*GT_HF,0)} m)${g.froid?` avec le rafraîchissement d’été, ${g.nmin} sondes sans`:''}. ${g.froid&&!GM.froid?'Tu n’as pas utilisé le rafraîchissement d’été : rendre au sol la chaleur de l’été le recharge et permet un champ plus court.':''} ${k<0&&GM.n>best?`Tu as posé ${GM.n-best} sonde${GM.n-best>1?'s':''} de trop, soit environ ${gtF((GM.n-best)*10,0)} k€.`:''}</p><p class="rc1">Modèle de jeu simplifié, à valider : chute de température liée à la puissance par mètre, plus une dérive qui grandit avec le logarithme du temps et avec l’énergie nette prélevée par mètre.</p>`);
+  gmFriseView();
+}
+/* --- 3. Zonage express --- */
+const GM_ZT=['Déclaration seule','Déclaration avec l’attestation d’un expert agréé','Autorisation au titre du code minier'];
+function gmZoneGen(seed){
+  const r=mulberry(seed*13+9),pick=a=>a[Math.floor(r()*a.length)],cas=[];
+  const forces=['vert','orange','rouge','prof','puis','debit','vert','orange'];
+  for(let i=0;i<8;i++){const f=forces[i],c={zone:pick(['vert','vert','orange']),type:r()<0.5?'sondes':'doublet',H:pick([80,120,150,190]),P:pick([40,90,150,300]),Q:pick([15,30,60])};
+    if(f==='vert'||f==='orange'||f==='rouge')c.zone=f;if(f==='prof')c.H=pick([230,260]);if(f==='puis')c.P=pick([550,700]);if(f==='debit'){c.type='doublet';c.Q=pick([90,120])}
+    cas.push(c)}
+  for(let i=7;i>0;i--){const j=Math.floor(r()*(i+1));[cas[i],cas[j]]=[cas[j],cas[i]]}
+  return cas;
+}
+function gmZoneRep(c){const why=[];if(c.zone==='rouge')why.push('zone rouge');if(c.H>GT_GMI)why.push('plus de 200 m');if(c.P>=500)why.push('500 kW ou plus');if(c.type==='doublet'&&c.Q>=80)why.push('80 m³/h ou plus');
+  if(why.length)return [2,why.join(', ')];return c.zone==='orange'?[1,'zone orange, dans les limites de la minime importance']:[0,'zone verte, dans les limites de la minime importance']}
+function gmZoneView(){
+  const c=GM.cas[GM.i];let h=`<h2>${GM_N.zonage}</h2><p class="mono mut" style="font-size:13px;margin:0 0 6px">Cas ${GM.i+1} sur 8 · ${GM.ok} juste${GM.ok>1?'s':''}</p>`;
+  h+=`<div class="panel" style="margin:6px 0;border-left:8px solid ${GT_ZC[c.zone]}"><p style="margin:0;font-size:14.5px">${c.type==='sondes'?'Champ de sondes fermées':'Doublet sur nappe'}, zone <b>${GT_ZN[c.zone]}</b></p><p class="mut" style="margin:4px 0 0;font-size:13.5px">Profondeur ${c.H} m · puissance prélevée ${c.P} kW${c.type==='doublet'?` · débit ${c.Q} m³/h`:''}</p></div>`;
+  if(GM.ph==='q')h+=`<div class="btns" style="flex-direction:column;align-items:stretch">${GM_ZT.map((t,k)=>`<button class="btn" data-gt="z:${k}" style="text-align:left">${t}</button>`).join('')}</div>`;
+  else{const [k,why]=gmZoneRep(c);h+=`<p class="rc1" style="color:var(--${GM.last===k?'ok':'bad'});font-weight:600">${GM.last===k?'Juste.':'Raté.'} Réponse : ${GM_ZT[k]}.</p><p class="rc1">Raison : ${why}. Limites de la minime importance : moins de 200 m, moins de 500 kW, moins de 80 m³/h pour un doublet, hors zone rouge.</p><div class="btns"><button class="btn pri" data-gt="znext">${GM.i<7?'Cas suivant':'Voir la note'}</button></div>`}
+  $('gthB').innerHTML=h;
+}
+function gmAct(a,t){
+  if(a==='mini'){gmHome();return}
+  if(a.startsWith('m:')){const id=a.slice(2),seed=Math.floor(Math.random()*90000)+1000;GM={id,seed,ph:'q'};
+    if(id==='horner'){GM.g=gmHornerGen(seed);gmHornerView()}
+    if(id==='frise'){GM.g=gmFriseGen(seed);GM.n=Math.max(2,Math.round(GM.g.nmin*0.6));GM.froid=false;gmFriseView()}
+    if(id==='zonage'){GM.cas=gmZoneGen(seed);GM.i=0;GM.ok=0;gmZoneView()}
+    $('gth').scrollTop=0;return}
+  if(a==='hok'){gmHornerOk();return}
+  if(a.startsWith('fn:')){GM.n=Math.max(1,Math.min(60,GM.n+(+a.slice(3))));if(GM.ph==='q')GM.T=null;const top=$('gth').scrollTop;gmFriseView();$('gth').scrollTop=top;return}
+  if(a==='fc'){GM.froid=!GM.froid;if(GM.ph==='q')GM.T=null;const top=$('gth').scrollTop;gmFriseView();$('gth').scrollTop=top;return}
+  if(a==='fgo'){const top=$('gth').scrollTop;gmFriseGo();$('gth').scrollTop=top;return}
+  if(a.startsWith('z:')){GM.last=+a.slice(2);if(GM.last===gmZoneRep(GM.cas[GM.i])[0])GM.ok++;GM.ph='r';gmZoneView();return}
+  if(a==='znext'){if(GM.i<7){GM.i++;GM.ph='q';gmZoneView()}else{const pts=Math.round(GM.ok*2.5);$('gthB').innerHTML=`<h2>${GM_N.zonage}</h2><p class="rc1">${GM.ok} cas justes sur 8.</p>`+gmFin(pts,`<p class="rc1">La carte de zonage ne suffit pas : la profondeur, la puissance et le débit peuvent aussi faire sortir un projet de la minime importance.</p>`)}return}
+}
 function gthTheme(){
   return topBar()+`<div class="hero"><h1><svg class="lgB" viewBox="0 0 100 100" aria-hidden="true"><use href="#logoB"/></svg>Sous nos pieds</h1><p class="sub" style="margin:0 0 6px;font-weight:600">Géothermicien</p><p class="sub" style="margin:0;text-align:justify">Tu conçois le chauffage d’un bâtiment par la chaleur du sous-sol, de la surface à 250 m : cinq missions de calcul, notées sur 100.</p></div>
   <section class="dom"><h2>Dossier de cinq missions</h2><p class="mut" style="font-size:12.5px;text-align:justify">Besoin du bâtiment, test de réponse thermique, champ de sondes, doublet sur nappe, choix de la solution et risques. Un code GTH-${GT_VER}-NNNN permet de rejouer le même dossier. Valeurs de jeu en attente de relecture.</p><button class="btn pri bigGo" data-gt="open">Ouvrir le dossier</button></section>
+  <section class="dom"><h2>Mini-jeux</h2><p class="mut" style="font-size:12.5px;text-align:justify">Température vraie du sol (correction de Horner), Vingt hivers (le champ de sondes tient-il ?), Zonage express. Trois exercices de 2 à 3 minutes, notés sur 20.</p><button class="btn" data-gt="openmini" style="width:100%">Mini-jeux</button></section>
   <button class="btn" data-set="open" style="width:100%">Affichage</button>`+geoGlossaire();
 }
 

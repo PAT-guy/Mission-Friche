@@ -410,3 +410,17 @@ Changements dans le jeu :
 - Correction d'un oubli de la V1.73 : le menu du dossier et l'accueil du thème annonçaient encore 500 m.
 
 Lignes non sourcées, à faire vérifier en priorité : puissance extraite par mètre (tableaux de la VDI 4640 non consultés), coût d'un doublet, refroidissement de 5 °C, formule de la distance critique, marge au-dessus du gypse, conductivités. Tests : tests/registre_geothermie_check.js (nouveau), tests/geothermie_check.js adapté.
+
+## V1.75 : mini-jeux de la géothermie
+
+Trois mini-jeux de 2 à 4 minutes, notés sur 20, accessibles depuis l'accueil du thème et le menu du dossier. Meilleur score gardé dans le navigateur.
+
+Température vraie du sol. Une sonde de température descend dans un forage juste après la foration. Le joueur lit cinq mesures et extrapole la température d'équilibre par la méthode de Horner (température contre log((tc + Δt)/Δt), droite prolongée jusqu'à 0). Il en déduit le gradient géothermique. Température juste à 0,3 °C près : 10 points, à 0,8 °C : 5 points. Gradient : 10 ou 5 points, la moitié s'il est cohérent avec une température fausse.
+
+Vingt hivers. Le joueur choisit le nombre de sondes de 150 m et voit la température du fluide au retour de la sonde évoluer sur vingt ans. Le champ doit rester au-dessus de −3 °C. Sur un site sur deux, le bâtiment est aussi rafraîchi l'été : la moitié de la chaleur prélevée est rendue au sol, ce qui économise trois sondes en médiane. Note : 6 points au plus si le champ gèle, de 10 à 20 points s'il tient, selon l'écart avec le nombre minimal.
+
+Zonage express. Huit cas tirés au sort (zone, profondeur, puissance, type d'installation) : le joueur choisit la démarche (déclaration, déclaration avec expert agréé, autorisation). Les cas forcent au moins une zone verte, une orange, une rouge, une profondeur de plus de 200 m, une puissance de 500 kW et un doublet de 80 m³/h. 2,5 points par cas.
+
+Registre : 7 lignes ajoutées (gradient, température de surface, méthode de Horner, seuil de −3 °C, recharge d'été, résistance du forage, dérive sur vingt ans). Le modèle de Vingt hivers est un modèle de jeu : coefficients de dérive et de résistance de forage choisis pour donner des ordres de grandeur plausibles (dérive de 4 à 16 °C sur vingt ans), non sourcés. Seuil de −3 °C et part de 50 % rendue l'été également non sourcés.
+
+Tests : tests/geothermie_mini_check.js (générateurs, notation des trois jeux, menu, téléphone). Cinq mutations détectées sur cinq.
