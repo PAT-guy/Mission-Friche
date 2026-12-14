@@ -1,6 +1,7 @@
 // V1.72 : mode Géothermicien (0 à 250 m). V1.73 : énergie annuelle, zonage, coûts sur 20 ans. Générateur, notation des cinq missions, codes GTH, accès depuis l'accueil.
 const {chromium}=require('playwright');const fs=require('fs'),path=require('path');
 const f=fs.readdirSync(path.join(__dirname,'..')).filter(n=>/^SSP_Diagnostic_V\d+\.\d+\.html$/.test(n)).sort((a,b)=>{const p=s=>s.match(/V(\d+)\.(\d+)/).slice(1).map(Number),x=p(a),y=p(b);return x[0]-y[0]||x[1]-y[1]}).pop();
+const gtEspOptN=H=>[5,10,15,20,25].find(v=>v>=Math.max(3,0.1*H)-1e-9);
 const fr=v=>String(Math.round(v*1000)/1000).replace('.',',');
 (async()=>{const b=await chromium.launch();const o=[];const p=await b.newPage({viewport:{width:390,height:844}});const errs=[];p.on('pageerror',e=>errs.push(e.message));
 await p.goto('file://'+path.resolve(__dirname,'..',f));await p.evaluate(()=>localStorage.clear());await p.reload();
@@ -15,7 +16,7 @@ const d=await p.evaluate(()=>{const out=[];let dbl=0,gy=0,pol=0,n=0;
   if(g.ql<20||g.ql>70||g.ql!==Math.max(20,Math.min(70,Math.round(GT_KH[g.h]*g.lam))))out.push('puissance linéique hors bornes '+s);
   if(!g.Hok.length)out.push('aucune profondeur possible '+s);
   if(g.Hok.some(h=>h>GT_GMI||(g.zg&&h>g.zg-GT_GYPSE_MARGE)))out.push('profondeur admise interdite '+s);
-  const Hb=Math.max(...g.Hok);if(gtCap(g.W,g.Dp,GT_ESP)<Math.ceil(g.L/Hb))out.push('parcelle trop petite '+s);
+  const Hb=Math.max(...g.Hok);if(gtCap(g.W,g.Dp,gtEspOpt(Hb))<Math.ceil(g.L/Hb))out.push('parcelle trop petite '+s);
   if(Math.abs(g.Q-g.Ps*3600/(GT_RHOC*g.dT))>1e-6)out.push('débit faux '+s);
   if(Math.abs(g.Lc-2*(g.Q/3600)/(Math.PI*g.K*g.i*g.b))>1e-6)out.push('distance critique fausse '+s);
   if(Math.abs(g.E-g.Ps*g.h/1000)>1e-9)out.push('énergie annuelle fausse '+s);
@@ -41,7 +42,7 @@ const jouer=async(seed,juste)=>{await p.evaluate(s=>gtNew(s),seed);const g=await
  await p.fill('#gtPb',fr(juste?g.Pb:g.Pb*1.5));await p.fill('#gtPs',fr(juste?g.Ps:g.Pb*1.5));await p.fill('#gtE',fr(juste?g.E:g.Ps*g.h));await p.click('[data-gt="ok"]');await p.click('[data-gt="next"]');
  await p.fill('#gtQ',fr(g.q));await p.fill('#gtL',fr(juste?g.lamE:g.lamE*2));await p.click('[data-gt="ok"]');await p.click('[data-gt="next"]');
  const H=juste?Math.max(...g.Hok):250,n=juste?Math.ceil(g.L/H):Math.max(1,Math.ceil(g.L/H/3));
- await p.click(`[data-gt="H"][data-i="${H}"]`);await p.click(`[data-gt="e"][data-i="${juste?8:5}"]`);await p.fill('#gtN',String(n));await p.click('[data-gt="ok"]');await p.click('[data-gt="next"]');
+ await p.click(`[data-gt="H"][data-i="${H}"]`);await p.click(`[data-gt="e"][data-i="${juste?gtEspOptN(H):5}"]`);await p.fill('#gtN',String(n));await p.click('[data-gt="ok"]');await p.click('[data-gt="next"]');
  await p.fill('#gtDq',fr(g.Q));const dir=juste?g.beta/45:((g.beta/45)+4)%8;await p.click(`[data-gt="dir"][data-i="${dir}"]`);await p.fill('#gtDL',String(Math.ceil(juste?g.Lc*1.2:g.Lc*0.5)));await p.click('[data-gt="ok"]');await p.click('[data-gt="next"]');
  const sol=juste?g.best:(g.best==='doublet'?'sondes':'doublet');await p.click(`[data-gt="sol"][data-i="${sol}"]`);
  for(let i=0;i<3;i++){const k=await p.evaluate(([i,j])=>gtQs()[i].o.findIndex(o=>!!o[1]===j),[i,juste]);await p.click(`[data-gt="eq"][data-q="${i}"][data-i="${k}"]`)}
@@ -55,7 +56,7 @@ if(tot>30)o.push('dossier faux trop bien noté '+ko.sc.join());
 if(ko.sc[0]!==0)o.push('mission 1 fausse notée '+ko.sc[0]);if(ko.sc[2]>2)o.push('champ de sondes faux trop bien noté '+ko.sc[2]);if(ko.sc[3]>6)o.push('doublet faux trop bien noté '+ko.sc[3]);
 // 4. le gypse est bien sanctionné même avec une longueur juste
 const gy=await p.evaluate(()=>{for(let s=1000;s<1500;s++){const g=gtGen(s);if(g.zg&&g.zg-GT_GYPSE_MARGE<199&&g.zg-GT_GYPSE_MARGE>=150)return s}return 0});
-if(gy){await p.evaluate(s=>{gtNew(s);GT.step=2;gtView()},gy);const g=await p.evaluate(()=>GT.g);await p.click('[data-gt="H"][data-i="199"]');await p.click('[data-gt="e"][data-i="8"]');await p.fill('#gtN',String(Math.ceil(g.L/199)));await p.click('[data-gt="ok"]');const s=await p.evaluate(()=>GT.sc[2]);if(s>14)o.push('sondes à 199 m dans le gypse notées '+s);}
+if(gy){await p.evaluate(s=>{gtNew(s);GT.step=2;gtView()},gy);const g=await p.evaluate(()=>GT.g);await p.click('[data-gt="H"][data-i="199"]');await p.click('[data-gt="e"][data-i="20"]');await p.fill('#gtN',String(Math.ceil(g.L/199)));await p.click('[data-gt="ok"]');const s=await p.evaluate(()=>GT.sc[2]);if(s>14)o.push('sondes à 199 m dans le gypse notées '+s);}
 // 4 bis. la démarche attendue suit la zone et la profondeur choisie en mission 3
 const zr=await p.evaluate(()=>{const o=[];for(const [z,H,k] of [['vert',150,0],['orange',150,1],['vert',250,2],['rouge',100,2]]){gtNew(1234);GT.g.zone=z;GT.H3=H;const q=gtQs()[1];if(q.o.findIndex(x=>x[1])!==k)o.push(z+' '+H);if(!q.q.includes(H+' m'))o.push('profondeur absente de la question')}return o});
 if(zr.length)o.push('zonage : '+zr.join(', '));
@@ -68,5 +69,6 @@ if(!await q.$('.cpDoor[data-cp="layer:chaleur"]'))o.push('porte Géothermicien a
 await q.click('.cpTab[data-cp="layer:chaleur"]');const fi=await q.evaluate(()=>document.querySelector('.cpFiche').innerText);if(!/géothermie/i.test(fi))o.push('fiche de la couche chaleur absente');
 const ty=await q.evaluate(()=>{const t=[...document.querySelectorAll('.cpTab')].map(e=>e.getBoundingClientRect().top);return new Set(t.map(Math.round)).size});const jy=await q.evaluate(()=>Math.round(document.querySelector('.cpJour').getBoundingClientRect().top)===Math.round(document.querySelector('.cpTab').getBoundingClientRect().top));if(ty!==1||!jy)o.push('onglets et Défi du jour sur plusieurs lignes');
 await q.click('.cpFiche button[data-cp^="go:"]');if(await q.evaluate(()=>THEME!=='gth'||$('gth').hidden))o.push('le bouton de la fiche n’ouvre pas le dossier de géothermie');
+if(/500 m/.test(await q.evaluate(()=>{gtHome();return $('gthB').innerText+gthTheme()})))o.push('profondeur annoncée de 500 m (décision : 0 à 250 m)');
 if(errs.length)o.push('erreur JS '+errs[0]);
 await b.close();console.log(o.length?'ÉCHECS :\n'+o.slice(0,12).join('\n'):'geothermie_check OK ('+f+') '+JSON.stringify({doublet:d.dbl+'/'+d.n,gypse:d.gy,pollution:d.pol,faux:ko.sc}));process.exit(o.length?1:0)})();
