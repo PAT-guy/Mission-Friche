@@ -2047,7 +2047,7 @@ function geoGlossaire(){
   if(!GEO_GLOS)return btn;
   return `<div id="geoGlossaire" style="position:fixed;inset:0;background:var(--panel);z-index:20;overflow:auto;padding:16px 16px 76px"><h2>Glossaire</h2><p class="mut" style="font-size:12.5px">Définitions simplifiées, à faire valider par un géotechnicien et un hydrogéologue. Les normes d’essai ne sont pas citées : elles seront ajoutées après relecture.</p>${GEO_GLOS_SECTIONS.map(g=>`<details${g[2]?' open':''} style="margin:10px 0"><summary style="font-weight:700;font-size:15px;cursor:pointer">${g[0]} (${g[1].length})</summary><dl style="margin:0">${g[1].map(t=>`<dt style="font-weight:700;margin-top:10px">${t[0]}</dt><dd style="margin:2px 0 0;font-size:13.5px">${t[1]}</dd>`).join('')}</dl></details>`).join('')}</div>`+btn}
 /* ---- V1.51 : zones peu informées, leçon par sondage, lien de retour ---- */
-const GEO_VER='V1.73';
+const GEO_VER='V1.74';
 function ofZones(emprises,pts){ // cases de 5 m des emprises situées à plus de GEO_MAILLE de tout sondage : ne dépend que des emprises et des sondages posés
   const out=[];if(!pts.length)return out;
   for(const e of emprises)for(let x=Math.floor(e.x/OF_CELL)*OF_CELL;x<e.x+e.w;x+=OF_CELL)for(let y=Math.floor(e.y/OF_CELL)*OF_CELL;y<e.y+e.h;y+=OF_CELL){
@@ -2534,7 +2534,10 @@ const GT_BAT=[{nom:'un groupe scolaire',p:[45,60]},{nom:'un immeuble de logement
 const GT_RHOC=4180;      // capacité thermique volumique de l'eau, kJ/(m³·K)
 const GT_GMI=200;        // profondeur limite de la géothermie de minime importance (m), valeur à valider
 const GT_GYPSE_MARGE=10; // les sondes s'arrêtent au moins à 10 m au-dessus du gypse (règle de jeu)
-const GT_ESP=8;          // espacement minimal entre sondes (m), règle de jeu
+const GT_ESP_K=0.1;      // V1.74 : espacement minimal = 0,1 × profondeur, au moins 3 m (règle de métier relevée par la CCPAC, voir le registre)
+const GT_ESPS=[5,10,15,20,25];
+function gtEsp(H){return Math.max(3,GT_ESP_K*H)}
+function gtEspOpt(H){return GT_ESPS.find(v=>v>=gtEsp(H)-1e-9)}
 const GT_H=[100,150,199,250];
 const GT_LMAX=300;      // écartement maximal possible entre les deux puits du doublet (m), règle de jeu
 function gtVers(k){const n=HY_CMP[k];return /^[eo]/.test(n)?'vers l’'+n:'vers le '+n}
@@ -2563,27 +2566,54 @@ function gtGen(seed){
   g.Hok=GT_H.filter(h=>h<=GT_GMI&&(!g.zg||h<=g.zg-GT_GYPSE_MARGE));
   const Hb=Math.max(...g.Hok),need=Math.ceil(g.L/Hb);
   g.W=Math.round(U(30,55)/5)*5;g.Dp=Math.round(U(25,40)/5)*5;
-  while(gtCap(g.W,g.Dp,GT_ESP)<need){g.W+=5;if(gtCap(g.W,g.Dp,GT_ESP)<need)g.Dp+=5}
+  const eB=gtEspOpt(Hb);while(gtCap(g.W,g.Dp,eB)<need){g.W+=5;if(gtCap(g.W,g.Dp,eB)<need)g.Dp+=5}
   // nappe alluviale pour le doublet
   g.beta=Math.floor(U(0,8))*45;g.K=Math.pow(10,U(-4.0,-2.7));g.i=Math.round(U(4,12))/1000;g.b=Math.round(U(5,15));g.dT=5;
   g.Q=g.Ps*3600/(GT_RHOC*g.dT);
   g.Lc=2*(g.Q/3600)/(Math.PI*g.K*g.i*g.b);
   const Tr=g.K*g.b,Sy=0.05,Lw=Math.log(2.25*Tr*30*86400/(0.15*0.15*Sy));g.Qmax=(g.b/3)*4*Math.PI*Tr/Lw*3600;
   g.pol=r()<0.3;
-  {const z=mulberry(seed*31+11)();g.zone=z<0.5?'vert':z<0.82?'orange':'rouge'}
+  {const z=mulberry(seed*31+11)();g.zone=z<0.65?'vert':z<0.92?'orange':'rouge'}
   // coûts de jeu à valider : forage de sonde 70 €/m, deux puits 60 000 €, entretien d’un doublet 3 000 € par an sur 20 ans
   {const Hb=Math.max(...g.Hok);g.nb=Math.ceil(g.L/Hb);g.cs=g.nb*Hb*70;g.cd=60000+20*3000}
   g.ok=g.Q<=g.Qmax&&!g.pol&&g.Lc<=GT_LMAX;
   g.best=(g.ok&&g.cd<=g.cs)?'doublet':'sondes';
   return g;
 }
+/*GTREG-DEBUT : registre des constantes de la géothermie (V1.74). Source unique : le document docs/Registre_constantes_geothermie_V0.1.md est généré à partir de ce bloc par tools/gen_registre_gth.js.
+  Statuts : aligné (valeur du jeu dans la fourchette publiée), ajusté (modifiée pour s'aligner), simplifié (écart assumé et dit), non sourcé (aucun repère trouvé). */
+const GT_REG=[
+ {k:'gmi_prof',nom:'Profondeur maximale de la géothermie de minime importance',jeu:'200 m (au-delà : autorisation)',rep:'moins de 200 m',st:'aligné',src:[['Décret n° 2015-15 du 8 janvier 2015 (AIDA, Ineris)','https://aida.ineris.fr/reglementation/decret-ndeg-2015-15-080115-modifiant-decret-ndeg-78-498-28-mars-1978-modifie-relatif'],['Arrêté du 25 juin 2015, prescriptions générales (Légifrance)','https://www.legifrance.gouv.fr/jorf/id/JORFTEXT000030855331']],note:'Décret modifié en 2016 : version en vigueur à relire sur Légifrance.'},
+ {k:'gmi_puis',nom:'Puissance maximale de la géothermie de minime importance',jeu:'le sous-sol fournit au plus 250 kW environ',rep:'moins de 500 kW pour l’ensemble de l’installation',st:'aligné',src:[['Décret n° 2015-15 du 8 janvier 2015 (AIDA, Ineris)','https://aida.ineris.fr/reglementation/decret-ndeg-2015-15-080115-modifiant-decret-ndeg-78-498-28-mars-1978-modifie-relatif']]},
+ {k:'gmi_debit',nom:'Débit d’un doublet en minime importance',jeu:'8 à 42 m³/h, réinjection dans la même nappe',rep:'moins de 80 m³/h, eau réinjectée dans la nappe d’origine',st:'aligné',src:[['Vade-mecum GMI, DREAL Pays de la Loire','https://www.pays-de-la-loire.developpement-durable.gouv.fr/IMG/pdf/vademecum-gmi-bd3.pdf']]},
+ {k:'zones',nom:'Sens des zones verte, orange et rouge',jeu:'déclaration ; déclaration avec attestation d’un expert agréé ; autorisation',rep:'verte : aucun risque identifié ; orange : avis d’un expert agréé ; rouge : pas de régime de minime importance',st:'aligné',src:[['Zones réglementaires GMI, 10 à 200 m (data.gouv.fr)','https://www.data.gouv.fr/datasets/zones-reglementaires-relatives-a-la-geothermie-de-minime-importance-gamme-de-profondeur-10-200-metres'],['Cartographie GMI Champagne-Ardenne, BRGM','https://www.grand-est.developpement-durable.gouv.fr/IMG/pdf/rp_70390_gmi_cha_cartographie_version_finale.pdf']],note:'Le détail de la procédure en zone orange n’a pas été relu.'},
+ {k:'zones_part',nom:'Part des zones verte, orange et rouge',jeu:'65 %, 27 %, 8 %',rep:'selon les régions : verte 73 à 88 %, orange 12 à 23 %, rouge 0 à 5 %',st:'simplifié',src:[['Cartographie GMI Auvergne-Rhône-Alpes, BRGM','https://www.auvergne-rhone-alpes.developpement-durable.gouv.fr/IMG/pdf/201602-rp-65710-gmi_rha_2016_final.pdf'],['Cartographie GMI Champagne-Ardenne, BRGM','https://www.grand-est.developpement-durable.gouv.fr/IMG/pdf/rp_70390_gmi_cha_cartographie_version_finale.pdf']],note:'Ajusté en V1.74 (était 50, 32, 18 %). La zone rouge reste surreprésentée pour qu’un joueur la rencontre.'},
+ {k:'espacement',nom:'Espacement minimal entre deux sondes',jeu:'un dixième de la profondeur, au moins 3 m (10 m pour 100 m, 20 m pour 199 m)',rep:'au moins 0,1 fois la profondeur, minimum 3 m',st:'ajusté',src:[['Cahier des charges PAC géothermiques, CCPAC (Proreno)','https://www.proreno.fr/storage/media/shares/pdf/00713/ccpacgeohabindneufrenojan17149web.pdf']],note:'Était 8 m fixe. Source secondaire : la valeur de la norme NF X10-970 n’a pas été consultée.'},
+ {k:'ql',nom:'Puissance extraite par mètre de sonde',jeu:'28 λ, 22 λ ou 18 λ W/m pour 1 200, 1 800 ou 2 400 h, entre 20 et 70 W/m',rep:'VDI 4640 feuille 2, tableaux B2 à B8, pour les installations jusqu’à 30 kW',st:'non sourcé',src:[['Notice de la carte de conductivité, Schleswig-Holstein (renvoie à la VDI 4640)','https://umweltanwendungen.schleswig-holstein.de/data/meta/boden/geotherm/ob/dok/Erlaeuterungstext_WLF.pdf']],note:'Tableaux de la norme non consultés (document payant). Les bâtiments du jeu dépassent 30 kW : un bureau d’études ferait une simulation.'},
+ {k:'trt',nom:'Durée du test de réponse thermique',jeu:'mesures de 10 à 100 h',rep:'36 à 48 h au minimum par usage ; ASHRAE : 10 à 53 h selon les sites, sans règle universelle',st:'simplifié',src:[['ASHRAE LO-09-027 (GlobalSpec)','https://standards.globalspec.com/std/1223899/lo-09-027'],['ORNL, conductivité thermique du sol','https://www.energy.gov/sites/default/files/2017/12/f46/ORNL_Geothermal%20Design%20Center_Advanced%20Thermal%20Conductivity_Poster.pdf']],note:'La durée longue rend la droite plus lisible.'},
+ {k:'cop',nom:'Coefficient de performance de la pompe à chaleur',jeu:'3,5 ; 4 ou 4,5',rep:'une PAC géothermique produit en moyenne quatre fois plus de chaleur qu’elle ne consomme d’électricité',st:'aligné',src:[['Guide pratique ADEME, la géothermie (Connaissance des énergies)','https://www.connaissancedesenergies.org/sites/default/files/pdf-actualites/guide-pratique-geothermie%20pour%20chauffer%20et%20rafraichir%20sa%20maison.pdf']]},
+ {k:'besoin',nom:'Puissance de chauffage par mètre carré',jeu:'40 à 75 W/m²',rep:'20 à 40 W/m² (très basse énergie), 100 à 150 W/m² (ancien non isolé)',st:'aligné',src:[['Formation bâtiment durable, Bruxelles Environnement','https://environnement.brussels/media/16409/download']],note:'Bâtiments moyennement isolés. Un vrai calcul suit la norme NF EN 12831.'},
+ {k:'cout_sonde',nom:'Coût d’une sonde par mètre',jeu:'70 €/m',rep:'50 à 80 €/m (sites commerciaux) ; un devis cité à environ 90 €/m',st:'aligné',src:[['Prix de la géothermie, Selectra','https://selectra.info/energie/renovation-energetique/pompe-a-chaleur/geothermique/prix']],note:'Sources commerciales, prix pour des particuliers.'},
+ {k:'cout_doublet',nom:'Coût d’un doublet et de son entretien',jeu:'60 000 € pour les deux puits, 3 000 € par an',rep:'aucun repère trouvé',st:'non sourcé',src:[]},
+ {k:'duree',nom:'Durée de comparaison des coûts',jeu:'20 ans',rep:'pompe à chaleur : plus de 20 ans ; forage : au moins 50 ans',st:'aligné',src:[['Guide pratique ADEME, la géothermie (Connaissance des énergies)','https://www.connaissancedesenergies.org/sites/default/files/pdf-actualites/guide-pratique-geothermie%20pour%20chauffer%20et%20rafraichir%20sa%20maison.pdf']]},
+ {k:'dT',nom:'Refroidissement de l’eau dans le doublet',jeu:'5 °C',rep:'aucun repère trouvé ; la GMI limite à 4 °C la variation de température de la nappe à 200 m',st:'non sourcé',src:[['Vade-mecum GMI, DREAL Pays de la Loire','https://www.pays-de-la-loire.developpement-durable.gouv.fr/IMG/pdf/vademecum-gmi-bd3.pdf']]},
+ {k:'Lc',nom:'Distance critique du doublet',jeu:'L = 2Q ÷ (π K i b)',rep:'les variables (Q, b, K, i, L) sont celles de Casasso et Sethi (2015) ; la formule n’a pas été relue',st:'non sourcé',src:[['Casasso et Sethi, Renewable Energy, 2015','https://iris.polito.it/bitstream/11583/2583144/1/CasassoSethi_RENENE_2015.pdf']]},
+ {k:'rhoc',nom:'Capacité thermique volumique de l’eau',jeu:'4 180 kJ/(m³·K)',rep:'4,18 MJ/(m³·K) vers 15 °C',st:'aligné',src:[],note:'Constante physique.'},
+ {k:'gypse',nom:'Marge au-dessus du gypse',jeu:'10 m',rep:'aucune distance publiée trouvée ; le cas de Lochwiller (anhydrite) montre le danger d’un forage qui met l’eau en contact avec ces couches',st:'non sourcé',src:[['Lochwiller, avis sur l’origine des désordres (DREAL Grand Est)','https://www.grand-est.developpement-durable.gouv.fr/IMG/pdf/Avis_sur_origine_desordres_Lochwiller_v2.pdf']]},
+ {k:'lambda',nom:'Conductivité thermique du terrain',jeu:'1,5 à 3,2 W/(m·K)',rep:'non relu ; tableau des conductivités par roche repéré',st:'non sourcé',src:[['Conductivités des roches, LGB Rhénanie-Palatinat','https://www.lgb-rlp.de/de/fachthemen/geothermie-in-rheinlandpfalz/waermeleitfaehigkeiten.html']]}];
+const GT_ST={'aligné':'#3F7A3A','ajusté':'#2E5FA3','simplifié':'#A8741A','non sourcé':'#A8452B'};
+function gtRegHtml(){
+  const n=k=>GT_REG.filter(r=>r.st===k).length;
+  return `<details class="cpDet" style="margin-top:14px"><summary>D’où viennent les valeurs ? (${n('aligné')} alignées, ${n('ajusté')} ajustées, ${n('simplifié')} simplifiées, ${n('non sourcé')} non sourcées)</summary>${GT_REG.map(r=>`<div style="border-top:1px solid var(--line);padding:8px 0;font-size:13px"><div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline"><b>${r.nom}</b><span style="flex:none;font-size:12px;font-weight:700;color:${GT_ST[r.st]}">${r.st}</span></div><div>Jeu : ${r.jeu}</div><div class="mut">Repère : ${r.rep}</div>${r.note?`<div class="mut">${r.note}</div>`:''}${r.src.length?`<div style="font-size:12px">${r.src.map(([t,u])=>`<a href="${u}" target="_blank" rel="noopener">${t}</a>`).join(' · ')}</div>`:''}</div>`).join('')}</details>`;
+}
+/*GTREG-FIN*/
 function gtOpen(){$('gth').hidden=false;document.body.style.overflow='hidden';gtHome()}
 function gtClose(){$('gth').hidden=true;document.body.style.overflow=''}
 function gtHome(){
   GT=null;$('gth').scrollTop=0;
-  $('gthB').innerHTML=`<h2>Dossier de géothermie</h2><p class="mut" style="font-size:13.5px;margin:0 0 10px;text-align:justify">Un maître d’ouvrage veut chauffer un bâtiment avec la chaleur du sous-sol, entre la surface et 500 m de profondeur. Cinq missions à la suite : le besoin du bâtiment, un test de réponse thermique, un champ de sondes, un doublet sur nappe, puis le choix de la solution et ses risques. Chaque mission rapporte 20 points. Une calculatrice est utile. Les valeurs du jeu attendent la relecture d’un spécialiste.</p>
+  $('gthB').innerHTML=`<h2>Dossier de géothermie</h2><p class="mut" style="font-size:13.5px;margin:0 0 10px;text-align:justify">Un maître d’ouvrage veut chauffer un bâtiment avec la chaleur du sous-sol, entre la surface et 250 m de profondeur. Cinq missions à la suite : le besoin du bâtiment, un test de réponse thermique, un champ de sondes, un doublet sur nappe, puis le choix de la solution et ses risques. Chaque mission rapporte 20 points. Une calculatrice est utile. Les valeurs du jeu attendent la relecture d’un spécialiste.</p>
   <div class="btns"><button class="btn pri" data-gt="new">Ouvrir un dossier</button><span class="mut" style="align-self:center;font-size:13px">Meilleur score : ${gtBest()}</span></div>
-  <p class="mut" style="font-size:13px;margin:12px 0 4px">Code d’un camarade</p><div class="prog"><input class="inp" id="gtCode" placeholder="GTH-${GT_VER}-1234"><button class="btn" data-gt="code">Ouvrir ce dossier</button></div><p id="gtErr" class="mut" style="color:var(--bad);font-size:13px" hidden>Code non reconnu. Format attendu : GTH-${GT_VER}-1234.</p>`;
+  <p class="mut" style="font-size:13px;margin:12px 0 4px">Code d’un camarade</p><div class="prog"><input class="inp" id="gtCode" placeholder="GTH-${GT_VER}-1234"><button class="btn" data-gt="code">Ouvrir ce dossier</button></div><p id="gtErr" class="mut" style="color:var(--bad);font-size:13px" hidden>Code non reconnu. Format attendu : GTH-${GT_VER}-1234.</p>`+gtRegHtml();
 }
 function gtNew(seed){seed=seed||Math.floor(Math.random()*90000)+1000;GT={seed,g:gtGen(seed),step:0,ph:'q',sc:[0,0,0,0,0],ans:{},fb:{}};gtView()}
 function gtHead(){
@@ -2619,8 +2649,8 @@ function gtChamp(g,n,e,H){
   // plan de la parcelle (à gauche) et coupe jusqu'à 300 m (à droite)
   const W=360,Hh=250,k=Math.min(150/g.W,150/g.Dp),ox=14,oy=40;
   let s=`<text x="${ox}" y="22" font-size="10.5" fill="var(--ink)" font-weight="700">Parcelle ${g.W} × ${g.Dp} m</text><rect x="${ox}" y="${oy}" width="${g.W*k}" height="${g.Dp*k}" fill="#eef0e6" stroke="var(--ink)" stroke-width="1.2"/>`;
-  const cols=Math.floor(g.W/(e||GT_ESP))+1,rows=Math.floor(g.Dp/(e||GT_ESP))+1;let c=0,dehors=0;
-  for(let j=0;j<rows&&c<n;j++)for(let i=0;i<cols&&c<n;i++){s+=`<circle cx="${ox+i*(e||GT_ESP)*k}" cy="${oy+j*(e||GT_ESP)*k}" r="3" fill="#C2571A" stroke="var(--panel)" stroke-width=".8"/>`;c++}
+  const cols=Math.floor(g.W/(e||10))+1,rows=Math.floor(g.Dp/(e||10))+1;let c=0,dehors=0;
+  for(let j=0;j<rows&&c<n;j++)for(let i=0;i<cols&&c<n;i++){s+=`<circle cx="${ox+i*(e||10)*k}" cy="${oy+j*(e||10)*k}" r="3" fill="#C2571A" stroke="var(--panel)" stroke-width=".8"/>`;c++}
   dehors=Math.max(0,n-cols*rows);
   s+=`<text x="${ox}" y="${oy+g.Dp*k+16}" font-size="10" fill="${dehors?'var(--bad)':'var(--mute)'}">${n?n+' sonde'+(n>1?'s':'')+(e?', '+e+' m':''):'aucune sonde'}${dehors?' · '+dehors+' hors parcelle':''}</text>`;
   // coupe
@@ -2656,7 +2686,7 @@ const GT_QCM=[
   ['On laisse l’eau de la nappe remplir le trou : l’eau conduit bien la chaleur',0,'Un trou rempli d’eau est un chemin direct entre les deux nappes : une nappe polluée ou salée peut contaminer l’autre.']]},
  null,
  {q:'Une couche de gypse est connue dans la région. Quel est le principal danger si les sondes l’atteignent ?',o:[
-  ['Le gypse gonfle en absorbant l’eau et soulève le terrain',0,'C’est l’anhydrite qui gonfle en s’hydratant. Pour le gypse, le danger principal est la dissolution.'],
+  ['Le gypse gonfle en absorbant l’eau et soulève le terrain',0,'C’est l’anhydrite qui gonfle en s’hydratant en gypse : c’est ce qui a soulevé le village de Lochwiller (Bas-Rhin) après un forage géothermique mal fait en 2008. Dans une couche de gypse, le danger principal est la dissolution.'],
   ['L’eau qui circule le long du forage dissout le gypse : des cavités se forment, puis le sol s’affaisse',1,'Le gypse est soluble : un forage qui le met en contact avec une eau qui circule peut créer des cavités, puis des affaissements ou des effondrements en surface.'],
   ['Le gypse conduit mal la chaleur : les sondes perdent en rendement',0,'Le rendement baisse un peu, mais c’est secondaire : le vrai danger est la dissolution.'],
   ['Le gypse use très vite les outils de forage',0,'Le gypse est tendre et se fore facilement ; c’est sa solubilité qui pose problème.']]}];
@@ -2695,10 +2725,10 @@ function gtView(){
     if(GT.ph==='q')h+=gtField('gtQ','Puissance par mètre q (W/m)','')+gtField('gtL','Conductivité thermique λ (W/(m·K))','par exemple 2,1')+`<div class="btns"><button class="btn pri" data-gt="ok">Valider la mission</button></div>`;
   }else if(st===2){
     const n=GT.ans.n||0,e=GT.ans.e||0,H=GT.ans.H||0;
-    h+=gtP(`Solution par sondes verticales fermées. Le sous-sol doit fournir ${gtF(g.Ps,0)} kW. Le test donne λ = ${gtF(g.lam,1)} W/(m·K). La pompe à chaleur tourne ${gtF(g.h,0)} heures par an. Règle de jeu : plus elle tourne, moins chaque mètre de sonde peut donner sans épuiser le terrain. Une sonde extrait q = 28 × λ W/m pour 1 200 h, 22 × λ pour 1 800 h, 18 × λ pour 2 400 h, entre 20 et 70 W/m, soit ici ${g.ql} W/m. ${g.zg?`Une couche de gypse commence à ${g.zg} m : les sondes doivent s’arrêter au moins ${GT_GYPSE_MARGE} m au-dessus.`:'Aucune couche soluble n’est connue jusqu’à 300 m.'} Au-delà de ${GT_GMI} m, on sort de la géothermie de minime importance. Les sondes doivent être espacées d’au moins ${GT_ESP} m pour ne pas se refroidir l’une l’autre.`);
+    h+=gtP(`Solution par sondes verticales fermées. Le sous-sol doit fournir ${gtF(g.Ps,0)} kW. Le test donne λ = ${gtF(g.lam,1)} W/(m·K). La pompe à chaleur tourne ${gtF(g.h,0)} heures par an. Règle de jeu : plus elle tourne, moins chaque mètre de sonde peut donner sans épuiser le terrain. Une sonde extrait q = 28 × λ W/m pour 1 200 h, 22 × λ pour 1 800 h, 18 × λ pour 2 400 h, entre 20 et 70 W/m, soit ici ${g.ql} W/m. ${g.zg?`Une couche de gypse commence à ${g.zg} m : les sondes doivent s’arrêter au moins ${GT_GYPSE_MARGE} m au-dessus.`:'Aucune couche soluble n’est connue jusqu’à 300 m.'} Au-delà de ${GT_GMI} m, on sort de la géothermie de minime importance. Pour ne pas se refroidir l’une l’autre, deux sondes doivent être espacées d’au moins un dixième de leur profondeur (au moins 3 m).`);
     h+=`<div id="gtChW">${gtChamp(g,n,e,H)}</div>`;
     h+=gtAide('Longueur totale = puissance ÷ puissance par mètre. Nombre de sondes = longueur totale ÷ profondeur d’une sonde, arrondi au-dessus.');
-    if(GT.ph==='q')h+=`<div class="mut" style="font-size:13.5px">Profondeur de chaque sonde</div><div class="btns" style="margin:4px 0 6px">${GT_H.map(v=>`<button class="btn${H===v?' pri':''}" data-gt="H" data-i="${v}">${v} m</button>`).join('')}</div><div class="mut" style="font-size:13.5px">Espacement entre sondes</div><div class="btns" style="margin:4px 0 6px">${[5,8,10].map(v=>`<button class="btn${e===v?' pri':''}" data-gt="e" data-i="${v}">${v} m</button>`).join('')}</div>`+gtField('gtN','Nombre de sondes','')+`<div class="btns"><button class="btn pri" data-gt="ok">Valider la mission</button></div>`;
+    if(GT.ph==='q')h+=`<div class="mut" style="font-size:13.5px">Profondeur de chaque sonde</div><div class="btns" style="margin:4px 0 6px">${GT_H.map(v=>`<button class="btn${H===v?' pri':''}" data-gt="H" data-i="${v}">${v} m</button>`).join('')}</div><div class="mut" style="font-size:13.5px">Espacement entre sondes</div><div class="btns" style="margin:4px 0 6px">${GT_ESPS.map(v=>`<button class="btn${e===v?' pri':''}" data-gt="e" data-i="${v}">${v} m</button>`).join('')}</div>`+gtField('gtN','Nombre de sondes','')+`<div class="btns"><button class="btn pri" data-gt="ok">Valider la mission</button></div>`;
   }else if(st===3){
     const dir=GT.ans.dir,L=GT.ans.L;
     h+=gtP(`Solution par doublet sur la nappe des alluvions. Un puits pompe l’eau, la pompe à chaleur y prend ${gtF(g.Ps,0)} kW en la refroidissant de ${g.dT} °C, un second puits la réinjecte. Données de la nappe : perméabilité K = ${hyS(g.K*1000,2)}·10⁻³ m/s, épaisseur saturée ${g.b} m, gradient ${gtF(g.i*1000,0)} ‰, écoulement ${gtVers(g.beta/45)}. Capacité thermique volumique de l’eau : ${GT_RHOC} kJ/(m³·K).`);
@@ -2734,9 +2764,9 @@ function gtOk(){
     const n=Math.round(hyNum('gtN')||0),e=GT.ans.e,H=GT.ans.H;if(!n||!e||!H){gtToast('Choisis la profondeur, l’espacement et le nombre de sondes.');return}
     GT.ans.n=n;GT.H3=H;const tot=n*H,ra=tot/g.L,pl=(ra>=0.95&&ra<=1.35)?8:((ra>=0.85&&ra<=1.6)?4:0);
     const gy=g.zg&&H>g.zg-GT_GYPSE_MARGE,ph=gy?0:(H>GT_GMI?2:6);
-    const fit=n<=gtCap(g.W,g.Dp,e),pe=(e>=GT_ESP&&fit)?6:((e>=GT_ESP||fit)?2:0);pts=pl+ph+pe;
+    const fit=n<=gtCap(g.W,g.Dp,e),eo=e>=gtEsp(H)-1e-9,pe=(eo&&fit)?6:((eo||fit)?2:0);pts=pl+ph+pe;
     const Hb=Math.max(...g.Hok);
-    fb=box(`<p class="rc1">Longueur nécessaire : ${gtF(g.Ps,0)} kW ÷ ${g.ql} W/m = ${gtF(g.L,0)} m. Tu poses ${n} × ${H} = ${gtF(tot,0)} m (${gtF(ra*100,0)} %). ${pl===8?'Bien dimensionné.':ra<0.95?'Trop court : le terrain se refroidit d’année en année et la pompe à chaleur perd en rendement.':'Surdimensionné : ça marche, mais chaque mètre de forage coûte cher.'}</p><p class="rc1">${gy?`Tes sondes atteignent le gypse (${g.zg} m) : risque de dissolution et d’affaissement, c’est interdit.`:H>GT_GMI?'Tes sondes dépassent 200 m : on sort de la géothermie de minime importance, il faut une autorisation et des délais plus longs.':'Profondeur correcte.'} Profondeur la plus efficace ici : ${Hb} m, soit ${Math.ceil(g.L/Hb)} sondes.</p><p class="rc1">${e<GT_ESP?'Sondes trop serrées : elles se refroidissent l’une l’autre.':''} ${fit?'Le champ tient dans la parcelle.':'Le champ ne tient pas dans la parcelle : '+gtCap(g.W,g.Dp,e)+' sondes au plus avec cet espacement.'}</p>`);
+    fb=box(`<p class="rc1">Longueur nécessaire : ${gtF(g.Ps,0)} kW ÷ ${g.ql} W/m = ${gtF(g.L,0)} m. Tu poses ${n} × ${H} = ${gtF(tot,0)} m (${gtF(ra*100,0)} %). ${pl===8?'Bien dimensionné.':ra<0.95?'Trop court : le terrain se refroidit d’année en année et la pompe à chaleur perd en rendement.':'Surdimensionné : ça marche, mais chaque mètre de forage coûte cher.'}</p><p class="rc1">${gy?`Tes sondes atteignent le gypse (${g.zg} m) : risque de dissolution et d’affaissement, c’est interdit.`:H>GT_GMI?'Tes sondes dépassent 200 m : on sort de la géothermie de minime importance, il faut une autorisation et des délais plus longs.':'Profondeur correcte.'} Profondeur la plus efficace ici : ${Hb} m, soit ${Math.ceil(g.L/Hb)} sondes.</p><p class="rc1">${eo?'':`Sondes trop serrées : à ${H} m de profondeur, il faut au moins ${gtF(gtEsp(H),1)} m entre deux sondes, sinon elles se refroidissent l’une l’autre.`} ${fit?'Le champ tient dans la parcelle.':'Le champ ne tient pas dans la parcelle : '+gtCap(g.W,g.Dp,e)+' sondes au plus avec cet espacement.'}</p>`);
   }else if(st===3){
     const Q=hyNum('gtDq'),L=hyNum('gtDL'),dir=GT.ans.dir;if(Q===null||L===null||dir===undefined){gtToast('Entre le débit, la direction et la distance.');return}
     GT.ans.L=L;const pq=gtNote(Q,g.Q,0.08,0.2,6,3);let e=Math.abs(dir*45-g.beta);e=Math.min(e,360-e);const pd=e===0?6:e===45?3:0;
@@ -2782,7 +2812,7 @@ document.addEventListener('input',e=>{
   if(e.target.id==='gtDL'){const L=hyNum('gtDL');GT.ans.L=L;const w=$('gtDbW');if(w)w.innerHTML=gtDoublet(g,GT.ans.dir,L,false)}
 });
 function gthTheme(){
-  return topBar()+`<div class="hero"><h1><svg class="lgB" viewBox="0 0 100 100" aria-hidden="true"><use href="#logoB"/></svg>Sous nos pieds</h1><p class="sub" style="margin:0 0 6px;font-weight:600">Géothermicien</p><p class="sub" style="margin:0;text-align:justify">Tu conçois le chauffage d’un bâtiment par la chaleur du sous-sol, de la surface à 500 m : cinq missions de calcul, notées sur 100.</p></div>
+  return topBar()+`<div class="hero"><h1><svg class="lgB" viewBox="0 0 100 100" aria-hidden="true"><use href="#logoB"/></svg>Sous nos pieds</h1><p class="sub" style="margin:0 0 6px;font-weight:600">Géothermicien</p><p class="sub" style="margin:0;text-align:justify">Tu conçois le chauffage d’un bâtiment par la chaleur du sous-sol, de la surface à 250 m : cinq missions de calcul, notées sur 100.</p></div>
   <section class="dom"><h2>Dossier de cinq missions</h2><p class="mut" style="font-size:12.5px;text-align:justify">Besoin du bâtiment, test de réponse thermique, champ de sondes, doublet sur nappe, choix de la solution et risques. Un code GTH-${GT_VER}-NNNN permet de rejouer le même dossier. Valeurs de jeu en attente de relecture.</p><button class="btn pri bigGo" data-gt="open">Ouvrir le dossier</button></section>
   <button class="btn" data-set="open" style="width:100%">Affichage</button>`+geoGlossaire();
 }

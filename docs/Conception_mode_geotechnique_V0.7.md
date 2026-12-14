@@ -396,3 +396,17 @@ Questions de risque réécrites avec des distracteurs plausibles : bouchon de ci
 Codes : GTH-2-NNNN (les codes GTH-1 de la V1.72 sont signalés comme venant d'une autre version).
 
 Toutes ces valeurs restent à valider, en particulier les seuils et la démarche réglementaires (200 m, 500 kW, 80 m³/h, rôle de l'expert agréé en zone orange), cités de mémoire. Non fait : résistance thermique du forage lue sur le test de réponse, prévue mais reportée.
+
+## V1.74 : registre des constantes de la géothermie
+
+Sur le modèle de GéoExplorer (tools/CONSTANTES.md), chaque valeur de la géothermie est comparée à un repère publié, avec sa source et un statut : aligné, ajusté, simplifié ou non sourcé. Le registre vit dans le jeu (bloc GT_REG, source unique). Il s'affiche sous le menu du dossier (« D’où viennent les valeurs ? »). Le document docs/Registre_constantes_geothermie_V0.1.md en est généré par tools/gen_registre_gth.js.
+
+Bilan : 9 valeurs alignées, 1 ajustée, 2 simplifiées, 6 non sourcées. Les repères viennent de recherches faites en décembre 2026, souvent dans des sources secondaires.
+
+Changements dans le jeu :
+- Espacement minimal des sondes : 0,1 × profondeur, au moins 3 m (règle relevée par la CCPAC), au lieu de 8 m fixe. Choix proposés : 5, 10, 15, 20 et 25 m. Les parcelles sont agrandies en conséquence.
+- Part des zones : 65 % verte, 27 % orange, 8 % rouge, au lieu de 50, 32 et 18 %. Les cartes régionales donnent 0 à 5 % de rouge : la zone rouge reste surreprésentée pour qu'un joueur la rencontre.
+- Explication du gonflement de l'anhydrite illustrée par le cas de Lochwiller (Bas-Rhin, 2008).
+- Correction d'un oubli de la V1.73 : le menu du dossier et l'accueil du thème annonçaient encore 500 m.
+
+Lignes non sourcées, à faire vérifier en priorité : puissance extraite par mètre (tableaux de la VDI 4640 non consultés), coût d'un doublet, refroidissement de 5 °C, formule de la distance critique, marge au-dessus du gypse, conductivités. Tests : tests/registre_geothermie_check.js (nouveau), tests/geothermie_check.js adapté.
