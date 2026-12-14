@@ -461,6 +461,7 @@ body.imm #tools,body.imm #hint{display:none}
       <textarea class="inp" id="bilanTxt" rows="8" hidden style="width:100%"></textarea>
       <h2 class="vt">Mission</h2>
       <div id="brief"></div>
+      <section class="panel" id="missP" hidden></section>
       <section class="panel prep" id="prep" hidden></section>
     </section>
 
@@ -702,6 +703,63 @@ let G=null;
 function cout(o){return Math.round(o.mat+o.jours*TJM)}
 const vkey=(c,m)=>c+'_'+m;
 
+// ---------- V1.65 : types de mission (tirés de la graine, sans changer le site) ----------
+const USAGES={
+ logement:{nom:'Logements avec jardins',idx:0,note:'usage sensible : enfants, potager'},
+ ecole:{nom:'École ou crèche',idx:0,note:'usage sensible : enfants de moins de 6 ans'},
+ bureaux:{nom:'Bureaux ou commerces',idx:1,note:'usage intermédiaire : sols recouverts'},
+ logist:{nom:'Entrepôt ou parking',idx:2,note:'usage peu sensible : sols recouverts, peu de présence'}};
+const MISSIONS={
+ suivi:{nom:'Suivi après dépollution',court:'Suivi',
+  ctx:"L'exploitant d'un site pollué a déjà traité une partie du terrain. Le préfet lui demande de prouver que ce qui reste ne menace plus l'eau du hameau.",
+  but:"Retrouver les sources qui subsistent et dire si le puits communal reste menacé.",
+  q:"Le puits est-il encore menacé ?",o:[['oui','Oui, le panache l’atteint encore'],['non','Non, il est épargné']]},
+ reconv:{nom:'Reconversion du site',court:'Reconversion',
+  ctx:"Une collectivité veut transformer l'ancien site en quartier. Avant le permis, il faut savoir si les sols sont compatibles avec l'usage prévu.",
+  but:"Retrouver les sources, puis comparer les concentrations du sol, sous l'emprise du projet repérée sur la carte, aux seuils de l'usage prévu.",
+  q:"Le site est-il compatible avec cet usage ?",o:[['ok','Compatible tel quel'],['depol','Compatible après une dépollution ciblée'],['lourd','Dépollution lourde : le projet est à revoir']]},
+ cession:{nom:'Cession ou arrêt d’activité',court:'Cession',
+  ctx:"L'entreprise cesse son activité et vend le terrain. L'acheteur exige un état des lieux : y a-t-il une pollution significative, d'où vient-elle ?",
+  but:"Faire l'état des lieux : retrouver les sources et dire si le sol de la parcelle vendue, repérée sur la carte, dépasse le seuil de jeu intermédiaire.",
+  q:"Le sol de la parcelle vendue est-il pollué au-delà du seuil ?",o:[['oui','Oui, au moins un composé dépasse le seuil'],['non','Non, tout est sous le seuil']]}};
+function siteMission(m){const a=m.replace(/ doit [^.]*\./,'.');return 'Le site est '+a.charAt(0).toLowerCase()+a.slice(1)}
+function missionDe(seed){
+  const r=mulberry(seed*31+5),ks=Object.keys(MISSIONS),id=ks[Math.floor(r()*ks.length)],uk=Object.keys(USAGES),usage=id==='reconv'?uk[Math.floor(r()*uk.length)]:null;
+  const rz=mulberry(seed*31+9),w=id==='cession'?70:40,h=id==='cession'?50:30,cx=w/2+rz()*(SITE.L-w),cy=h/2+rz()*(SITE.H-h);
+  return {id,usage,zone:id==='suivi'?null:{cx,cy,w,h}};
+}
+function zoneMax(T,z,i){let rr=0;for(let x=z.cx-z.w/2;x<=z.cx+z.w/2;x+=5)for(let y=z.cy-z.h/2;y<=z.cy+z.h/2;y+=5){const f=champ(x,y,T);for(const c of T.composes)rr=Math.max(rr,f[vkey(c,'S')]/COMPOSES[c].seuils.S[i])}return rr}
+function missionVrai(){
+  const T=G.T,M=G.miss;
+  if(M.id==='suivi'){const pv=puitsVerdict();return {v:pv.menace?'oui':'non'}}
+  if(M.id==='cession'){const rr=zoneMax(T,M.zone,1);return {v:rr>1?'oui':'non',rr}}
+  const rr=zoneMax(T,M.zone,USAGES[M.usage].idx);
+  return {v:rr<=1?'ok':rr<=10?'depol':'lourd',rr}
+}
+function seuilsUsageHtml(){
+  const u=USAGES[G.miss.usage];
+  return `<table class="mono" style="font-size:12.5px;border-collapse:collapse;margin:6px 0"><tr><th style="text-align:left;padding:2px 12px 2px 0">Composé</th><th style="text-align:right;padding:2px 0">Seuil de jeu, sol (mg/kg)</th></tr>${G.T.composes.map(c=>`<tr><td style="padding:2px 12px 2px 0">${COMPOSES[c].court}</td><td style="text-align:right">${fmtN(COMPOSES[c].seuils.S[u.idx])}</td></tr>`).join('')}</table><p class="mut" style="font-size:12.5px;margin:0">Usage prévu : <b>${u.nom}</b> (${u.note}). Seuils de jeu à valider par un spécialiste.</p>`;
+}
+function missHtml(){
+  if(!G||!G.miss)return '';const M=MISSIONS[G.miss.id];
+  let h=`<h2>Dossier de mission : ${M.nom}</h2><p style="font-size:13.5px;margin:0 0 6px">${M.ctx}</p><p style="font-size:13.5px;margin:0 0 6px"><b>Ta mission.</b> ${M.but}</p>`;
+  if(G.miss.id==='reconv')h+=seuilsUsageHtml();
+  h+=`<p style="font-size:13.5px;margin:8px 0 4px"><b>${M.q}</b></p><label style="font-size:13px">Ton verdict <select id="missV" style="font:inherit;padding:6px"${G.fini?' disabled':''}><option value="">à choisir</option>${M.o.map(o=>`<option value="${o[0]}"${G.mv===o[0]?' selected':''}>${o[1]}</option>`).join('')}</select></label><p class="mut" style="font-size:12.5px;margin:6px 0 0">Ce verdict est comparé à la réalité au bilan. Il n'entre pas encore dans la note.</p>`;
+  return h;
+}
+function missionBilan(){
+  if(!G||!G.miss)return '';const M=MISSIONS[G.miss.id],v=missionVrai(),lab=k=>(M.o.find(o=>o[0]===k)||[0,'non rendu'])[1];
+  const ok=G.mv===v.v;
+  const det=v.rr!==undefined?` Plus forte concentration réelle sous l'emprise, rapportée au seuil : ×${fmtN(v.rr)}.`:'';
+  return `<p style="margin:8px 0 0;font-size:13.5px"><b>Mission « ${M.nom} » : ${G.mv?(ok?'verdict juste.':'verdict faux.'):'aucun verdict rendu.'}</b> <span class="mut">Ton verdict : ${lab(G.mv)}. Réalité : ${lab(v.v)}.${det}</span></p>`;
+}
+function briefHtml(){
+  const M=MISSIONS[G.miss.id];
+  return topBar()+`<div class="hero"><h1>Sous nos pieds</h1><p class="sub" style="margin:0 0 6px;font-weight:600">Dossier de mission</p></div>
+  <div class="panel"><h2>${M.nom}</h2><p style="font-size:14px;margin:0 0 8px">${M.ctx}</p><p style="font-size:14px;margin:0 0 8px"><b>Ta mission.</b> ${M.but}</p>${G.miss.id==='reconv'?seuilsUsageHtml():''}<p class="mut" style="font-size:12.5px;margin:8px 0 0">Les trois types de mission : suivi après dépollution, reconversion, cession ou arrêt d'activité. Le type est tiré avec le site : le code d'un défi redonne la même mission.</p></div>
+  <button class="btn pri bigGo" id="bBrief">Commencer la mission</button>`;
+}
+let BRIEF=false;
 function genererPartie(seed,opts){
   opts=Object.assign({niveau:1,diff:'normal',fam:'alea',terr:'alea'},opts||{});
   const r=mulberry(seed), D=DIFFS[opts.diff], keys=Object.keys(FAMILLES);
@@ -870,11 +928,11 @@ function genererPartie(seed,opts){
   G={seed, opts:Object.assign({},opts,{fam,terr}), diff:D, budget0, TT,
      T:{ang,grad,sources,minor,cap,composes:F.composes,prof:!!D.pf,pf:D.pf||1,zn:Math.max(1.2,1.5+2*mulberry(seed+9001)()+(D.pf&&D.pf<0.1?1:0)-(['cote','etang','marais','port'].includes(terr)?0.8:0)),bruit:D.bruit+TT.bn,kd:TT.kd,kw:TT.kw,cf:TT.cf,hn:TT.hn,rm:mulberry(seed+7919)},
      exist, yr,
-     site:{fam,terr,nom:F.nom,mission:F.mission+' '+TT.txt,installs,events,ctx,reseaux,pit,pond},
+     site:{fam,terr,nom:F.nom,mission:siteMission(F.mission)+' '+TT.txt,installs,events,ctx,reseaux,pit,pond},
      budget:budget0, jours:D.jours, ere:2015, ouvert:{2015:true}, outil:null, couche:vkey(F.composes[0],'S'),
      mes:[], acts:[], hyp:[], indices:[], pending:null, sel:null, fini:false, reveal:false, valsOn:false, vu:false,
      mob:false, dict:false, prog:null, visite:false, vuln:false, depForage:0, ersPaid:false, ers:{c:null,C:0,pop:'enf',verdict:''}, plan:{}, planp:{}, pk:[], liste:[],
-     cnt:{S:0,P:0,A:0,H:0}};
+     cnt:{S:0,P:0,A:0,H:0}, miss:missionDe(seed), mv:''};
   return G;
 }
 
@@ -1905,7 +1963,7 @@ function geoGlossaire(){
   if(!GEO_GLOS)return btn;
   return `<div id="geoGlossaire" style="position:fixed;inset:0;background:var(--panel);z-index:20;overflow:auto;padding:16px 16px 76px"><h2>Glossaire</h2><p class="mut" style="font-size:12.5px">Définitions simplifiées, à faire valider par un géotechnicien et un hydrogéologue. Les normes d’essai ne sont pas citées : elles seront ajoutées après relecture.</p>${GEO_GLOS_SECTIONS.map(g=>`<details${g[2]?' open':''} style="margin:10px 0"><summary style="font-weight:700;font-size:15px;cursor:pointer">${g[0]} (${g[1].length})</summary><dl style="margin:0">${g[1].map(t=>`<dt style="font-weight:700;margin-top:10px">${t[0]}</dt><dd style="margin:2px 0 0;font-size:13.5px">${t[1]}</dd>`).join('')}</dl></details>`).join('')}</div>`+btn}
 /* ---- V1.51 : zones peu informées, leçon par sondage, lien de retour ---- */
-const GEO_VER='V1.64';
+const GEO_VER='V1.65';
 function ofZones(emprises,pts){ // cases de 5 m des emprises situées à plus de GEO_MAILLE de tout sondage : ne dépend que des emprises et des sondages posés
   const out=[];if(!pts.length)return out;
   for(const e of emprises)for(let x=Math.floor(e.x/OF_CELL)*OF_CELL;x<e.x+e.w;x+=OF_CELL)for(let y=Math.floor(e.y/OF_CELL)*OF_CELL;y<e.y+e.h;y+=OF_CELL){
@@ -2383,6 +2441,7 @@ function hydTheme(){
 function renderStart(){
   const el=$('start'); el.hidden=!startOn; $('game').hidden=startOn; $('hdr').hidden=startOn; document.body.classList.toggle('st',startOn);document.body.classList.toggle('hubc',startOn&&THEME==='hub'&&!cpClassique());document.body.classList.toggle('hubk',startOn&&THEME==='hub'&&cpClassique());
   if(!startOn) return;
+  if(BRIEF&&G&&THEME==='ssp'){el.innerHTML=briefHtml();$('nav').hidden=true;return}
   if(THEME==='hub'){el.innerHTML=hubHtml(G&&!G.fini);if(CPFOC){const b=el.querySelector('[data-cp="'+CPFOC+'"]');CPFOC=null;if(b&&b.offsetParent)b.focus({preventScroll:true})}return}
   if(THEME==='hyd'){el.innerHTML=hydTheme();return}
   if(THEME==='geo'){el.innerHTML=geoTheme();return}
@@ -2530,6 +2589,7 @@ function renderCoach(){
 }
 function renderPrep(){
   const el=$('prep');
+  const mp=$('missP');if(mp){mp.hidden=!G.miss;mp.innerHTML=missHtml()}
   if(G.fini){el.hidden=true;return}
   if(G.opts.niveau<2){el.hidden=false;el.innerHTML=`<h2>Niveau 1 : Initiation</h2><p class="mut" style="font-size:13.5px;margin:0">À ce niveau, pas de préparation de campagne : tu fores directement. La visite du site, l'étude de vulnérabilité, le programme chiffré (A130) et la déclaration DICT (qui révèle les réseaux enterrés) n'arrivent qu'au niveau 2, Diagnostic. Pour les essayer, lance une nouvelle partie et choisis le niveau 2 dans « Personnaliser ».</p>`;return}
   el.hidden=false;
@@ -3248,6 +3308,7 @@ function draw(){
   c.strokeStyle=dark?'rgba(255,255,255,.14)':'rgba(40,30,10,.16)'; c.lineWidth=px; c.fillStyle=dark?'rgba(255,255,255,.7)':'rgba(40,30,10,.65)'; c.font=(9*px)+'px "JetBrains Mono",monospace';
   for(let x=50;x<SITE.L;x+=50){c.beginPath();c.moveTo(x,0);c.lineTo(x,SITE.H);c.stroke();c.fillText(x,x+2*px,vy0+vh-(gg.bv+4)*px)}
   for(let y=50;y<SITE.H;y+=50){c.beginPath();c.moveTo(0,y);c.lineTo(SITE.L,y);c.stroke();c.fillText(y,vx0+2*px,y-2*px)}
+  if(G.miss&&G.miss.zone){const z=G.miss.zone;c.save();c.setLineDash([6*px,3*px]);c.lineWidth=2*px;c.strokeStyle=dark?'#f2c14e':'#7a3e7e';c.fillStyle=dark?'rgba(242,193,78,.12)':'rgba(122,62,126,.12)';c.fillRect(z.cx-z.w/2,z.cy-z.h/2,z.w,z.h);c.strokeRect(z.cx-z.w/2,z.cy-z.h/2,z.w,z.h);c.setLineDash([]);c.fillStyle=dark?'#f2c14e':'#5b2a5e';c.font='600 '+(10*px)+'px "Barlow",sans-serif';c.fillText(G.miss.id==='cession'?'Parcelle vendue':'Emprise du projet',z.cx-z.w/2+3*px,z.cy-z.h/2-4*px);c.restore()}
   if(G.ouvert[G.ere]){
     for(const o of G.site.ctx) drawCtx(c,o,px,G.ere,dark);
     for(const ins of G.site.installs){ if(G.ere>=ins.debut&&G.ere<=ins.fin) drawInst(c,ins,px,G.ere,dark); }
@@ -3658,6 +3719,7 @@ function conclure(){
   $('scoreBar').hidden=false;
   $('scoreBar').innerHTML=`<div style="display:flex;align-items:center;gap:14px"><div class="score">${Math.round(ev.total)}<span class="mut" style="font-size:16px"> / 100</span></div>
     <div style="min-width:0"><span class="pill" style="font-weight:600;color:var(${ok?'--ok':'--bad'});margin:0">${ok?'Diagnostic validé':'Diagnostic non validé'} · seuil ${G.diff.seuil}</span><p style="margin:4px 0 0;font-size:13.5px">${lab}</p></div></div>
+    ${missionBilan()}
     <p style="margin:8px 0 0;font-size:13.5px"><b>${pv.menace?'Le puits est menacé.':'Le puits est épargné.'}</b> <span class="mut">${pv.rows[0]}.</span></p>
     <div class="btns" style="margin-top:8px"><button class="btn" data-scroll="bilan">Voir le détail des points</button><button class="btn" data-tab="terrain">Voir la carte corrigée</button><button class="btn" id="bRev">Masquer / afficher la réalité</button></div>`;
   G.lastEv=ev;
@@ -3815,9 +3877,10 @@ document.addEventListener('click',e=>{
   if(t.dataset.sel){const m=G.mes.concat(G.hyp).find(o=>o.id===t.dataset.sel);if(m){G.sel=m;showTab('terrain');refresh();cvEl.scrollIntoView({behavior:'smooth',block:'center'})}return}
   switch(t.id){
     case 'bPers': persOn=!persOn;renderStart();break;
-    case 'bDefi': {const d=parseDefi($('defiIn').value);if(!d||d.ancien){$('defiErr').textContent=d?MSG_ANCIEN:'Code non reconnu. Il ressemble à SSP-12345-1-normal-pressing-ville-M1.';$('defiErr').hidden=false;break}nouvelle(d.seed,d.opts);break}
+    case 'bDefi': {const d=parseDefi($('defiIn').value);if(!d||d.ancien){$('defiErr').textContent=d?MSG_ANCIEN:'Code non reconnu. Il ressemble à SSP-12345-1-normal-pressing-ville-M1.';$('defiErr').hidden=false;break}nouvelle(d.seed,d.opts);BRIEF=true;startOn=true;refresh();window.scrollTo({top:0});break}
     case 'bCopy': {const v=$('defiCode').value;const done=()=>{t.textContent='Copié'};try{navigator.clipboard.writeText(v).then(done,()=>{$('defiCode').select();t.textContent='Sélectionné, copie à la main'})}catch(e){$('defiCode').select();t.textContent='Sélectionné, copie à la main'}break}
-    case 'bGo': saveSel();nouvelle(Math.floor(Math.random()*90000)+1000,{niveau:SEL.niveau,diff:SEL.diff,fam:SEL.fam,terr:SEL.terr});break;
+    case 'bGo': saveSel();nouvelle(Math.floor(Math.random()*90000)+1000,{niveau:SEL.niveau,diff:SEL.diff,fam:SEL.fam,terr:SEL.terr});BRIEF=true;startOn=true;refresh();window.scrollTo({top:0});break;
+    case 'bBrief': BRIEF=false;startOn=false;refresh();window.scrollTo({top:0});break;
     case 'bBack': startOn=false;refresh();break;
     case 'mNew':
       if(G&&!G.fini&&!confNew){confNew=true;t.textContent='Confirmer : abandonner cette partie';setTimeout(()=>{confNew=false;t.textContent='Abandonner et recommencer'},4000);break}
@@ -3858,6 +3921,7 @@ document.addEventListener('change',e=>{
   const t=e.target;
   if(t.id==='ersC'){G.ers.c=t.value||null;ersUpdate();refresh()}
   if(t.id==='ersP'){G.ers.pop=t.value;ersUpdate();sauver()}
+  if(t.id==='missV'){G.mv=t.value;refresh();return}
   if(t.id==='ersV'){G.ers.verdict=t.value;refresh()}
   if(t.id==='listeAdd'&&t.value&&G){G.liste.push(t.value);refresh();return}
   if(t.dataset&&t.dataset.plan!==undefined){G.plan[t.dataset.plan]=t.value;refresh()}
