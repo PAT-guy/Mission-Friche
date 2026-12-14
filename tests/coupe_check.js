@@ -28,7 +28,7 @@ const url='file://'+path.resolve(__dirname,'..',f);
  if((await nb('.cpPin'))!==0)pb.push('étiquettes visibles en vue d’ensemble');
  if(await p.locator('.cpOff').first().isVisible())pb.push('cartes classiques visibles en même temps que la coupe');
  if((await nb('.cpTab'))!==4)pb.push('4 onglets attendus');
- if(!/MISSION DU JOUR/i.test(await p.locator('.cpJour').innerText())||!/Carotte flash/.test(await p.locator('.cpJour').innerText()))pb.push('mission du jour absente ou différente de Carotte flash');
+ if(!/Défi du jour/i.test(await p.locator('.cpJour').innerText())||!/Carotte flash/.test(await p.locator('.cpJour').innerText()))pb.push('mission du jour absente ou différente de Carotte flash');
  if(!/COMMENCE ICI/.test(await p.locator('.cpDoor').first().innerText()))pb.push('« Commence ici » absent de la porte Géotechnicien');
  // 3. couches
  const att={ouvrage:9,eau:5,pollution:1};
