@@ -19,7 +19,8 @@ const pb=await p.evaluate(()=>{const o=[],T=()=>document.body.innerText;
  setTheme('geo');t=T();
  if(GEOMODE!=='accueil')o.push('ouverture sur le mode '+GEOMODE);
  if(/Plan du site|Étude documentaire|Paramètres des couches|Charger la graine/.test(t))o.push('la réalité cachée ou les réglages du générateur sont visibles à l’ouverture');
- if(document.querySelectorAll('[data-geo^="mode:"]').length!==10)o.push('menu non affiché à l’ouverture');
+ if(document.querySelectorAll('[data-geo^="mode:"]').length!==5||document.querySelectorAll('[data-geo="mj:0"]').length!==1)o.push('menu non affiché à l’ouverture (5 modes et un bouton Mini-jeux attendus)');
+ geoAct('mj:0');if(document.querySelectorAll('[data-geo^="mode:"]').length!==10)o.push('le bouton Mini-jeux ne déploie pas les 5 exercices');geoAct('mj:0');
  if(!/Pour débuter/.test(t))o.push('parcours conseillé absent à l’ouverture');
  if(!/Accueil/.test(t))o.push('bouton Accueil absent');
  // aperçu : confirmation
