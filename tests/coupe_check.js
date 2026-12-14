@@ -13,6 +13,7 @@ const url='file://'+path.resolve(__dirname,'..',f);
   if(ouv.some(x=>x.id==='apercu'))o.push('l’aperçu du générateur ne doit pas être sur la coupe');
   if(COUPE.pins.filter(x=>x.layer==='eau').length!==5)o.push('5 missions d’hydro attendues');
   if(COUPE.pins.filter(x=>x.layer==='pollution').length!==1)o.push('1 entrée pollution attendue');
+  if(COUPE.pins.filter(x=>x.layer==='chaleur').length!==1)o.push('1 entrée géothermie attendue');
   for(const k of ['carotte','forer','audit','dossier'])if(!COUPE.obj[k])o.push('objet absent : '+k);
   for(const x of COUPE.pins){if(!document.getElementById('ic-'+x.id)&&!COUPE.sym.includes('id="ic-'+x.id+'"'))o.push('icône absente : '+x.id)}
   for(const x of COUPE.doors)if(!COUPE.sym.includes('id="ic-'+x.icon+'"'))o.push('icône de porte absente : '+x.id);
@@ -21,17 +22,17 @@ const url='file://'+path.resolve(__dirname,'..',f);
   for(const i of idsSvg){if(!i.startsWith('cp'))o.push('id SVG non préfixé : '+i)}
   return o});
  pb.push(...d);
- // 2. vue d'ensemble : trois portes, aucune étiquette de mode
+ // 2. vue d'ensemble : quatre portes (V1.72 : Géothermicien), aucune étiquette de mode
  const nb=async s=>p.locator(s).count();
  if(!(await p.locator('.cpScene').isVisible()))pb.push('coupe invisible à 1340 px');
- if((await nb('.cpDoor'))!==3)pb.push('3 portes attendues en vue d’ensemble : '+await nb('.cpDoor'));
+ if((await nb('.cpDoor'))!==4)pb.push('4 portes attendues en vue d’ensemble : '+await nb('.cpDoor'));
  if((await nb('.cpPin'))!==0)pb.push('étiquettes visibles en vue d’ensemble');
  if(await p.locator('.cpOff').first().isVisible())pb.push('cartes classiques visibles en même temps que la coupe');
- if((await nb('.cpTab'))!==4)pb.push('4 onglets attendus');
+ if((await nb('.cpTab'))!==5)pb.push('5 onglets attendus');
  if(!/Défi du jour/i.test(await p.locator('.cpJour').innerText())||!/Carotte flash/.test(await p.locator('.cpJour').innerText()))pb.push('mission du jour absente ou différente de Carotte flash');
  if(!/COMMENCE ICI/.test(await p.locator('.cpDoor').first().innerText()))pb.push('« Commence ici » absent de la porte Géotechnicien');
  // 3. couches
- const att={ouvrage:9,eau:5,pollution:1};
+ const att={ouvrage:9,eau:5,pollution:1,chaleur:1};
  for(const l of Object.keys(att)){
   await p.click('[data-cp="layer:'+l+'"]');await p.waitForTimeout(80);
   const n=await nb('.cpPin');if(n!==att[l])pb.push('couche '+l+' : '+n+' étiquettes au lieu de '+att[l]);
@@ -97,4 +98,4 @@ const url='file://'+path.resolve(__dirname,'..',f);
  if(errs.length)pb.push('erreur JS : '+errs[0]);
  await b.close();
  if(pb.length){console.log('ÉCHEC coupe_check :\n - '+[...new Set(pb)].slice(0,12).join('\n - '));process.exit(1)}
- console.log('OK : coupe de l’accueil (3 portes, 9+5+1 étiquettes sans chevauchement, lancement des 3 métiers, mission du jour, repli sous 1240 px) ; '+f)})();
+ console.log('OK : coupe de l’accueil (4 portes, 9+5+1+1 étiquettes sans chevauchement, lancement des métiers, mission du jour, repli sous 1240 px) ; '+f)})();

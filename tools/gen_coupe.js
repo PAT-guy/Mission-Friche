@@ -7,7 +7,7 @@ function wave(y,a,f,ph){let d='M0 '+y;for(let x=0;x<=1000;x+=20)d+=' L'+x+' '+(y
 function bnd(y,a,p){let d='';for(let x=0;x<=1000;x+=20)d+=(x?' L':'M')+x+' '+(y+a*Math.sin(x/90+p)).toFixed(1);return d}
 function band(y1,y2,p){return bnd(y1,3,p)+' L1000 '+(y2+3*Math.sin(1000/90+p+1)).toFixed(1)+(()=>{let d='';for(let x=980;x>=0;x-=20)d+=' L'+x+' '+(y2+3*Math.sin(x/90+p+1)).toFixed(1);return d})()+' Z'}
 const bx=745,bw=160,by=122;
-const COL={1:'#4B7A45',2:'#3D55A3',3:'#A8741A',4:'#A8452B',h:'#0E7C86',p:'#7A3E7E'};
+const COL={1:'#4B7A45',2:'#3D55A3',3:'#A8741A',4:'#A8452B',h:'#0E7C86',p:'#7A3E7E',g:'#C2571A'};
 // ---------- décor ----------
 const sky=`<rect width="1000" height="${G+4}" fill="url(#sky)"/><circle cx="905" cy="70" r="42" fill="#F7D58C" opacity=".35"/><circle cx="905" cy="70" r="26" fill="#F4C56A"/>
 <path d="M0 ${G-40} Q120 ${G-86} 250 ${G-52} T520 ${G-64} T800 ${G-46} T1000 ${G-70} V${G+4} H0Z" fill="#D9CCAA" opacity=".7"/><path d="M0 ${G-14} Q160 ${G-50} 330 ${G-26} T640 ${G-34} T1000 ${G-22} V${G+4} H0Z" fill="#C9BA94" opacity=".8"/>
@@ -80,10 +80,19 @@ let lignesEau='';
 for(const h of H){lignesEau+=`<circle cx="${h[5]}" cy="${Y(2.6)}" r="6.5" fill="${COL.h}" stroke="#fff" stroke-width="2.4"/><path d="M${h[5]} ${Y(2.6)-6} V${Y(2.6)-22}" stroke="${INK}" stroke-width="1.2" stroke-dasharray="2 3"/>`;pins.push({id:h[0],layer:'eau',nom:h[1],verbe:h[2],d:h[3],t:h[4],col:COL.h,x:Math.round(h[5]*K-86),y:Math.round((Y(2.6)-22)*K-PH),w:172,h:PH})}
 pins.push({id:'pollue',layer:'pollution',nom:'Diagnostic de site pollué',verbe:'Retrouver les sources',d:'Parties de 3 à 30 minutes',t:'Archives, sondages, piézomètres, budget et délais : retrouver les sources de pollution et dire si le puits du hameau est menacé.',col:COL.p,x:Math.round(253*K-100),y:40,w:200,h:PH});
 const lignePol=`<path d="M253 ${(40+PH)/K} L253 ${Y(0.4)}" stroke="${INK}" stroke-width="1.2" stroke-dasharray="2 3"/><circle cx="253" cy="${Y(0.4)+9}" r="5.5" fill="${COL.p}" stroke="#fff" stroke-width="2"/>`;
+// V1.72 : couche chaleur (géothermie). La coupe s'arrête à 12 m : les sondes sont coupées par un symbole de rupture.
+pins.push({id:'gth',layer:'chaleur',nom:'Dossier de géothermie',verbe:'Chauffer un bâtiment',d:'Cinq missions notées sur 20',t:'Besoin du bâtiment, test de réponse thermique, champ de sondes, doublet sur nappe, choix de la solution et risques. Valeurs de jeu en attente de relecture.',col:COL.g,x:1200-220-8,y:14,w:220,h:PH});
+const ligneGth=`<path d="M982 ${(14+PH)/K} L982 ${G-8}" stroke="${INK}" stroke-width="1.2" stroke-dasharray="2 3"/><circle cx="982" cy="${G-2}" r="5.5" fill="${COL.g}" stroke="#fff" stroke-width="2"/>`;
+let gth=`<rect x="40" y="${Y(9)}" width="960" height="${640-Y(9)}" fill="url(#chaud)"/>`;
+for(const sx of [966,990])gth+=`<path d="M${sx-3} ${G+6} V636 M${sx+3} ${G+6} V636" stroke="${COL.g}" stroke-width="2.6" fill="none"/><path d="M${sx-3} 636 q3 4 6 0" stroke="${COL.g}" stroke-width="2.6" fill="none"/><path d="M${sx-9} ${Y(10)+4} l18 -8 M${sx-9} ${Y(10)+10} l18 -8" stroke="${INK}" stroke-width="1.6"/>`;
+gth+=`<path d="M990 ${G+6} V${G+12} H905" stroke="${COL.g}" stroke-width="2.6" fill="none"/><g stroke="${INK}" stroke-width="1.3"><rect x="884" y="${G-26}" width="18" height="22" rx="2" fill="#F3D2B4"/><path d="M888 ${G-18}h10M888 ${G-12}h10" stroke="${COL.g}"/></g>`;
+gth+=`<text x="958" y="${Y(10.6)}" font-size="11" fill="${INK}" text-anchor="end" font-style="italic" font-family="Fraunces,serif">sondes : 100 à 200 m</text>`;
+for(const [x,y] of [[160,11.2],[420,11.4],[700,11.1]])gth+=`<path d="M${x} ${Y(y)} q6 -8 0 -16 q-6 -8 0 -16" stroke="${COL.g}" stroke-width="1.8" fill="none" opacity=".75"/>`;
 const doors=[
 {id:'geo',layer:'ouvrage',nom:'Géotechnicien',txt:'Reconnaître le sol avant de construire',x:Math.round(815*K-120),y:30,col:COL[1],commence:true},
 {id:'hyd',layer:'eau',nom:'Hydrogéologue',txt:'Un dossier de cinq missions sur une même nappe',x:Math.round(130*K-120),y:Math.round((Y(2.6)+40)*K),col:COL.h,commence:false},
-{id:'pol',layer:'pollution',nom:'Site pollué',txt:'Retrouver la source de la pollution',x:Math.round(347*K-120),y:Math.round((Y(3.6)+36)*K),col:COL.p,commence:false}];
+{id:'pol',layer:'pollution',nom:'Site pollué',txt:'Retrouver la source de la pollution',x:Math.round(347*K-120),y:Math.round((Y(3.6)+36)*K),col:COL.p,commence:false},
+{id:'gth',layer:'chaleur',nom:'Géothermicien',txt:'Chauffer avec la chaleur du sous-sol',x:690,y:668,col:COL.g,commence:false}];
 const ICON={
 dossier:'<path d="M4 7h6l2 2h8v10H4z"/><path d="M8 13h8"/>',
 carotte:'<rect x="9" y="3" width="6" height="14" rx="1"/><path d="M12 17v4M9 8h6M9 12h6"/>',
@@ -95,11 +104,13 @@ tassement:'<path d="M4 8h16M8 8v6M12 8v9M16 8v6"/><path d="M5 20q7-4 14 0"/>',
 sinistre:'<path d="M5 4h14v16H5z"/><path d="M13 4l-3 6l3 3l-3 7"/>',
 chantier:'<path d="M12 21V6M12 6H4M12 6h9M7 6l5-3M7 6v5"/><path d="M8 21h8"/>',
 h1:'<path d="M3 12q4-5 9 0t9 0"/><path d="M3 17q4-5 9 0t9 0"/>',h2:'<path d="M12 3v10"/><path d="M8 9l4 4l4-4"/><path d="M5 20h14"/>',h3:'<circle cx="6" cy="12" r="2"/><path d="M9 12h10M16 9l3 3l-3 3"/>',h4:'<circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="8" stroke-dasharray="3 2"/>',h5:'<path d="M9 3h6v8h-6zM12 11v10"/><path d="M8 21h8"/>',
-pollue:'<path d="M12 3c4 5 6 8 6 11a6 6 0 0 1-12 0c0-3 2-6 6-11z"/>'};
+pollue:'<path d="M12 3c4 5 6 8 6 11a6 6 0 0 1-12 0c0-3 2-6 6-11z"/>',
+gth:'<path d="M9 3v14a3 3 0 0 0 6 0V3"/><path d="M5 21q3-2 7 0t7 0"/><path d="M12 7v6"/>'};
 let sym='';for(const k in ICON)sym+=`<symbol id="ic-${k}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${ICON[k]}</symbol>`;
-const doorIc={geo:'chantier',hyd:'h1',pol:'pollue'};
+const doorIc={geo:'chantier',hyd:'h1',pol:'pollue',gth:'gth'};
 const defs=`<defs>
 <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#EADFC0"/><stop offset=".6" stop-color="#F8EFD6"/><stop offset="1" stop-color="#F3D9A8"/></linearGradient>
+<linearGradient id="chaud" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#E07B39" stop-opacity="0"/><stop offset="1" stop-color="#E07B39" stop-opacity=".45"/></linearGradient>
 <linearGradient id="aq" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#16909A" stop-opacity=".42"/><stop offset="1" stop-color="#0C5A66" stop-opacity=".30"/></linearGradient>
 <linearGradient id="plume" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7A3E7E" stop-opacity=".7"/><stop offset="1" stop-color="#A56BA8" stop-opacity=".22"/></linearGradient>
 <pattern id="rem" width="26" height="18" patternUnits="userSpaceOnUse"><rect width="26" height="18" fill="#CDBB9A"/><path d="M2 4h7v5H2zM14 10h8v5h-8zM15 2h6v4h-6z" fill="#B09A74" stroke="#7D6B4C" stroke-width=".7"/><path d="M3 13h5" stroke="#7D6B4C" stroke-width=".7"/></pattern>
@@ -144,7 +155,7 @@ let dPol=`<g stroke="${INK}" stroke-width="1.2"><rect x="236" y="${G-14}" width=
 dPol+=`<path d="M257 ${Y(1.6)} C259 ${Y(2.9)}, 320 ${Y(3.15)}, 470 ${Y(3.05)}" fill="none" stroke="#4C1D52" stroke-width="1.2" stroke-dasharray="3 3"/><path d="M255 ${Y(2.1)} C257 ${Y(3.2)}, 330 ${Y(3.4)}, 440 ${Y(3.3)}" fill="none" stroke="#4C1D52" stroke-width="1.2" stroke-dasharray="3 3"/>`;
 for(const [x,y] of [[300,2.9],[380,3.0],[470,2.95]])dPol+=`<g stroke="#fff" stroke-width="3"><path d="M${x-4} ${Y(y)-4}l8 8M${x+4} ${Y(y)-4}l-8 8"/></g><g stroke="#4C1D52" stroke-width="1.6"><path d="M${x-4} ${Y(y)-4}l8 8M${x+4} ${Y(y)-4}l-8 8"/></g>`;
 
-const pre=s=>['sky','aq','plume','rem','lim','arg','cail','roche'].reduce((a,n)=>a.split('id="'+n+'"').join('id="cp'+n+'"').split('url(#'+n+')').join('url(#cp'+n+')'),s);
+const pre=s=>['sky','chaud','aq','plume','rem','lim','arg','cail','roche'].reduce((a,n)=>a.split('id="'+n+'"').join('id="cp'+n+'"').split('url(#'+n+')').join('url(#cp'+n+')'),s);
 
 // ---------- STYLE « OMBRE » (V1.63) : même géométrie, silhouettes sombres et lumière ----------
 const SIL='#1E2B30',DK='#0F1719',LT='#EFE6CF';
@@ -178,11 +189,12 @@ const eauO=eau.replace(/stroke="#0A5E67"/g,'stroke="#7BE0E2"')+noTxt(dEau).repla
 const polO=noTxt(pol+dPol).replace(/#4C1D52/g,'#E2B5E5').replace(/stroke="#fff"/g,'stroke="#1E2B30"');
 const ouvO=ombre(decor+ouv+dOuv,KEEP_OBJ)+lum;
 const regO=reg.split(PAPER).join('#17232A').split(INK).join('#9FB3B8');
-const OMB={defs:pre(defsO),base:pre(skyO+solO),eau:pre(eauO),pol:pre(polO),ouv:pre(ouvO),reg:pre(regO+leg)};
+const gthO=noTxt(gth).replace(/stroke="#263238"/g,'stroke="#9FB3B8"');
+const OMB={defs:pre(defsO),base:pre(skyO+solO),eau:pre(eauO),pol:pre(polO),ouv:pre(ouvO),gth:pre(gthO),reg:pre(regO+leg)};
 const OBJ={};for(const m of M)OBJ[m[0]]=m[8];OBJ.pollue=[253,Y(0.4)];
 const COUPE={
- defs:pre(defs),base:pre(sky+sol),eau:pre(eau+dEau),pol:pre(pol+dPol),ouv:pre(decor+ouv+dOuv+dOuvX),reg:pre(reg+leg),
- lnOuv:lignes,lnEau:lignesEau,lnPol:lignePol,sym,obj:OBJ,
+ defs:pre(defs),base:pre(sky+sol),eau:pre(eau+dEau),pol:pre(pol+dPol),ouv:pre(decor+ouv+dOuv+dOuvX),gth:pre(gth),reg:pre(reg+leg),
+ lnOuv:lignes,lnEau:lignesEau,lnPol:lignePol,lnGth:ligneGth,sym,obj:OBJ,
  pins:pins.map(p=>({id:p.id,layer:p.layer,nom:p.nom,verbe:p.verbe,d:p.d,t:p.t,col:p.col,x:p.x,y:p.y,w:p.w,h:p.h})),
  doors:doors.map(d=>({id:d.id,layer:d.layer,nom:d.nom,txt:d.txt,col:d.col,x:d.x,y:d.y,commence:d.commence,icon:doorIc[d.id]}))};
 const bloc='/*COUPE-DEBUT : généré par tools/gen_coupe.js, ne pas modifier à la main*/\nconst COUPE='+JSON.stringify(COUPE)+';\nconst COUPEO='+JSON.stringify(OMB)+';\n/*COUPE-FIN*/';
