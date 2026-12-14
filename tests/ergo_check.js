@@ -10,6 +10,8 @@ const r=await p.evaluate(()=>{
   setTheme('geo');
   // menu des modes
   GEO_MENU=true;geoAct('mode:accueil');GEO_MENU=true;redessinerDepart();
+  if(document.querySelectorAll('[data-geo^="mode:"]').length!==5)pb.push('menu replié : 5 modes attendus, un seul bouton Mini-jeux');
+  geoAct('mj:0');
   const bm=[...document.querySelectorAll('[data-geo^="mode:"]')];
   if(bm.length!==10)pb.push('menu ouvert : '+bm.length+' modes au lieu de 10');
   if(bm.some(x=>!/min|outil/.test(x.innerText)))pb.push('un mode sans durée ni niveau');

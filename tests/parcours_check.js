@@ -17,11 +17,11 @@ const f=fs.readdirSync(path.join(__dirname,'..')).filter(n=>/^SSP_Diagnostic_V\d
  // menu regroupé
  await p.goto(url);
  const r=await p.evaluate(()=>{const o=[];setTheme('geo');GEO_MENU=true;redessinerDepart();
-  const ids=GEO_GROUPES.flatMap(g=>g[1]);
+  const ids=GEO_MINI.concat(GEO_GROUPES.flatMap(g=>g[1]));
   if(ids.length!==GEO_MODES.length||new Set(ids).size!==ids.length||GEO_MODES.some(m=>!ids.includes(m[0])))o.push('groupes : un mode manque ou est en double');
-  const cq=()=>[...document.querySelectorAll('[data-geo^="mode:"]')].map(x=>x.innerText).join('\n');const t=document.body.innerText,pos=['S’échauffer','S’entraîner','Être évalué','À l’essai'].map(x=>t.indexOf(x));
+  const cq=()=>{GEO_MJ=true;redessinerDepart();return [...document.querySelectorAll('[data-geo^="mode:"]')].map(x=>x.innerText).join('\n')};const t=document.body.innerText,pos=['Mini-jeux','Missions longues','Être évalué'].map(x=>t.indexOf(x));
   if(pos.some(x=>x<0)||pos.some((x,i)=>i&&x<pos[i-1]))o.push('groupes absents ou dans le désordre');
-  const ess=GEO_GROUPES.find(g=>g[0]==='À l’essai')[1].sort().join();if(ess!=='campagne,chantier,duel,sinistre')o.push('modes à l’essai : '+ess);
+  const ess=GEO_GROUPES.find(g=>g[0]==='Missions longues')[1].sort().join();if(ess!=='campagne,chantier,sinistre')o.push('modes à l’essai : '+ess);
   if(/✓/.test(cq()))o.push('coche présente avant toute partie');
   // terminer l'audit pour de bon
   localStorage.removeItem(GEO_FAITS_KEY);
