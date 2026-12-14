@@ -1,6 +1,6 @@
 # Valeurs à valider : mode Diagnostic de site pollué
 
-Document généré par tools/gen_valeurs_ssp.js à partir du code du jeu (V1.65). Ne pas le modifier à la main : toute correction passe par le code, puis le document est régénéré. Toutes les valeurs ci-dessous sont des valeurs de jeu, pas des références réglementaires.
+Document généré par tools/gen_valeurs_ssp.js à partir du code du jeu (V1.66). Ne pas le modifier à la main : toute correction passe par le code, puis le document est régénéré. Toutes les valeurs ci-dessous sont des valeurs de jeu, pas des références réglementaires.
 
 ## 1. Types de mission (tirés avec la graine)
 

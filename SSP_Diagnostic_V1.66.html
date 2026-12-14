@@ -1963,7 +1963,7 @@ function geoGlossaire(){
   if(!GEO_GLOS)return btn;
   return `<div id="geoGlossaire" style="position:fixed;inset:0;background:var(--panel);z-index:20;overflow:auto;padding:16px 16px 76px"><h2>Glossaire</h2><p class="mut" style="font-size:12.5px">Définitions simplifiées, à faire valider par un géotechnicien et un hydrogéologue. Les normes d’essai ne sont pas citées : elles seront ajoutées après relecture.</p>${GEO_GLOS_SECTIONS.map(g=>`<details${g[2]?' open':''} style="margin:10px 0"><summary style="font-weight:700;font-size:15px;cursor:pointer">${g[0]} (${g[1].length})</summary><dl style="margin:0">${g[1].map(t=>`<dt style="font-weight:700;margin-top:10px">${t[0]}</dt><dd style="margin:2px 0 0;font-size:13.5px">${t[1]}</dd>`).join('')}</dl></details>`).join('')}</div>`+btn}
 /* ---- V1.51 : zones peu informées, leçon par sondage, lien de retour ---- */
-const GEO_VER='V1.65';
+const GEO_VER='V1.66';
 function ofZones(emprises,pts){ // cases de 5 m des emprises situées à plus de GEO_MAILLE de tout sondage : ne dépend que des emprises et des sondages posés
   const out=[];if(!pts.length)return out;
   for(const e of emprises)for(let x=Math.floor(e.x/OF_CELL)*OF_CELL;x<e.x+e.w;x+=OF_CELL)for(let y=Math.floor(e.y/OF_CELL)*OF_CELL;y<e.y+e.h;y+=OF_CELL){
@@ -2454,7 +2454,7 @@ function renderStart(){
   <button class="btn ${enCours?'':'pri '}bigGo" id="bGo">Jouer</button>
   ${campBtns()}
   <button class="btn" data-au="open" style="width:100%;margin-top:8px">Audit : corrige le rapport d'un autre bureau</button>
-  <button class="btn" data-mj="open" style="width:100%;margin-top:8px">Entraînement : 4 mini-jeux et défi du jour</button></section>
+  <button class="btn" data-mj="open" style="width:100%;margin-top:8px">Entraînement : 8 mini-jeux et défi du jour</button></section>
   <button class="btn" data-set="open" style="width:100%;margin-top:8px">Affichage</button>
   <p class="mut" style="font-size:12.5px;margin:6px 0 10px">${selResume()}${enCours?'. Lancer une nouvelle partie abandonne la partie en cours.':'.'}</p>
   <button class="btn" id="bPers" aria-expanded="${persOn}" style="width:100%">${persOn?'Masquer la personnalisation':'Personnaliser'}</button>`;
@@ -4612,9 +4612,71 @@ function mjSave(k,v){try{if(v>mjBest(k))lsSet('ssp_mj_'+k,String(v))}catch(e){}}
 function mjOpen(){$('mini').hidden=false;document.body.style.overflow='hidden';mjHome()}
 function mjClose(){$('mini').hidden=true;document.body.style.overflow=''}
 function mjDay(){return Math.floor(Date.now()/86400000)}
+/* --- V1.66 : trois exercices à choix multiple (S, U, B) --- */
+const MJ_KINDS=['E','F','L','T','R','S','U','B'];
+const MJ_NOMS={E:"Sens d'écoulement",F:'Où forer ?',L:'Lire un résultat',T:'Témoignage fiable ?',R:"Rapport truffé d'erreurs",S:'Quel polluant, quelle source ?',U:'Compatible avec l\'usage ?',B:'Blanc ou vrai résultat ?'};
+const BANQ_S=[
+ {act:"Un pressing qui nettoyait les vêtements à sec",rep:'pce',bad:['pb','as','hap','cd'],why:"Le nettoyage à sec utilisait des solvants chlorés, dont le tétrachloroéthylène (PCE)."},
+ {act:"Une station-service avec ses cuves enterrées",rep:'btex',bad:['pce','as','cd','pb'],why:"Les carburants contiennent du benzène, du toluène, de l'éthylbenzène et des xylènes (BTEX)."},
+ {act:"Une usine à gaz qui distillait de la houille",rep:'hap',bad:['pce','cd','pb','as'],why:"La distillation de la houille laisse des goudrons riches en hydrocarbures aromatiques polycycliques (HAP)."},
+ {act:"Une usine de bois qui imprégnait avec des sels d'arsenic",rep:'as',bad:['btex','pce','tol','hap'],why:"Les sels d'imprégnation contenaient de l'arsenic, un métalloïde qui reste dans le sol."},
+ {act:"Un atelier de traitement de surface (galvanisation, cadmiage)",rep:'cd',bad:['btex','hap','pce','tol'],why:"Les bains de traitement de surface contenaient des métaux, dont le cadmium."},
+ {act:"Une fonderie qui récupérait le plomb des batteries",rep:'pb',bad:['pce','btex','hap','tol'],why:"La récupération du plomb disperse ce métal dans les premiers décimètres du sol."},
+ {act:"Un atelier qui dégraissait des pièces métalliques au solvant chloré",rep:'pce',bad:['hap','as','cd','pb'],why:"Les dégraissants chlorés comme le PCE sont des solvants denses, fréquents dans ces ateliers."},
+ {act:"Un atelier de peinture qui utilisait des diluants",rep:'tol',bad:['as','cd','pb','hap'],why:"Les diluants de peinture sont des solvants légers, dont le toluène."},
+ {act:"Un dépôt de fioul lourd avec ses cuves",rep:'hct',bad:['pce','as','cd','tol'],why:"Le fioul est composé d'hydrocarbures lourds, mesurés comme hydrocarbures C10-C40 (HCT)."}];
+function mjMelange(a,r){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function mjGenS(seed){
+  const r=mulberry(seed),ix=mjMelange(BANQ_S.map((_,i)=>i),r).slice(0,5);
+  return ix.map(i=>{const b=BANQ_S[i],bad=mjMelange(b.bad,r).slice(0,2),opts=mjMelange([b.rep].concat(bad),r);
+    return {head:`<p style="margin:0 0 6px;font-size:14.5px"><b>${b.act}.</b></p><p class="mut" style="font-size:13.5px;margin:0">Quelle substance chercher en priorité dans le sol ?</p>`,opts:opts.map(c=>COMPOSES[c].nom+' ('+COMPOSES[c].court+')'),rep:opts.indexOf(b.rep),why:b.why}})
+}
+const U_OPT=['Tous les usages, y compris logements et écoles','Bureaux, commerces ou entrepôt, mais pas de logements ni d’école','Entrepôt ou parking seulement','Aucun usage sans dépollution'];
+function mjGenU(seed){
+  const r=mulberry(seed),ks=['pb','as','cd','hap','pce','btex','tol','hct'],out=[];
+  for(let i=0;i<5;i++){
+    const c=ks[Math.floor(r()*ks.length)],K=COMPOSES[c],S=K.seuils.S,t=Math.floor(r()*4);
+    const v=t===0?S[0]*(0.3+r()*0.6):t===1?S[0]*1.2+r()*(S[1]*0.9-S[0]*1.2):t===2?S[1]*1.2+r()*(S[2]*0.9-S[1]*1.2):S[2]*(1.4+r()*3);
+    out.push({head:`<p style="margin:0 0 6px;font-size:14.5px"><b>${K.nom} : ${mjFmt(v)} mg/kg dans le sol.</b></p><table class="mono" style="font-size:12.5px;border-collapse:collapse;margin:4px 0"><tr><td style="padding:1px 12px 1px 0">Logements, école</td><td>${mjFmt(S[0])} mg/kg</td></tr><tr><td style="padding:1px 12px 1px 0">Bureaux, commerces</td><td>${mjFmt(S[1])} mg/kg</td></tr><tr><td style="padding:1px 12px 1px 0">Entrepôt, parking</td><td>${mjFmt(S[2])} mg/kg</td></tr></table><p class="mut" style="font-size:13.5px;margin:6px 0 0">Seuils de jeu. Pour quel usage ce sol est-il acceptable ?</p>`,opts:U_OPT,rep:t,m:{c,v},
+      why:t===0?`La valeur est sous le seuil le plus strict (${mjFmt(S[0])}) : tous les usages sont possibles.`:t===1?`La valeur dépasse le seuil des logements (${mjFmt(S[0])}) mais reste sous celui des bureaux (${mjFmt(S[1])}).`:t===2?`La valeur dépasse le seuil des bureaux (${mjFmt(S[1])}) mais reste sous celui de l'entrepôt (${mjFmt(S[2])}).`:`La valeur dépasse même le seuil le moins strict (${mjFmt(S[2])}) : aucun usage sans dépollution.`})
+  }
+  return out;
+}
+const B_OPT=['Résultat fiable : on le retient','Résultat douteux : on refait le prélèvement','Résultat inutilisable'];
+function mjGenB(seed){
+  const r=mulberry(seed),ks=['pce','tol','btex','cd','pb','as'],out=[];
+  for(let i=0;i<5;i++){
+    const c=ks[Math.floor(r()*ks.length)],K=COMPOSES[c],ld=K.LD.E,v=Math.max(ld*4,K.seuils.E[1]*(0.5+r()*7)),t=Math.floor(r()*4);
+    let b,rep,why;
+    if(t===0||t===1){b=null;rep=0;why=`Le blanc est sous la limite de détection (${mjFmt(ld)} µg/L) : aucune contamination due au flacon ou au transport. Le résultat est fiable.`}
+    else if(t===2){b=v*(0.35+r()*0.4);rep=1;why=`Le blanc contient ${mjFmt(b)} µg/L, soit plus du tiers du résultat : une partie de la valeur peut venir du matériel ou du transport. On refait le prélèvement.`}
+    else{b=v*(1+r()*0.6);rep=2;why=`Le blanc (${mjFmt(b)} µg/L) est au moins aussi élevé que l'échantillon : le résultat peut être entièrement dû à une contamination du matériel. Il est inutilisable.`}
+    out.push({head:`<div class="rc" style="font-family:'JetBrains Mono',monospace;font-size:13.5px"><div class="row"><span>Substance</span><span class="v">${K.nom}</span></div><div class="row"><span>Échantillon d'eau</span><span class="v"><b>${mjFmt(v)} µg/L</b></span></div><div class="row"><span>Blanc de transport</span><span class="v"><b>${b===null?'&lt; '+mjFmt(ld):mjFmt(b)} µg/L</b></span></div><div class="row"><span>Limite de détection</span><span class="v">${mjFmt(ld)} µg/L</span></div></div><p class="mut" style="font-size:13.5px;margin:8px 0 0">Un blanc est un flacon de laboratoire rempli d'eau pure, emporté sur le terrain puis analysé comme les autres. Que penses-tu du résultat ?</p>`,opts:B_OPT,rep,why,m:{c,v,b,ld}})
+  }
+  return out;
+}
+function mjViewQ(){
+  const g=MJ.gen[MJ.i];
+  $('miniB').innerHTML=`<h2>${MJ_NOMS[MJ.type]} <span class="mut" style="font-size:13px;font-weight:400">${MJ.i+1} / 5</span></h2>${g.head}
+  <div class="btns" style="flex-direction:column;align-items:stretch;margin-top:10px" id="mjAns">${g.opts.map((o,k)=>`<button class="btn" data-mj="ansQ" data-i="${k}" style="text-align:left;white-space:normal;height:auto;padding:10px 12px">${o}</button>`).join('')}</div>
+  <div class="panel" id="mjFb" hidden style="margin-top:10px"></div><div class="panel" id="mjRes" hidden style="margin-top:10px"></div>`;
+}
+function mjAnsQ(k){
+  const g=MJ.gen[MJ.i]; if(MJ.locked) return; MJ.locked=true;
+  const ok=k===g.rep; if(ok) MJ.score+=20;
+  $('mjAns').querySelectorAll('button').forEach((b,i)=>{b.disabled=true;if(i===g.rep)b.style.borderColor='var(--ok)'});
+  $('mjFb').hidden=false;
+  $('mjFb').innerHTML=`<p style="margin:0;font-weight:600;color:var(--${ok?'ok':'bad'})">${ok?'Bonne réponse.':'Pas tout à fait : '+g.opts[g.rep]+'.'}</p><p class="rc1" style="color:var(--ink)">${g.why}</p><div class="btns"><button class="btn pri" data-mj="nextQ">${MJ.i<4?'Suivant':'Voir mon score'}</button></div>`;
+}
+function mjNextQ(){
+  MJ.locked=false;MJ.i++;
+  if(MJ.i<5){mjViewQ();return}
+  $('miniB').innerHTML=`<h2>${MJ_NOMS[MJ.type]}</h2><div class="panel" id="mjRes" hidden></div>`;
+  mjEnd(MJ.score,`<p class="rc1" style="color:var(--ink)">${MJ.score/20} réponses justes sur 5.</p>`);
+}
 function mjHome(){
   MJ=null;$('mini').scrollTop=0;
-  const d=mjDay(), kinds=['E','F','L','T','R'], dk=kinds[d%5], nm={E:"Sens d'écoulement",F:'Où forer ?',L:'Lire un résultat',T:'Témoignage fiable ?',R:'Rapport truffé d\'erreurs'};
+  const d=mjDay(), kinds=MJ_KINDS, dk=kinds[d%kinds.length], nm=MJ_NOMS;
   let done=null;try{done=lsGet('ssp_mj_day_'+d)}catch(e){}
   const card=(k,t,p)=>`<div class="rc"><b>${t}</b><p class="rc1">${p}</p><div class="btns"><button class="btn pri" data-mj="new${k}">Jouer</button><span class="mut" style="align-self:center;font-size:13px">Meilleur score : ${mjBest(k)}</span></div></div>`;
   $('miniB').innerHTML=`<h2>Entraînement</h2><p class="mut" style="font-size:13.5px;margin:0 0 10px">Des exercices de 30 à 60 secondes, chacun sur un geste précis du diagnostic. Ils n'affectent pas ta partie en cours.</p>
@@ -4624,13 +4686,16 @@ function mjHome(){
   ${card('L','Lire un résultat','Cinq bordereaux de laboratoire : dépassement, sous le seuil, ou impossible à conclure ?')}
   ${card('T','Témoignage fiable ?','Trois archives situent la même cuve à trois endroits : à laquelle faire confiance ?')}
   ${card('R',"Rapport truffé d'erreurs",'Six affirmations d\'un rapport, dont trois fausses : retrouve-les sans te tromper.')}
+  ${card('S','Quel polluant, quelle source ?','Cinq anciennes activités : quelle substance chercher en priorité dans le sol ?')}
+  ${card('U',"Compatible avec l'usage ?",'Cinq concentrations : pour quel usage (logements, bureaux, entrepôt) le sol est-il acceptable ?')}
+  ${card('B','Blanc ou vrai résultat ?','Cinq analyses d\'eau avec leur blanc de transport : résultat fiable, douteux ou inutilisable ?')}
   <p class="mut" style="font-size:13px;margin:12px 0 4px">Code d'un camarade</p><div class="prog"><input class="inp" id="mjCode" placeholder="MJ-E-1234"><button class="btn" data-mj="code">Jouer ce code</button></div><p id="mjErr" class="mut" style="color:var(--bad);font-size:13px" hidden>Code non reconnu. Format attendu : MJ-E-1234 (E, F, L, T ou R).</p>`;
 }
 function mjNew(type,seed,daily){
   seed=seed||Math.floor(Math.random()*90000)+1000;
-  MJ={type,seed,done:false,pick:null,i:0,score:0,locked:false,marks:{},daily:!!daily,gen:{E:mjGenE,F:mjGenF,L:mjGenL,T:mjGenT,R:mjGenR}[type](seed)};
+  MJ={type,seed,done:false,pick:null,i:0,score:0,locked:false,marks:{},daily:!!daily,gen:{E:mjGenE,F:mjGenF,L:mjGenL,T:mjGenT,R:mjGenR,S:mjGenS,U:mjGenU,B:mjGenB}[type](seed)};
   $('mini').scrollTop=0;
-  ({E:mjViewE,F:mjViewF,L:mjViewL,T:mjViewT,R:mjViewR})[type]();
+  ({E:mjViewE,F:mjViewF,L:mjViewL,T:mjViewT,R:mjViewR,S:mjViewQ,U:mjViewQ,B:mjViewQ})[type]();
 }
 function mjCode(){return 'MJ-'+MJ.type+'-'+MJ.seed}
 function mjEnd(score,txt){
@@ -4828,16 +4893,21 @@ function mjAct(a,t){
     case 'newL': mjNew('L');break;
     case 'newT': mjNew('T');break;
     case 'newR': mjNew('R');break;
+    case 'newS': mjNew('S');break;
+    case 'newU': mjNew('U');break;
+    case 'newB': mjNew('B');break;
+    case 'ansQ': mjAnsQ(+t.dataset.i);break;
+    case 'nextQ': mjNextQ();break;
     case 'togR': mjTogR(t);break;
     case 'okR': mjOkR();break;
-    case 'day': {const d=mjDay();mjNew(['E','F','L','T','R'][d%5],d,true);break}
+    case 'day': {const d=mjDay();mjNew(MJ_KINDS[d%MJ_KINDS.length],d,true);break}
     case 'ansL1': mjAnsL(1);break;
     case 'ansL2': mjAnsL(2);break;
     case 'ansL3': mjAnsL(3);break;
     case 'nextL': mjNextL();break;
     case 'again': mjNew(MJ.type);break;
     case 'same': mjNew(MJ.type,MJ.seed,MJ.daily);break;
-    case 'code': {const m=/^MJ-([EFLTR])-(\d{3,6})$/.exec($('mjCode').value.trim().toUpperCase());if(!m){$('mjErr').hidden=false;break}mjNew(m[1],+m[2]);break}
+    case 'code': {const m=/^MJ-([EFLTRSUB])-(\d{3,6})$/.exec($('mjCode').value.trim().toUpperCase());if(!m){$('mjErr').hidden=false;break}mjNew(m[1],+m[2]);break}
     case 'copy': {const v=$('mjShare').value;const ok=()=>{t.textContent='Copié'},ko=()=>{$('mjShare').select();t.textContent='Sélectionné'};try{navigator.clipboard.writeText(v).then(ok,ko)}catch(e){ko()}break}
     case 'okE': {
       if(MJ.done) break; const az=+$('mjAz').value, T=MJ.gen.az;
