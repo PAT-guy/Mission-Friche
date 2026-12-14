@@ -334,3 +334,9 @@ Limites : style non vu sur un vidéoprojecteur ; l'accueil sans étiquettes rest
 ## V1.64 : panache de pollution corrigé
 
 Le contour du panache se recoupait lui-même au niveau du raccord entre le fût et la nappe, et les deux lignes de concentration sortaient du contour. Le contour est désormais un seul tracé sans croisement, les lignes restent à l'intérieur et ne se croisent pas, et l'étiquette « panache de pollution » (style planche) est placée sous le panache. tests/panache_check.js vérifie les deux styles (retombe en échec sur l'ancien tracé : 1 croisement, 73 points hors du contour).
+
+## V1.65 : types de mission du site pollué (premier retour d'un alternant en SSP)
+
+Avant de commencer un diagnostic lancé depuis le bouton Jouer ou depuis un code de défi, une page de briefing annonce le type de mission : suivi après dépollution, reconversion (avec un usage prévu et les seuils de jeu correspondants) ou cession. Le type est tiré de la graine par un générateur indépendant, donc le site, les codes de défi et les tests existants ne changent pas. Un cadre dessiné sur la carte repère l'emprise du projet (40 m × 30 m) ou la parcelle vendue (70 m × 50 m). Un verdict propre à la mission est demandé dans l'onglet Mission et comparé à la réalité au bilan, sans entrer dans la note. Les seuils par usage reprennent les trois niveaux de seuil de sol déjà présents dans le jeu. Tout est à faire valider par le testeur : docs/Valeurs_a_valider_site_pollue_V0.1.md (généré par tools/gen_valeurs_ssp.js).
+
+Suite prévue : V1.66 plans de réseaux payants (DT et DICT), V1.67 carte de conclusion, conséquences chiffrées et choix de technique de dépollution.
