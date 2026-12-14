@@ -536,7 +536,7 @@ body.imm #tools,body.imm #hint{display:none}
 <script>
 /* DONNEES START */
 const TJM = 850;                          // € par jour d'ingénierie (offre réelle du catalogue)
-const FRAIS = {mobilisation:600, dict:250};   // offre réelle : atelier de forage, déclaration DICT
+const FRAIS = {mobilisation:600, dict:250, air:120};   // offre réelle : atelier de forage, déclaration DICT
 // mat = matériel et analyses (€), jours = temps de campagne. fictif:true = prix non sourcé.
 const OUTILS = {
   sondage:{nom:'Sondage de sol', mat:100,  jours:0.25, fictif:false}, // 100 € de carottier (offre réelle), analyses en plus
@@ -683,7 +683,7 @@ const TERRAINS = {
   marais:  {nom:'Zone humide',         court:'Marais',   g0:.002, kd:.9,   kw:1.2, bn:.015, cf:1.15, bf:1.1,  hn:.015, nres:0, water:'etang',
     txt:"Le site borde un marais drainé. La nappe est quasi affleurante et peu inclinée : le sens d'écoulement est plus difficile à lire, et le sol est peu portant."}
 };
-const RESEAUX = [{id:'gaz',nom:'Gaz',col:'#e0b400'},{id:'eau',nom:'Eau potable',col:'#2f7fd6'},{id:'elec',nom:'Électricité',col:'#d03a2c'},{id:'asst',nom:'Assainissement',col:'#8a5a2b'},{id:'tel',nom:'Télécom',col:'#2f9e57'}];
+const RESEAUX = [{id:'gaz',nom:'Gaz',col:'#e0b400',sens:true},{id:'eau',nom:'Eau potable',col:'#2f7fd6'},{id:'elec',nom:'Électricité',col:'#d03a2c',sens:true},{id:'asst',nom:'Assainissement',col:'#8a5a2b'},{id:'tel',nom:'Télécom',col:'#2f9e57'}];
 const DECOYS = [
   {nom:'Forge', w:40,h:24}, {nom:'Menuiserie', w:36,h:22}, {nom:'Bureaux', w:30,h:18},
   {nom:'Hangar', w:44,h:22}, {nom:'Garage', w:30,h:20}, {nom:'Logement du gardien', w:20,h:14},
@@ -901,8 +901,10 @@ function genererPartie(seed,opts){
     const R=RESEAUX[k%RESEAUX.length], hor=rr()<0.5;
     const a=hor?[0,30+rr()*170]:[20+rr()*260,0], b=hor?[SITE.L,a[1]+rr()*30-15]:[a[0]+rr()*30-15,230];
     const ang2=rr()*6.283, dd=0.5+rr()*2.5;
-    reseaux.push({...R,pts:[a,b],dx:dd*Math.cos(ang2),dy:dd*Math.sin(ang2)});
+    reseaux.push({...R,pts:[a,b],dx:dd*Math.cos(ang2),dy:dd*Math.sin(ang2),cl:dd<1?'A':dd<2?'B':'C'});
   }
+  const ra2=mulberry(seed+4343), aeriens=[];
+  if(ra2()<(TT.nres>=7?0.8:terr==='ville'?0.6:0.35)){const nl=1+(ra2()<0.3?1:0);for(let k=0;k<nl;k++){const hor=ra2()<0.5,a=hor?[0,25+ra2()*190]:[25+ra2()*250,0],b=hor?[SITE.L,a[1]+ra2()*40-20]:[a[0]+ra2()*40-20,SITE.H];aeriens.push({id:'air'+k,nom:'Ligne électrique aérienne',pts:[a,b],sens:true})}}
   events.sort((a,b)=>a.an-b.an);
   // puits communal en aval de la première source qui émet dans l'eau
   const lead=sources.find(s=>!s.hidden)||sources[0];
@@ -928,10 +930,10 @@ function genererPartie(seed,opts){
   G={seed, opts:Object.assign({},opts,{fam,terr}), diff:D, budget0, TT,
      T:{ang,grad,sources,minor,cap,composes:F.composes,prof:!!D.pf,pf:D.pf||1,zn:Math.max(1.2,1.5+2*mulberry(seed+9001)()+(D.pf&&D.pf<0.1?1:0)-(['cote','etang','marais','port'].includes(terr)?0.8:0)),bruit:D.bruit+TT.bn,kd:TT.kd,kw:TT.kw,cf:TT.cf,hn:TT.hn,rm:mulberry(seed+7919)},
      exist, yr,
-     site:{fam,terr,nom:F.nom,mission:siteMission(F.mission)+' '+TT.txt,installs,events,ctx,reseaux,pit,pond},
+     site:{fam,terr,nom:F.nom,mission:siteMission(F.mission)+' '+TT.txt,installs,events,ctx,reseaux,aeriens,pit,pond},
      budget:budget0, jours:D.jours, ere:2015, ouvert:{2015:true}, outil:null, couche:vkey(F.composes[0],'S'),
      mes:[], acts:[], hyp:[], indices:[], pending:null, sel:null, fini:false, reveal:false, valsOn:false, vu:false,
-     mob:false, dict:false, prog:null, visite:false, vuln:false, depForage:0, ersPaid:false, ers:{c:null,C:0,pop:'enf',verdict:''}, plan:{}, planp:{}, pk:[], liste:[],
+     mob:false, dict:false, plAir:false, prog:null, visite:false, vuln:false, depForage:0, ersPaid:false, ers:{c:null,C:0,pop:'enf',verdict:''}, plan:{}, planp:{}, pk:[], liste:[],
      cnt:{S:0,P:0,A:0,H:0}, miss:missionDe(seed), mv:''};
   return G;
 }
@@ -1135,7 +1137,7 @@ function evaluer(){
   const reel=T.composes.map(c=>COMPOSES[c].court+' '+fmtN(fc[vkey(c,'E')])+' µg/L').join(', ');
   lignes.push({nom:'Surveillance du captage',pts:pc,max:10,com:(dc<1e8?'Piézomètre le plus proche à '+Math.round(dc)+' m. ':'Aucun piézomètre près du captage. ')+(puitsLu&&pc===4?'Eau du puits analysée (4 points sur 10 : une mesure ponctuelle ne surveille rien dans la durée). ':'')+'Réalité au puits : '+reel+'.'});
   const pb=trouvees>=2?5*Math.max(0,G.budget)/G.budget0:0; tot+=pb; max+=5;
-  lignes.push({nom:'Sobriété',pts:pb,max:5,com:(trouvees>=2?'Budget restant : '+eur(G.budget)+'.':'Bonus réservé aux diagnostics qui ont repéré au moins deux sources.')+(G.opts.niveau>=2?' Réseaux enterrés endommagés : '+G.acts.filter(a=>a.type!=='eau'&&a.x!==undefined&&reseauTouche(a.x,a.y)).length+'.':'')});
+  lignes.push({nom:'Sobriété',pts:pb,max:5,com:(trouvees>=2?'Budget restant : '+eur(G.budget)+'.':'Bonus réservé aux diagnostics qui ont repéré au moins deux sources.')+(G.opts.niveau>=2?' Réseaux endommagés : '+G.acts.filter(a=>a.type!=='eau'&&a.x!==undefined&&reseauTouche(a.x,a.y)).length+'.':'')});
   if(G.opts.niveau>=2){
     let p1=0,p2=0,com;
     if(G.prog){
@@ -1963,7 +1965,7 @@ function geoGlossaire(){
   if(!GEO_GLOS)return btn;
   return `<div id="geoGlossaire" style="position:fixed;inset:0;background:var(--panel);z-index:20;overflow:auto;padding:16px 16px 76px"><h2>Glossaire</h2><p class="mut" style="font-size:12.5px">Définitions simplifiées, à faire valider par un géotechnicien et un hydrogéologue. Les normes d’essai ne sont pas citées : elles seront ajoutées après relecture.</p>${GEO_GLOS_SECTIONS.map(g=>`<details${g[2]?' open':''} style="margin:10px 0"><summary style="font-weight:700;font-size:15px;cursor:pointer">${g[0]} (${g[1].length})</summary><dl style="margin:0">${g[1].map(t=>`<dt style="font-weight:700;margin-top:10px">${t[0]}</dt><dd style="margin:2px 0 0;font-size:13.5px">${t[1]}</dd>`).join('')}</dl></details>`).join('')}</div>`+btn}
 /* ---- V1.51 : zones peu informées, leçon par sondage, lien de retour ---- */
-const GEO_VER='V1.66';
+const GEO_VER='V1.67';
 function ofZones(emprises,pts){ // cases de 5 m des emprises situées à plus de GEO_MAILLE de tout sondage : ne dépend que des emprises et des sondages posés
   const out=[];if(!pts.length)return out;
   for(const e of emprises)for(let x=Math.floor(e.x/OF_CELL)*OF_CELL;x<e.x+e.w;x+=OF_CELL)for(let y=Math.floor(e.y/OF_CELL)*OF_CELL;y<e.y+e.h;y+=OF_CELL){
@@ -2605,7 +2607,9 @@ function renderPrep(){
     <div class="prog"><label>sondages <input type="number" min="0" max="40" value="6" id="pgS"></label><label>piézomètres <input type="number" min="0" max="12" value="3" id="pgP"></label><label>piézairs <input type="number" min="0" max="20" value="3" id="pgA"></label><label>devis € <input type="number" min="0" max="99999" value="" id="pgE" style="width:90px"></label>
     <button class="btn pri" data-prep="prog" ${G.budget<cp||G.jours<ETUDES.prog.jours?'disabled':''}>Remettre · ${eur(cp)}</button></div></div>`;
   }
-  h+=row('Déclaration DICT, obligatoire',G.dict?(G.site.reseaux.length?G.site.reseaux.length+' réseau'+(G.site.reseaux.length>1?'x':'')+' enterré'+(G.site.reseaux.length>1?'s':'')+' sur la carte, aux époques 1989 et 2024 : position à ± 3 m.':'Aucun réseau enterré sur ce site : rien à éviter, mais la déclaration restait obligatoire.'):'Évite de percer un réseau enterré. Elle révèle les réseaux sur la carte, quand le site en a.',G.dict?'<span class="mut">faite</span>':`<button class="btn" data-prep="dict" ${G.budget<FRAIS.dict?'disabled':''}>${eur(FRAIS.dict)}</button>`);
+  const cls=G.dict&&G.site.reseaux.length?'<br>'+G.site.reseaux.map(n=>n.nom+' : classe '+n.cl+' (± '+PREC[n.cl]+' m)'+(n.sens?', sensible':'')).join('<br>'):'';
+  h+=row('Plan des réseaux enterrés (DT et DICT), obligatoire',G.dict?(G.site.reseaux.length?G.site.reseaux.length+' réseau'+(G.site.reseaux.length>1?'x':'')+' enterré'+(G.site.reseaux.length>1?'s':'')+' sur la carte, chacun avec son couloir de précision. Gaz et électricité sont des réseaux sensibles : percer l\'un d\'eux arrête le chantier (5 000 € et 3 jours), les autres coûtent 1 500 € et 1 jour.'+cls:'Aucun réseau enterré sur ce site : rien à éviter, mais la déclaration restait obligatoire.'):'Évite de percer un réseau enterré. Elle révèle les réseaux sur la carte avec leur classe de précision (A, B ou C), quand le site en a.',G.dict?'<span class="mut">faite</span>':`<button class="btn" data-prep="dict" ${G.budget<FRAIS.dict?'disabled':''}>${eur(FRAIS.dict)}</button>`);
+  h+=row('Plan des réseaux aériens, facultatif',G.plAir?((G.site.aeriens||[]).length?(G.site.aeriens.length)+' ligne'+(G.site.aeriens.length>1?'s':'')+' électrique'+(G.site.aeriens.length>1?'s':'')+' aérienne'+(G.site.aeriens.length>1?'s':'')+' sur la carte. Forer à moins de 5 m sous une ligne arrête le chantier (5 000 € et 3 jours).':'Aucune ligne aérienne sur ce site.'):'Lignes électriques aériennes à éviter avec le mât de la sondeuse. Rien ne les signale sur la carte tant que tu n\'as pas acheté ce plan, et certains sites n\'en ont pas.',G.plAir?'<span class="mut">reçu</span>':`<button class="btn" data-prep="air" ${G.budget<FRAIS.air?'disabled':''}>${eur(FRAIS.air)}</button>`);
   el.innerHTML=h;
 }
 function renderPend(){
@@ -3322,10 +3326,12 @@ function draw(){
   }
   if(G.opts.niveau>=2&&G.dict&&G.ere>=1985){
     c.save();c.lineCap='round';
-    for(const n of G.site.reseaux){c.strokeStyle='rgba(255,255,255,.7)';c.lineWidth=3.2*px;c.beginPath();c.moveTo(n.pts[0][0],n.pts[0][1]);c.lineTo(n.pts[1][0],n.pts[1][1]);c.stroke();
+    for(const n of G.site.reseaux){c.strokeStyle=n.col;c.globalAlpha=.16;c.lineWidth=2*PREC[n.cl];c.beginPath();c.moveTo(n.pts[0][0],n.pts[0][1]);c.lineTo(n.pts[1][0],n.pts[1][1]);c.stroke();c.globalAlpha=1;
+      c.strokeStyle='rgba(255,255,255,.7)';c.lineWidth=3.2*px;c.beginPath();c.moveTo(n.pts[0][0],n.pts[0][1]);c.lineTo(n.pts[1][0],n.pts[1][1]);c.stroke();
       c.strokeStyle=n.col;c.lineWidth=1.6*px;c.setLineDash([6*px,3*px]);c.stroke();c.setLineDash([])}
     c.restore();
   }
+  if(G.opts.niveau>=2&&G.plAir){c.save();for(const a of (G.site.aeriens||[])){c.strokeStyle='rgba(255,255,255,.8)';c.lineWidth=2.6*px;c.beginPath();c.moveTo(a.pts[0][0],a.pts[0][1]);c.lineTo(a.pts[1][0],a.pts[1][1]);c.stroke();c.strokeStyle='#d03a2c';c.lineWidth=1.2*px;c.setLineDash([2*px,2*px]);c.stroke();c.setLineDash([]);c.strokeStyle='rgba(208,58,44,.5)';c.lineWidth=10;c.globalAlpha=.18;c.beginPath();c.moveTo(a.pts[0][0],a.pts[0][1]);c.lineTo(a.pts[1][0],a.pts[1][1]);c.stroke();c.globalAlpha=1;const L=Math.hypot(a.pts[1][0]-a.pts[0][0],a.pts[1][1]-a.pts[0][1]);for(let t=0.1;t<1;t+=0.28){const x=a.pts[0][0]+(a.pts[1][0]-a.pts[0][0])*t,y=a.pts[0][1]+(a.pts[1][1]-a.pts[0][1])*t;c.fillStyle='#d03a2c';c.fillRect(x-2.2,y-2.2,4.4,4.4)}}c.restore()}
   if(LAY==='pc') pill(c,ERA_NOM[G.ere]+' · '+Y(G.ere),vx0+8*px,vy0+22*px,px,9,true);
   const cp=G.T.cap;
   {const rr=Math.max(5.5,6.5*px);c.fillStyle='#fff';c.beginPath();c.arc(cp.x,cp.y,rr+2*px,0,Math.PI*2);c.fill();
@@ -3453,7 +3459,7 @@ function drawVerite(c,px,vx0,vy0){
 /* ---- sauvegarde ---- */
 function sauver(){
   if(!G) return;
-  lsSet('ssp_save',JSON.stringify({v:6,seed:G.seed,opts:G.opts,acts:G.acts,hyp:G.hyp,ouvert:G.ouvert,budget:G.budget,jours:G.jours,ere:G.ere,couche:G.couche,fini:G.fini,valsOn:G.valsOn,cntH:G.cnt.H,mob:G.mob,dict:G.dict,prog:G.prog,visite:G.visite,vuln:G.vuln,depForage:G.depForage,ersPaid:G.ersPaid,ers:G.ers,plan:G.plan,planp:G.planp,pk:G.pk,liste:G.liste,camp:G.camp,b0:G.budget0}));
+  lsSet('ssp_save',JSON.stringify({v:6,seed:G.seed,opts:G.opts,acts:G.acts,hyp:G.hyp,ouvert:G.ouvert,budget:G.budget,jours:G.jours,ere:G.ere,couche:G.couche,fini:G.fini,valsOn:G.valsOn,cntH:G.cnt.H,mob:G.mob,dict:G.dict,plAir:G.plAir,prog:G.prog,visite:G.visite,vuln:G.vuln,depForage:G.depForage,ersPaid:G.ersPaid,ers:G.ers,plan:G.plan,planp:G.planp,pk:G.pk,liste:G.liste,camp:G.camp,b0:G.budget0}));
 }
 let oldSave=false;
 function restaurer(){
@@ -3473,7 +3479,7 @@ function restaurer(){
     G.acts=s.acts; G.hyp=s.hyp||[]; G.cnt.H=s.cntH||0; G.ouvert=s.ouvert||{2015:true};
     G.budget=s.budget; G.jours=s.jours; G.ere=s.ere||2015; G.valsOn=!!s.valsOn;
     G.couche=couches().includes(s.couche)?s.couche:(couches()[0]||G.couche);
-    G.mob=!!s.mob; G.dict=!!s.dict; G.prog=s.prog||null; G.depForage=s.depForage||0; G.ersPaid=!!s.ersPaid; G.ers=s.ers||G.ers; G.plan=s.plan||{}; G.planp=s.planp||{}; G.pk=s.pk||[]; G.liste=s.liste||(s.pk?[]:G.T.composes.slice());
+    G.mob=!!s.mob; G.dict=!!s.dict; G.plAir=!!s.plAir; G.prog=s.prog||null; G.depForage=s.depForage||0; G.ersPaid=!!s.ersPaid; G.ers=s.ers||G.ers; G.plan=s.plan||{}; G.planp=s.planp||{}; G.pk=s.pk||[]; G.liste=s.liste||(s.pk?[]:G.T.composes.slice());
     if(s.camp){G.camp=s.camp;G.budget0=s.b0||G.budget0}
     if(s.visite) faireVisite(true);
     if(s.vuln) G.vuln=true;
@@ -3557,7 +3563,15 @@ function hit(x,y){
   return best;
 }
 function distSeg(px,py,a,b){const dx=b[0]-a[0],dy=b[1]-a[1],t=Math.max(0,Math.min(1,((px-a[0])*dx+(py-a[1])*dy)/(dx*dx+dy*dy)));return Math.hypot(px-(a[0]+t*dx),py-(a[1]+t*dy))}
-function reseauTouche(x,y){return G.site.reseaux.some(n=>distSeg(x,y,[n.pts[0][0]+n.dx,n.pts[0][1]+n.dy],[n.pts[1][0]+n.dx,n.pts[1][1]+n.dy])<1.5)}
+function reseauTouche(x,y){return !!reseauFrappe(x,y)}
+const PREC={A:1,B:2,C:3};
+function reseauFrappe(x,y){
+  const n=G.site.reseaux.find(n=>distSeg(x,y,[n.pts[0][0]+n.dx,n.pts[0][1]+n.dy],[n.pts[1][0]+n.dx,n.pts[1][1]+n.dy])<1.5);
+  if(n)return {nom:n.nom,sens:!!n.sens,aerien:false};
+  const a=(G.site.aeriens||[]).find(n=>distSeg(x,y,n.pts[0],n.pts[1])<5);
+  return a?{nom:a.nom,sens:true,aerien:true}:null;
+}
+function reseauCons(f){return f.sens?{cout:5000,jours:3}:{cout:1500,jours:1}}
 function depenser(o){G.budget-=cout(o);G.jours-=o.jours}
 function valider(){
   const p=G.pending; if(!p) return;
@@ -3584,7 +3598,7 @@ function valider(){
     const k={sondage:'S',piezo:'P',piezair:'A'}[p.outil], id=k+(++G.cnt[k]);
     const qq=(G.T.prof&&p.q)?Object.assign({},p.q):undefined, m={id,type:p.outil,x:p.x,y:p.y,z:p.z,q:qq,pk:G.pk.slice(),vals:mesurer(p.outil,p.x,p.y,p.z,qq,G.pk.slice())};
     G.mes.push(m); G.acts.push({type:p.outil,x:p.x,y:p.y,z:p.z,q:qq,pk:G.pk.slice()}); G.sel=m;
-    if(G.opts.niveau>=2&&reseauTouche(p.x,p.y)){G.budget-=1500;G.jours-=1;G.depForage+=1500;toast('Réseau endommagé : réparation facturée 1 500 € et 1 jour perdu.')}
+    if(G.opts.niveau>=2){const f=reseauFrappe(p.x,p.y);if(f){const cs=reseauCons(f);G.budget-=cs.cout;G.jours-=cs.jours;G.depForage+=cs.cout;toast(f.sens?(f.aerien?'Foration sous une ligne électrique : chantier arrêté, '+eur(cs.cout)+' et '+cs.jours+' jours perdus.':'Réseau sensible ('+f.nom+') endommagé : chantier arrêté, '+eur(cs.cout)+' et '+cs.jours+' jours perdus.'):'Réseau endommagé ('+f.nom+') : réparation facturée '+eur(cs.cout)+' et '+cs.jours+' jour perdu.')}}
     G.couche=couchePour(m,{sondage:'S',piezo:'E',piezair:'G'}[p.outil]);
   }
   G.pending=null; refresh();
@@ -3618,6 +3632,7 @@ function preleverPuits(replay,pkR){
 function prep(w){
   if(w==='visite'){const o=ETUDES.visite;if(G.budget<cout(o)||G.jours<o.jours)return;depenser(o);faireVisite();toast('Visite faite : des indices apparaissent sur la carte. Certains sont trompeurs.')}
   if(w==='vuln'){const o=ETUDES.vuln;if(G.budget<cout(o)||G.jours<o.jours)return;depenser(o);G.vuln=true;toast('Étude de vulnérabilité faite : un cône indique le sens probable de la nappe.')}
+  if(w==='air'){if(G.budget<FRAIS.air)return;G.budget-=FRAIS.air;G.plAir=true;toast((G.site.aeriens||[]).length?'Plan des réseaux aériens reçu : '+G.site.aeriens.length+' ligne'+(G.site.aeriens.length>1?'s':'')+' électrique'+(G.site.aeriens.length>1?'s':'')+' à éviter.':'Plan des réseaux aériens reçu : aucune ligne aérienne sur ce site.')}
   if(w==='dict'){if(G.budget<FRAIS.dict)return;G.budget-=FRAIS.dict;G.dict=true;toast(G.site.reseaux.length?'DICT reçue : les réseaux apparaissent sur la carte, position à ± 3 m.':'DICT reçue : aucun réseau enterré sur ce site.')}
   if(w==='prog'){
     const o=ETUDES.prog, S=+$('pgS').value||0, P=+$('pgP').value||0, A=+$('pgA').value||0, est=+$('pgE').value;
