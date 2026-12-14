@@ -356,3 +356,7 @@ Au bilan, trois blocs apparaissent avant les priorités. Les conséquences chiff
 ## V1.69 : un bouton Mini-jeux par thème, légende retirée
 
 La légende de couleurs (Remblai, Limon, Argile, etc.) est retirée de l'illustration d'accueil, dans les deux styles (planche et ombre). Sur l'accueil du site pollué, les boutons Audit et Entraînement laissent place à un seul bouton Mini-jeux ; l'audit devient une carte du menu des mini-jeux. Sur l'accueil du géotechnicien, les cinq exercices courts (carotte, forage, audit, duel, tassement) sont regroupés derrière un seul bouton Mini-jeux qui se déplie ; les missions longues (sinistre, chantier, campagne), le dossier complet et l'aperçu restent séparés. Le thème hydrogéologue n'a pas d'exercice court et n'a donc pas de bouton Mini-jeux. Test : tests/minibtn_check.js.
+
+## V1.70 : accueil ordinateur plus compact
+
+La bannière « Mission du jour » est remplacée par un petit bouton « Défi du jour : titre » à droite de la ligne des onglets. La fiche du mode sélectionné, avec son bouton de lancement raccourci, passe au-dessus de l'illustration au lieu de se trouver sous elle : on la voit sans défiler. Le bouton du dossier hydrogéologue s'intitule « Ouvrir le dossier ». Sur téléphone, seul le libellé change (« Défi du jour »). Test adapté : tests/coupe_check.js.
