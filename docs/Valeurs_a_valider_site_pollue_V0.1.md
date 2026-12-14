@@ -1,6 +1,6 @@
 # Valeurs à valider : mode Diagnostic de site pollué
 
-Document généré par tools/gen_valeurs_ssp.js à partir du code du jeu (V1.67). Ne pas le modifier à la main : toute correction passe par le code, puis le document est régénéré. Toutes les valeurs ci-dessous sont des valeurs de jeu, pas des références réglementaires.
+Document généré par tools/gen_valeurs_ssp.js à partir du code du jeu (V1.68). Ne pas le modifier à la main : toute correction passe par le code, puis le document est régénéré. Toutes les valeurs ci-dessous sont des valeurs de jeu, pas des références réglementaires.
 
 ## 1. Types de mission (tirés avec la graine)
 
@@ -47,3 +47,42 @@ Le seuil de jeu d'un usage est l'un des trois seuils de sol de chaque composé (
 | Parcelle vendue (cession) | 70 m × 50 m | | | |
 
 Le verdict de mission n'entre pas encore dans la note : il est comparé à la réalité au bilan.
+
+## 5. Techniques de dépollution proposées (reconversion)
+
+Règle de la technique adaptée, appliquée à l'emprise : composé dominant volatil, alors venting ; sinon nappe au-dessus de la limite, alors pompage ; sinon dépassement de plus de 10 fois le seuil, alors confinement ; sinon excavation.
+
+| Technique | Coût indicatif (€ par m²) | Quand elle convient | Correct | À corriger (valeur proposée) | À supprimer |
+|---|---|---|---|---|---|
+| Excavation et évacuation des terres | 150 | Les terres polluées sont retirées puis traitées hors site. Adapté à une pollution non volatile, peu étendue, dans un sol hors nappe. | | | |
+| Venting (extraction des gaz du sol) | 70 | On aspire les gaz du sol pour entraîner les composés volatils. Adapté dès que le composé dominant est volatil (solvants, BTEX), inutile pour les métaux. | | | |
+| Pompage et traitement de la nappe | 110 | On pompe l'eau polluée et on la traite en surface. Adapté à un polluant non volatil quand la nappe sous l'emprise dépasse déjà la limite de l'eau potable. | | | |
+| Confinement (couverture et barrière) | 50 | On isole la pollution sous une couverture étanche sans l'enlever. Adapté à une pollution très forte, non volatile, quand l'excavation coûterait trop. | | | |
+
+## 6. Conséquences d'un verdict faux (montants de jeu provisoires)
+
+Clé = verdict rendu, puis réalité. Les montants de cession sont une part du prix (valeur du terrain nu : 120 € par m²) ou un coût par m² de parcelle.
+
+| Mission | Rendu, réalité | Conséquence | Montant | Correct | À corriger (valeur proposée) | À supprimer |
+|---|---|---|---|---|---|---|
+| suivi | non, oui | La DREAL constate que le puits communal est resté contaminé alors que ton dossier le disait épargné : elle met l'exploitant en demeure et impose une alimentation en eau de substitution. | 350000 € | | | |
+| suivi | oui, non | Un traitement de l'eau du puits est engagé sans qu'il soit nécessaire. | 80000 € | | | |
+| reconv | ok, depol | Les logements sont déjà prévus sur un sol qui dépasse le seuil de l'usage : dépollution à engager après coup, sur un chantier arrêté. | 250000 € | | | |
+| reconv | ok, lourd | Le sol est très au-dessus du seuil de l'usage : dépollution lourde après le permis, relogement des premiers occupants et recours contre le bureau d'études. | 900000 € | | | |
+| reconv | depol, lourd | La dépollution ciblée prévue ne suffit pas : surcoût en cours de chantier. | 400000 € | | | |
+| reconv | lourd, depol | Le projet est revu à tort : un an de retard et un manque à gagner pour l'aménageur. | 150000 € | | | |
+| reconv | lourd, ok | Le projet est abandonné ou retardé à tort : le sol était compatible. | 150000 € | | | |
+| reconv | depol, ok | Des travaux de dépollution inutiles sont engagés. | 60000 € | | | |
+| cession | non, oui | L'acheteur découvre la pollution après la vente : le prix est renégocié à la baisse de 35 %. | 35 % du prix | | | |
+| cession | non, oui | La dépollution de la parcelle reste à la charge du vendeur (60 € par m²). | 60 € par m² | | | |
+| cession | oui, non | Ton dossier déclare une pollution qui n'existe pas : le prix de vente baisse de 20 % pour rien. | 20 % du prix | | | |
+
+## 7. Réseaux enterrés et aériens
+
+| Règle | Valeur actuelle | Correct | À corriger (valeur proposée) | À supprimer |
+|---|---|---|---|---|
+| Plan DT et DICT | 250 € | | | |
+| Plan des lignes aériennes | 120 € | | | |
+| Classes de précision | A : ± 1 m, B : ± 2 m, C : ± 3 m | | | |
+| Réseau ordinaire endommagé | 1500 € et 1 jour | | | |
+| Réseau sensible ou ligne aérienne touchés | 5000 € et 3 jours, chantier arrêté | | | |
