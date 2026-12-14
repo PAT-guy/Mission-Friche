@@ -360,3 +360,7 @@ La légende de couleurs (Remblai, Limon, Argile, etc.) est retirée de l'illustr
 ## V1.70 : accueil ordinateur plus compact
 
 La bannière « Mission du jour » est remplacée par un petit bouton « Défi du jour : titre » à droite de la ligne des onglets. La fiche du mode sélectionné, avec son bouton de lancement raccourci, passe au-dessus de l'illustration au lieu de se trouver sous elle : on la voit sans défiler. Le bouton du dossier hydrogéologue s'intitule « Ouvrir le dossier ». Sur téléphone, seul le libellé change (« Défi du jour »). Test adapté : tests/coupe_check.js.
+
+## V1.71 : logo
+
+Logo retenu par Guy parmi trois pistes : la carotte de sondage (piste B), avec ses cotes et la flèche d'écoulement à hauteur de la nappe. Il sert d'icône d'onglet (favicon SVG intégré, aussi sur index.html) et précède le titre « Sous nos pieds » sur l'accueil et dans tous les thèmes. Fichier source : docs/logo/Logo_Sous_nos_pieds_V0.1.svg.
