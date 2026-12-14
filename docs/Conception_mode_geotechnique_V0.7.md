@@ -330,3 +330,7 @@ La coupe de bureau (1240 px et plus) reprend le style de l'accueil téléphone :
 Méthode : même géométrie que la planche (tools/gen_coupe.js produit COUPE et COUPEO), seule la couleur et la quantité de détails changent. Les 3 portes, les 9 + 5 + 1 étiquettes, les couches de lecture et les tests de chevauchement sont inchangés. Un bouton sous la coupe (« Style planche claire » / « Style ombre ») ramène à l'ancien style, mémorisé dans ssp_accueil_style. L'ombre est le défaut ; la planche claire reste utile en vidéoprojection, où les fonds sombres se délavent.
 
 Limites : style non vu sur un vidéoprojecteur ; l'accueil sans étiquettes reste reporté ; aucun humain n'a encore utilisé cet accueil.
+
+## V1.64 : panache de pollution corrigé
+
+Le contour du panache se recoupait lui-même au niveau du raccord entre le fût et la nappe, et les deux lignes de concentration sortaient du contour. Le contour est désormais un seul tracé sans croisement, les lignes restent à l'intérieur et ne se croisent pas, et l'étiquette « panache de pollution » (style planche) est placée sous le panache. tests/panache_check.js vérifie les deux styles (retombe en échec sur l'ancien tracé : 1 croisement, 73 points hors du contour).
