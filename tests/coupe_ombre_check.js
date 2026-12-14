@@ -21,7 +21,7 @@ if(d.clairs.length)o.push('textes trop sombres sur fond sombre : '+d.clairs.slic
 if(d.pastel.length)o.push('objets restés en couleurs claires : '+d.pastel);
 if(d.dim<3)o.push('fenêtres éteintes absentes ('+d.dim+')');
 if(d.lit<3)o.push('fenêtres allumées absentes ('+d.lit+')');
-if(d.keys!=='base,defs,eau,ouv,pol,reg')o.push('clés du style ombre : '+d.keys);
+if(d.keys!=='base,defs,eau,gth,ouv,pol,reg')o.push('clés du style ombre : '+d.keys);
 if(!d.sceneOmbre)o.push('le style ombre n’est pas celui par défaut');
 if(d.btn.length!==1||d.btn[0]!=='style:planche|Style planche claire')o.push('bouton de bascule : '+d.btn);
 // bascule vers la planche
@@ -36,7 +36,7 @@ if(!await p.evaluate(()=>document.querySelector('.cpScene svg').innerHTML.includ
 const nb1=await p.evaluate(()=>document.querySelectorAll('.cpDoor').length);
 await p.click('[data-cp="style:ombre"]');await p.waitForTimeout(200);
 const nb2=await p.evaluate(()=>document.querySelectorAll('.cpDoor').length);
-if(nb1!==3||nb2!==3)o.push('portes : '+nb1+' / '+nb2);
+if(nb1!==4||nb2!==4)o.push('portes : '+nb1+' / '+nb2);
 for(const l of ['ouvrage','eau','pollution']){await p.click('[data-cp="layer:'+l+'"]');
  const n=await p.evaluate(()=>document.querySelectorAll('.cpPin').length);if(n!==({ouvrage:9,eau:5,pollution:1})[l])o.push('couche '+l+' : '+n+' étiquettes');}
 await b.close();console.log(o.length?'ÉCHECS :\n'+o.join('\n'):'coupe_ombre_check OK ('+f+')');process.exit(o.length?1:0)})();
