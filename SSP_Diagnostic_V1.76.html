@@ -170,7 +170,7 @@ canvas{scroll-margin-top:150px}
 #guideB h3{font-size:15px;margin:14px 0 4px}#guideB p,#guideB li{font-size:13.5px;line-height:1.45}#guideB ul,#guideB ol{padding-left:20px;margin:4px 0}
 details.panel>summary{cursor:pointer;font-weight:600;min-height:32px;display:flex;align-items:center}
 @keyframes gmUp{from{opacity:0;transform:scaleY(.2)}to{opacity:1;transform:none}}.gmBar{transform-box:fill-box;transform-origin:50% 0;animation:gmUp .35s ease-out both}@media (prefers-reduced-motion:reduce){.gmBar{animation:none}}
-#mini,#aud,#hyd,#gth{position:fixed;inset:0;z-index:80;background:var(--bg);overflow:auto;padding:env(safe-area-inset-top,0px) max(16px,env(safe-area-inset-right,0px)) env(safe-area-inset-bottom,0px) max(16px,env(safe-area-inset-left,0px))}
+#mini,#aud,#hyd,#gth,#sit{position:fixed;inset:0;z-index:80;background:var(--bg);overflow:auto;padding:env(safe-area-inset-top,0px) max(16px,env(safe-area-inset-right,0px)) env(safe-area-inset-bottom,0px) max(16px,env(safe-area-inset-left,0px))}
 .miniin{max-width:520px;margin:0 auto;padding:12px 0 28px}.minih{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
 .msvg{width:100%;max-width:460px;display:block;background:var(--map);border:1px solid var(--line);border-radius:10px;touch-action:manipulation;user-select:none}
 body.fs{overflow:hidden}
@@ -408,6 +408,7 @@ body.imm #tools,body.imm #hint{display:none}
 
   <section class="panel" id="start" hidden></section>
   <div id="hyd" hidden><div class="miniin"><div class="minih"><b style="font-size:17px">Hydrogéologue</b><button class="btn" data-hy="close">Fermer</button></div><div id="hydB"></div></div></div>
+  <div id="sit" hidden><div class="miniin"><div class="minih"><b style="font-size:17px">Site commun</b><button class="btn" data-st="close">Fermer</button></div><div id="sitB"></div></div></div>
   <div id="gth" hidden><div class="miniin"><div class="minih"><b style="font-size:17px">Géothermicien</b><button class="btn" data-gt="close">Fermer</button></div><div id="gthB"></div></div></div>
   <div id="aud" hidden><div class="miniin"><div class="minih"><b style="font-size:17px">Audit</b><button class="btn" data-au="close">Fermer</button></div><div id="audB"></div></div></div>
   <div id="mini" hidden><div class="miniin"><div class="minih"><b style="font-size:17px">Mini-jeux</b><button class="btn" data-mj="close">Fermer</button></div><div id="miniB"></div></div></div>
@@ -2048,7 +2049,7 @@ function geoGlossaire(){
   if(!GEO_GLOS)return btn;
   return `<div id="geoGlossaire" style="position:fixed;inset:0;background:var(--panel);z-index:20;overflow:auto;padding:16px 16px 76px"><h2>Glossaire</h2><p class="mut" style="font-size:12.5px">Définitions simplifiées, à faire valider par un géotechnicien et un hydrogéologue. Les normes d’essai ne sont pas citées : elles seront ajoutées après relecture.</p>${GEO_GLOS_SECTIONS.map(g=>`<details${g[2]?' open':''} style="margin:10px 0"><summary style="font-weight:700;font-size:15px;cursor:pointer">${g[0]} (${g[1].length})</summary><dl style="margin:0">${g[1].map(t=>`<dt style="font-weight:700;margin-top:10px">${t[0]}</dt><dd style="margin:2px 0 0;font-size:13.5px">${t[1]}</dd>`).join('')}</dl></details>`).join('')}</div>`+btn}
 /* ---- V1.51 : zones peu informées, leçon par sondage, lien de retour ---- */
-const GEO_VER='V1.75';
+const GEO_VER='V1.76';
 function ofZones(emprises,pts){ // cases de 5 m des emprises situées à plus de GEO_MAILLE de tout sondage : ne dépend que des emprises et des sondages posés
   const out=[];if(!pts.length)return out;
   for(const e of emprises)for(let x=Math.floor(e.x/OF_CELL)*OF_CELL;x<e.x+e.w;x+=OF_CELL)for(let y=Math.floor(e.y/OF_CELL)*OF_CELL;y<e.y+e.h;y+=OF_CELL){
@@ -2518,7 +2519,7 @@ function hubHtml(enCours){
   +card('hyd','Hydrogéologue','Un dossier de cinq missions de calcul sur une même nappe : sens d\'écoulement, essai de pompage, temps de transfert, périmètre de protection, puits.','Ouvrir')
   +card('gth','Géothermicien','Un dossier de cinq missions pour chauffer un bâtiment avec la chaleur du sous-sol, de 0 à 250 m : besoin, test de réponse thermique, champ de sondes, doublet sur nappe, risques. Valeurs de jeu en attente de relecture.','Ouvrir',' soon')
   +card('geo','Géotechnicien','Reconnaissance d\'un sol pour un projet de construction. Neuf modes de 3 à 30 minutes, de la lecture de carottes au dossier complet. Pour débuter : Carotte flash, puis Où forer ?, puis Audit d\'un rapport. Version de travail : valeurs de sol en attente de relecture.','Ouvrir',' soon')
-  +`</details></div><button class="btn" data-set="open" style="width:100%;margin-top:4px;max-width:720px;display:block;margin-left:auto;margin-right:auto">Affichage</button>`;
+  +`</details></div><button class="btn" data-st="open" style="width:100%;margin-top:4px;max-width:720px;display:block;margin-left:auto;margin-right:auto">Un même site pour les quatre métiers</button><button class="btn" data-set="open" style="width:100%;margin-top:4px;max-width:720px;display:block;margin-left:auto;margin-right:auto">Affichage</button>`;
 }
 function hydTheme(){
   return topBar()+`<div class="hero"><h1><svg class="lgB" viewBox="0 0 100 100" aria-hidden="true"><use href="#logoB"/></svg>Sous nos pieds</h1><p class="sub" style="margin:0 0 6px;font-weight:600">Hydrogéologue</p><p class="sub" style="margin:0">Tu es l'hydrogéologue d'un syndicat d'eau : cinq missions de calcul sur une même nappe, notées sur 100.</p></div>
@@ -2550,7 +2551,7 @@ function gtQl(lam,h){return Math.max(20,Math.min(70,Math.round(GT_KH[h||1800]*la
 function gtParse(t){const m=/^\s*GTH-(?:(\d{1,2})-)?(\d{3,6})\s*$/i.exec(t||'');if(!m)return null;if(+(m[1]||GT_VER)!==GT_VER)return {ancien:true};return {seed:+m[2]}}
 function gtBest(){return parseInt(lsGet('ssp_gt_best')||'0')||0}
 function gtCap(W,D,e){return (Math.floor(W/e)+1)*(Math.floor(D/e)+1)}
-function gtGen(seed){
+function gtGen(seed,site){
   const r=mulberry(seed*13+7),U=(a,b)=>a+r()*(b-a),g={seed};
   const gz=()=>{let a=0,b=0;while(!a)a=r();while(!b)b=r();return Math.sqrt(-2*Math.log(a))*Math.cos(2*Math.PI*b)};
   const B=GT_BAT[Math.floor(r()*GT_BAT.length)];g.bat=B.nom;g.S=Math.round(U(1500,4500)/100)*100;g.p=Math.round(U(B.p[0],B.p[1]));
@@ -2570,6 +2571,7 @@ function gtGen(seed){
   const eB=gtEspOpt(Hb);while(gtCap(g.W,g.Dp,eB)<need){g.W+=5;if(gtCap(g.W,g.Dp,eB)<need)g.Dp+=5}
   // nappe alluviale pour le doublet
   g.beta=Math.floor(U(0,8))*45;g.K=Math.pow(10,U(-4.0,-2.7));g.i=Math.round(U(4,12))/1000;g.b=Math.round(U(5,15));g.dT=5;
+  if(site){g.beta=site.beta;g.K=site.K;g.i=site.i;g.b=site.b}
   g.Q=g.Ps*3600/(GT_RHOC*g.dT);
   g.Lc=2*(g.Q/3600)/(Math.PI*g.K*g.i*g.b);
   const Tr=g.K*g.b,Sy=0.05,Lw=Math.log(2.25*Tr*30*86400/(0.15*0.15*Sy));g.Qmax=(g.b/3)*4*Math.PI*Tr/Lw*3600;
@@ -2623,7 +2625,7 @@ function gtHome(){
   <div class="btns"><button class="btn pri" data-gt="new">Ouvrir un dossier</button><span class="mut" style="align-self:center;font-size:13px">Meilleur score : ${gtBest()}</span></div>
   <p class="mut" style="font-size:13px;margin:12px 0 4px">Code d’un camarade</p><div class="prog"><input class="inp" id="gtCode" placeholder="GTH-${GT_VER}-1234"><button class="btn" data-gt="code">Ouvrir ce dossier</button></div><p id="gtErr" class="mut" style="color:var(--bad);font-size:13px" hidden>Code non reconnu. Format attendu : GTH-${GT_VER}-1234.</p><div class="btns" style="margin-top:10px"><button class="btn" data-gt="mini">Mini-jeux de géothermie</button></div>`+gtRegHtml();
 }
-function gtNew(seed){seed=seed||Math.floor(Math.random()*90000)+1000;GT={seed,g:gtGen(seed),step:0,ph:'q',sc:[0,0,0,0,0],ans:{},fb:{}};gtView()}
+function gtNew(seed,site){seed=seed||Math.floor(Math.random()*90000)+1000;GT={seed,site:site||null,g:gtGen(seed,site),step:0,ph:'q',sc:[0,0,0,0,0],ans:{},fb:{}};gtView()}
 function gtHead(){
   const sc=GT.sc.reduce((a,b)=>a+b,0);
   return `<div class="hyst">${[0,1,2,3,4].map(i=>`<i class="${i<GT.step||(i===GT.step&&GT.ph==='r')?'d':i===GT.step?'c':''}"></i>`).join('')}</div><div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><h2 style="margin:0">Mission ${GT.step+1} sur 5</h2><span class="mono mut" style="font-size:13px">${sc} / 100</span></div><p style="margin:2px 0 10px;font-weight:600">${GT_N[GT.step]}</p>`;
@@ -2792,7 +2794,7 @@ function gtEnd(){
   const tot=GT.sc.reduce((a,b)=>a+b,0),ok=tot>=60;try{if(tot>gtBest())lsSet('ssp_gt_best',String(tot))}catch(e){}
   $('gthB').innerHTML=`<div class="score">${tot}<span class="mut" style="font-size:16px"> / 100</span></div><p style="margin:4px 0;font-weight:600;color:var(--${ok?'ok':'bad'})">${tot>=85?'Dossier remarquable.':ok?'Dossier validé.':'Dossier à reprendre.'}</p>
   ${GT.sc.map((s,k)=>`<div class="row"><span>${k+1}. ${GT_N[k]}</span><span class="v">${s} / 20</span></div>`).join('')}
-  <p class="mut" style="font-size:13px;margin:10px 0 4px">Code à partager : <b class="mono">GTH-${GT_VER}-${GT.seed}</b>. Un camarade aura le même bâtiment et le même terrain.</p>
+  <p class="mut" style="font-size:13px;margin:10px 0 4px">Code à partager : <b class="mono">${GT.site?GT.site.code:'GTH-'+GT_VER+'-'+GT.seed}</b>. ${GT.site?'Un camarade aura le même site pour les quatre métiers, donc la même nappe.':'Un camarade aura le même bâtiment et le même terrain.'}</p>
   <p class="mut" style="font-size:12px;margin:4px 0">Valeurs de jeu provisoires, en attente de relecture par un spécialiste de la géothermie.</p>
   <div class="btns" style="margin-top:8px"><button class="btn pri" data-gt="new">Un autre dossier</button><button class="btn" data-gt="same">Rejouer celui-ci</button><button class="btn" data-gt="home">Menu</button></div>`;
 }
@@ -2805,7 +2807,7 @@ function gtAct(a,t){
     case 'close':gtClose();break;
     case 'home':gtHome();break;
     case 'new':gtNew();break;
-    case 'same':gtNew(GT.seed);break;
+    case 'same':gtNew(GT.seed,GT.site);break;
     case 'code':{const d=gtParse($('gtCode').value);if(d&&d.seed)gtNew(d.seed);else{$('gtErr').textContent=d?MSG_ANCIEN:'Code non reconnu. Format attendu : GTH-'+GT_VER+'-1234.';$('gtErr').hidden=false}break}
     case 'H':GT.ans.H=+t.dataset.i;GT.ans.n=Math.round(hyNum('gtN')||0);gtKeep(['gtN']);break;
     case 'e':GT.ans.e=+t.dataset.i;GT.ans.n=Math.round(hyNum('gtN')||0);gtKeep(['gtN']);break;
@@ -2957,6 +2959,58 @@ function gmAct(a,t){
   if(a.startsWith('z:')){GM.last=+a.slice(2);if(GM.last===gmZoneRep(GM.cas[GM.i])[0])GM.ok++;GM.ph='r';gmZoneView();return}
   if(a==='znext'){if(GM.i<7){GM.i++;GM.ph='q';gmZoneView()}else{const pts=Math.round(GM.ok*2.5);$('gthB').innerHTML=`<h2>${GM_N.zonage}</h2><p class="rc1">${GM.ok} cas justes sur 8.</p>`+gmFin(pts,`<p class="rc1">La carte de zonage ne suffit pas : la profondeur, la puissance et le débit peuvent aussi faire sortir un projet de la minime importance.</p>`)}return}
 }
+/* ---- V1.76 : SITE COMMUN AUX QUATRE MÉTIERS ----
+   Un code SITE-1-NNNN fixe : l'activité passée et le terrain du site pollué, le contexte de sol du géotechnicien,
+   la nappe (sens, perméabilité, gradient, épaisseur) de l'hydrogéologue et du géothermicien, et le polluant de l'hydrogéologue.
+   Les plages de la nappe (gradient 4 à 9 ‰, épaisseur 8 à 15 m, perméabilité 10^-4 à 10^-2,7 m/s) sont communes aux deux métiers ; le doublet est le bon choix dans 39 % des sites, contre 33 à 35 % hors site. Les codes seuls (SSP, HYD, GTH, GEO) ne changent pas. */
+const SITE_VER=1;
+const SITE_NOMS=['Les Aulnes','Val-Perrot','La Tannerie','Les Quatre-Chemins','Maison-Rouge','Pont-Lamy','Les Fonderies','Combe-Noire','La Rivière-Haute','Bois-Joli','Les Grands-Prés','Port-Sablon','La Papeterie','Croix-des-Landes','Les Salines','Saint-Aubin-le-Bas'];
+const SITE_CT={metaux:'le cadmium',station:'le toluène',pressing:'le tétrachloroéthylène',bois:'l’arsenic',gaz:'le naphtalène',remblai:'le plomb'};
+let SITE_CUR=null;
+function siteParse(t){const m=/^\s*SITE-(?:(\d{1,2})-)?(\d{3,6})\s*$/i.exec(t||'');if(!m)return null;if(+(m[1]||SITE_VER)!==SITE_VER)return {ancien:true};return {seed:+m[2]}}
+function siteGen(seed){
+  const r=mulberry(seed*23+9),U=(a,b)=>a+r()*(b-a),pick=a=>a[Math.floor(r()*a.length)];
+  const fam=pick(Object.keys(FAMILLES)),terr=pick(Object.keys(TERRAINS)),nom=pick(SITE_NOMS),proj=pick(Object.keys(GEO_PROJ));
+  const ctx=(fam==='remblai'||terr==='friche'||terr==='ville')?'remb':'alluv';
+  const beta=Math.floor(U(0,8))*45,K=Math.pow(10,U(-4.0,-2.7)),i=Math.round(U(3.5,9.49))/1000,b=Math.round(U(8,15));
+  const ct=HY_CT.find(c=>c.nom===SITE_CT[fam]);
+  return {seed,nom,fam,terr,ctx,proj,beta,K,i,b,ct,code:'SITE-'+SITE_VER+'-'+seed};
+}
+function stOpen(){$('sit').hidden=false;document.body.style.overflow='hidden';stHome()}
+function stClose(){$('sit').hidden=true;document.body.style.overflow=''}
+function stHome(){
+  const S=SITE_CUR;$('sit').scrollTop=0;
+  $('sitB').innerHTML=`<h2>Un même site pour les quatre métiers</h2><p class="mut" style="font-size:13.5px;margin:0 0 10px">Un code de site donne à chaque métier le même terrain : la même activité passée et le même type de quartier pour le diagnostic, le même sol pour le géotechnicien, la même nappe pour l’hydrogéologue et le géothermicien, et le même polluant. Une équipe de quatre peut se répartir les métiers sur un seul site.</p>
+  <div class="btns"><button class="btn pri" data-st="new">Tirer un site</button></div>
+  <p class="mut" style="font-size:13px;margin:12px 0 4px">Code d’un site</p><div class="prog"><input class="inp" id="stCode" placeholder="SITE-${SITE_VER}-1234" autocomplete="off" spellcheck="false"><button class="btn" data-st="code">Ouvrir ce site</button></div><p id="stErr" class="mut" style="color:var(--bad);font-size:13px" hidden>Code non reconnu. Format attendu : SITE-${SITE_VER}-1234.</p>`+(S?stFiche(S):'');
+}
+function stFiche(S){
+  const F=FAMILLES[S.fam],T=TERRAINS[S.terr],C=GEO_CTX[S.ctx];
+  return `<section class="dom" style="margin-top:14px"><h2>Site « ${S.nom} »</h2>
+  <div class="row"><span>Activité passée</span><span class="v">${F.nom}</span></div>
+  <div class="row"><span>Cadre</span><span class="v">${T.nom}</span></div>
+  <div class="row"><span>Sol (géotechnicien)</span><span class="v">${C.nom}</span></div>
+  <div class="row"><span>Projet (géotechnicien)</span><span class="v">${GEO_PROJ[S.proj].nom}</span></div>
+  <p class="mut" style="font-size:12.5px;margin:8px 0">La nappe est la même pour l’hydrogéologue et le géothermicien : sens d’écoulement, perméabilité, gradient et épaisseur. Elle n’est pas affichée ici, c’est ce qu’il faut mesurer. Le polluant du dossier d’hydrogéologue est celui que l’activité passée a laissé.</p>
+  <p class="mut" style="font-size:13px;margin:0 0 8px">Code à partager : <b class="mono">${S.code}</b></p>
+  <div class="btns"><button class="btn pri" data-st="go:ssp">Diagnostic du site pollué</button><button class="btn pri" data-st="go:hyd">Hydrogéologue</button><button class="btn pri" data-st="go:geo">Géotechnicien</button><button class="btn pri" data-st="go:gth">Géothermicien</button></div></section>`
+}
+function stAct(a){
+  const [k,v]=a.split(':');
+  if(k==='close'){stClose();return}
+  if(k==='open'){stOpen();return}
+  if(k==='new'){SITE_CUR=siteGen(Math.floor(Math.random()*90000)+1000);stHome();return}
+  if(k==='code'){const d=siteParse($('stCode').value);if(d&&d.seed){SITE_CUR=siteGen(d.seed);stHome()}else{$('stErr').textContent=d?MSG_ANCIEN:'Code non reconnu. Format attendu : SITE-'+SITE_VER+'-1234.';$('stErr').hidden=false}return}
+  const S=SITE_CUR;if(!S)return;
+  if(k==='go'){
+    stClose();
+    if(v==='ssp'){setTheme('ssp');nouvelle(S.seed,{niveau:SEL.niveau,diff:SEL.diff,fam:S.fam,terr:S.terr});BRIEF=true;startOn=true;refresh();window.scrollTo({top:0})}
+    else if(v==='hyd'){setTheme('hyd');hyOpen();hyNew(S.seed,S)}
+    else if(v==='gth'){setTheme('gth');gtOpen();gtNew(S.seed,S)}
+    else{GEO.seed=S.seed;GEO.ctx=S.ctx;GEO.proj=S.proj;GEO.alea='alea';setTheme('geo')}
+  }
+}
+
 function gthTheme(){
   return topBar()+`<div class="hero"><h1><svg class="lgB" viewBox="0 0 100 100" aria-hidden="true"><use href="#logoB"/></svg>Sous nos pieds</h1><p class="sub" style="margin:0 0 6px;font-weight:600">Géothermicien</p><p class="sub" style="margin:0;text-align:justify">Tu conçois le chauffage d’un bâtiment par la chaleur du sous-sol, de la surface à 250 m : cinq missions de calcul, notées sur 100.</p></div>
   <section class="dom"><h2>Dossier de cinq missions</h2><p class="mut" style="font-size:12.5px;text-align:justify">Besoin du bâtiment, test de réponse thermique, champ de sondes, doublet sur nappe, choix de la solution et risques. Un code GTH-${GT_VER}-NNNN permet de rejouer le même dossier. Valeurs de jeu en attente de relecture.</p><button class="btn pri bigGo" data-gt="open">Ouvrir le dossier</button></section>
@@ -4403,6 +4457,7 @@ document.addEventListener('click',e=>{
   if(t.dataset.au){auAct(t.dataset.au,t);return}
   if(t.dataset.hy){hyAct(t.dataset.hy,t);return}
   if(t.dataset.gt){gtAct(t.dataset.gt,t);return}
+  if(t.dataset.st){stAct(t.dataset.st);return}
   if(t.dataset.hlp==='carte'){$('guideP').open=false;$('fjeu').open=false;$('carteP').open=true;ouvrirAide();$('carteP').scrollIntoView();return}
   if(t.dataset.camp){campAct(t.dataset.camp);return}
   if(t.dataset.rel&&G){relever(t.dataset.rel);refresh();return}
@@ -4863,10 +4918,11 @@ function hyW(u){
 /* Limite amont (en m) du périmètre de t jours : l'eau avance vers le captage à la vitesse radiale a/x (a = Q/(2π b n)) plus la vitesse naturelle va.
    Temps de parcours depuis x : t(x) = [x − (a/va)·ln(1 + va·x/a)] / va, résolu par dichotomie. Sans écoulement naturel (va→0) on retrouve r = √(2·a·t). */
 function hyXa(g,t){const a=g.Qp*24/(2*Math.PI*g.b*g.n),v=g.va/365.25;const T=x=>(x-(a/v)*Math.log1p(v*x/a))/v;let lo=0,hi=1e5;for(let i=0;i<80;i++){const m=(lo+hi)/2;T(m)<t?lo=m:hi=m}return lo}
-function hyGen(seed){
+function hyGen(seed,site){
   const r=mulberry(seed*11+5), U=(a,b)=>a+r()*(b-a);
   const g={};
   g.beta=Math.round(U(0,24))*15; g.i=Math.round(U(6,18))*0.0005; g.K=Math.pow(10,U(-4.0,-2.7)); g.b=Math.round(U(10,22)); g.n=Math.round(U(18,30))/100;
+  if(site){g.beta=site.beta;g.i=site.i;g.K=site.K;g.b=site.b}
   g.T=g.K*g.b; g.S=Math.pow(10,U(-3.3,-2.5));
   g.Qt=Math.round(U(25,60)); g.ro=Math.round(U(20,30));
   g.tmin=[10,30,100,300,1000];
@@ -4878,7 +4934,7 @@ function hyGen(seed){
   const P=[[-160,-120],[-60,140],[40,-150],[130,90],[-190,40],[170,-60],[-10,10]];
   const s=Math.sin(g.beta*Math.PI/180), c=Math.cos(g.beta*Math.PI/180), h0=Math.round(U(95,110)*10)/10;
   g.P=P.map((p,k)=>({id:'Pz'+(k+1),x:p[0],y:p[1],h:Math.round((h0-g.i*(p[0]*s+p[1]*c)+0.008*gz())*1000)/1000}));
-  const ct=HY_CT[Math.floor(r()*HY_CT.length)]; g.ct=ct; g.Qp=Math.round(U(20,80)/5)*5; g.r50=Math.sqrt(g.Qp*24*50/(Math.PI*g.b*g.n)); g.D=Math.max(30,Math.round(g.r50*(r()<0.5?U(0.5,0.85):U(1.25,1.8))/10)*10); g.ro_b=1.8;
+  const ct0=HY_CT[Math.floor(r()*HY_CT.length)],ct=site?site.ct:ct0; g.ct=ct; g.Qp=Math.round(U(20,80)/5)*5; g.r50=Math.sqrt(g.Qp*24*50/(Math.PI*g.b*g.n)); g.D=Math.max(30,Math.round(g.r50*(r()<0.5?U(0.5,0.85):U(1.25,1.8))/10)*10); g.ro_b=1.8;
   g.v=g.K*g.i*3.15576e7; g.va=g.v/g.n; g.R=1+g.ro_b*ct.Kd/g.n; g.tt=g.D*g.R/g.va;
   g.xa=hyXa(g,50); g.dedans=g.D<=g.xa;
   g.smax=g.b/3;
@@ -4895,9 +4951,9 @@ function hyHome(){
   <div class="btns"><button class="btn pri" data-hy="new">Ouvrir un dossier</button><span class="mut" style="align-self:center;font-size:13px">Meilleur score : ${hyBest()}</span></div>
   <p class="mut" style="font-size:13px;margin:12px 0 4px">Code d’un camarade</p><div class="prog"><input class="inp" id="hyCode" placeholder="HYD-2-1234"><button class="btn" data-hy="code">Ouvrir ce dossier</button></div><p id="hyErr" class="mut" style="color:var(--bad);font-size:13px" hidden>Code non reconnu. Format attendu : HYD-2-1234.</p>`;
 }
-function hyNew(seed){
+function hyNew(seed,site){
   seed=seed||Math.floor(Math.random()*90000)+1000;
-  HY={seed,g:hyGen(seed),step:0,ph:'q',sc:[0,0,0,0,0],sel:[],ans:{},fb:{}};hyView();
+  HY={seed,site:site||null,g:hyGen(seed,site),step:0,ph:'q',sc:[0,0,0,0,0],sel:[],ans:{},fb:{}};hyView();
 }
 function hyHead(){
   const sc=HY.sc.reduce((a,b)=>a+b,0);
@@ -5114,7 +5170,7 @@ function hyEnd(){
   const tot=HY.sc.reduce((a,b)=>a+b,0), ok=tot>=60; try{if(tot>hyBest())lsSet('ssp_hy_best',String(tot))}catch(e){}
   $('hydB').innerHTML=`<div class="score">${tot}<span class="mut" style="font-size:16px"> / 100</span></div><p style="margin:4px 0;font-weight:600;color:var(--${ok?'ok':'bad'})">${tot>=85?'Dossier remarquable.':ok?'Dossier validé.':'Dossier à reprendre.'}</p>
   ${HY.sc.map((s,k)=>`<div class="row"><span>${k+1}. ${HY_N[k]}</span><span class="v">${s} / 20</span></div>`).join('')}
-  <p class="mut" style="font-size:13px;margin:10px 0 4px">Code à partager : <b class="mono">HYD-${MOTEUR.hyd}-${HY.seed}</b>. Un camarade aura la même nappe et les mêmes données.</p>
+  <p class="mut" style="font-size:13px;margin:10px 0 4px">Code à partager : <b class="mono">${HY.site?HY.site.code:'HYD-'+MOTEUR.hyd+'-'+HY.seed}</b>. ${HY.site?'Un camarade aura le même site pour les quatre métiers, donc la même nappe.':'Un camarade aura la même nappe et les mêmes données.'}</p>
   <div class="btns" style="margin-top:8px"><button class="btn pri" data-hy="new">Un autre dossier</button><button class="btn" data-hy="same">Rejouer celui-ci</button><button class="btn" data-hy="home">Menu</button></div>`;
 }
 function hyAct(a,t){
@@ -5123,7 +5179,7 @@ function hyAct(a,t){
     case 'close': hyClose();break;
     case 'home': hyHome();break;
     case 'new': hyNew();break;
-    case 'same': hyNew(HY.seed);break;
+    case 'same': hyNew(HY.seed,HY.site);break;
     case 'code': {const d=hyParseCode($('hyCode').value);if(d&&d.seed)hyNew(d.seed);else{$('hyErr').textContent=d?MSG_ANCIEN:'Code non reconnu. Format attendu : HYD-2-1234.';$('hyErr').hidden=false}break}
     case 'pz': {if(HY.ph!=='q')break;const i=+t.dataset.i,k=HY.sel.indexOf(i);if(k>=0)HY.sel.splice(k,1);else if(HY.sel.length<3)HY.sel.push(i);else hyToast('Trois piézomètres au maximum.');hyView();break}
     case 'dir': HY.ans.dir=+t.dataset.i;{const v=($('hyG')||{}).value;hyView();if(v&&$('hyG'))$('hyG').value=v}break;

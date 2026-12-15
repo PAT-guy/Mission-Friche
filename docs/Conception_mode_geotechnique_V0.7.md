@@ -424,3 +424,19 @@ Zonage express. Huit cas tirés au sort (zone, profondeur, puissance, type d'ins
 Registre : 7 lignes ajoutées (gradient, température de surface, méthode de Horner, seuil de −3 °C, recharge d'été, résistance du forage, dérive sur vingt ans). Le modèle de Vingt hivers est un modèle de jeu : coefficients de dérive et de résistance de forage choisis pour donner des ordres de grandeur plausibles (dérive de 4 à 16 °C sur vingt ans), non sourcés. Seuil de −3 °C et part de 50 % rendue l'été également non sourcés.
 
 Tests : tests/geothermie_mini_check.js (générateurs, notation des trois jeux, menu, téléphone). Cinq mutations détectées sur cinq.
+
+## V1.76 : site commun aux quatre métiers
+
+Un code SITE-1-NNNN fixe un même site pour les quatre métiers. Il s'obtient depuis l'accueil (bouton « Un même site pour les quatre métiers ») : on tire un site ou on saisit un code, une fiche s'affiche, quatre boutons lancent chaque métier sur ce site. Les codes seuls (SSP, HYD, GTH, GEO) sont inchangés et gardent leurs anciennes graines.
+
+Ce qui est vraiment commun :
+- Site pollué : même activité passée et même cadre (terrain).
+- Géotechnicien : même contexte de sol et même projet.
+- Hydrogéologue et géothermicien : même nappe (sens d'écoulement, perméabilité, gradient, épaisseur), donc les mesures du premier servent de contrôle au second.
+- Polluant du dossier d'hydrogéologue : celui que l'activité passée a laissé (cadmium pour l'usine de traitement de surface, toluène pour la station-service, tétrachloroéthylène pour le pressing, arsenic pour le traitement du bois, naphtalène pour l'usine à gaz, plomb pour le remblai).
+
+Ce qui n'est pas commun : les géométries de bâtiments, la profondeur de nappe et les épaisseurs de couches du géotechnicien, la fouille ou le puits du site pollué. Le polluant est choisi dans la liste de l'hydrogéologue par correspondance simple avec les composés de l'activité, sans modèle de source commun. Un joueur attentif verra donc des chiffres différents d'un métier à l'autre : c'est un site commun par ses grandes caractéristiques, pas un modèle numérique unique.
+
+Plages de la nappe en mode site : gradient 4 à 9 ‰, épaisseur 8 à 15 m, perméabilité 10^-4 à 10^-2,7 m/s. Elles sont communes aux deux métiers et vérifiées (dossier d'hydrogéologue toujours résoluble). Le doublet est la solution attendue dans 40 % des sites, contre 33 à 35 % hors site. La fiche du site n'affiche pas les valeurs de la nappe : ce sont des réponses de missions.
+
+Tests : tests/site_commun_check.js (nouveau). Six mutations détectées sur six, après renforcement du test pour le contexte géotechnique et pour « Rejouer ».
