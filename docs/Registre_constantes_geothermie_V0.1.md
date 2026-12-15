@@ -1,6 +1,6 @@
 # Registre des constantes de la géothermie (V0.1)
 
-Document généré par `tools/gen_registre_gth.js` à partir du bloc `GT_REG` de SSP_Diagnostic_V1.75.html : ne pas le modifier à la main.
+Document généré par `tools/gen_registre_gth.js` à partir du bloc `GT_REG` de SSP_Diagnostic_V1.76.html : ne pas le modifier à la main.
 
 Chaque ligne compare une valeur du jeu à un repère publié. Les repères viennent de recherches faites en décembre 2026, souvent dans des sources secondaires (rapports régionaux, sites commerciaux) : un spécialiste doit les relire. Statuts : **aligné** (valeur du jeu dans la fourchette publiée), **ajusté** (modifiée pour s'aligner), **simplifié** (écart assumé et dit), **non sourcé** (aucun repère trouvé).
 
