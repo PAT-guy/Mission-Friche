@@ -1,10 +1,10 @@
 # Registre des constantes de la géothermie (V0.1)
 
-Document généré par `tools/gen_registre_gth.js` à partir du bloc `GT_REG` de SSP_Diagnostic_V1.81.html : ne pas le modifier à la main.
+Document généré par `tools/gen_registre_gth.js` à partir du bloc `GT_REG` de SSP_Diagnostic_V1.82.html : ne pas le modifier à la main.
 
 Chaque ligne compare une valeur du jeu à un repère publié. Les repères viennent de recherches faites en décembre 2026, souvent dans des sources secondaires (rapports régionaux, sites commerciaux) : un spécialiste doit les relire. Statuts : **aligné** (valeur du jeu dans la fourchette publiée), **ajusté** (modifiée pour s'aligner), **simplifié** (écart assumé et dit), **non sourcé** (aucun repère trouvé).
 
-Bilan : 11 alignées, 1 ajustées, 4 simplifiées, 9 non sourcées.
+Bilan : 11 alignées, 1 ajustées, 5 simplifiées, 13 non sourcées.
 
 | Constante | Valeur du jeu | Repère | Statut | Sources | Remarque |
 |---|---|---|---|---|---|
@@ -32,6 +32,11 @@ Bilan : 11 alignées, 1 ajustées, 4 simplifiées, 9 non sourcées.
 | Chaleur rendue au sol par le rafraîchissement d’été | 50 % de la chaleur prélevée en hiver | aucun repère trouvé | non sourcé | aucune |  |
 | Résistance thermique du forage | 0,1 m·K/W | aucun repère trouvé | non sourcé | aucune |  |
 | Modèle de dérive sur vingt hivers | chute liée à la puissance par mètre, plus dérive en logarithme du temps liée à l’énergie nette par mètre | aucun repère : un bureau d’études simule le champ (fonctions g) | simplifié | aucune | Coefficients choisis pour que le jeu soit lisible, pas pour reproduire un logiciel de dimensionnement. |
+| Conductivité par roche (mini-jeu Forage test) | argile 1,6 ; alluvions saturées 1,8 ; marne 2,1 ; calcaire 2,8 ; grès 3,2 W/(m·K) | roches argileuses 1,1 à 3,5 ; gravier saturé environ 1,8 ; marne 1,5 à 3,5 ; calcaire 2,5 à 4 ; grès 1,3 à 5,1 | simplifié | [Type de roche, Energie+](https://energieplus-lesite.be/?p=17952) | Fourchettes lues dans un extrait de recherche, page à relire. Valeurs choisies dans les fourchettes et écartées entre elles pour que le calcul ait un enjeu. |
+| Vitesse d’avancement et retard des déblais (mini-jeu Forage test) | 9 à 45 m/h selon la roche ; déblais en retard de 10 à 20 m | aucun repère trouvé | non sourcé | aucune | Seuls les écarts entre roches comptent dans le jeu. À faire relire par un foreur, comme la conduite à tenir face aux trois accidents. |
+| Rendement de la pompe à chaleur (encart de la mission 1) | la moitié du COP de Carnot | aucun repère trouvé | non sourcé | aucune |  |
+| Temps de percée thermique sans écoulement (encart de la mission 4) | t = π b L² C aquifère ÷ (3 Q C eau), avec C aquifère = 2 700 kJ/(m³·K) | formule attribuée à Gringarten et Sauty (1975), citée de mémoire | non sourcé | aucune | Hors note. Article non relu. |
+| Début de validité de la ligne source (encart de la mission 2) | t = 5 r² ÷ α, soit environ 8 h | critère usuel, cité de mémoire | non sourcé | aucune | Hors note. |
 | Conductivité thermique du terrain | 1,5 à 3,2 W/(m·K) | non relu ; tableau des conductivités par roche repéré | non sourcé | [Conductivités des roches, LGB Rhénanie-Palatinat](https://www.lgb-rlp.de/de/fachthemen/geothermie-in-rheinlandpfalz/waermeleitfaehigkeiten.html) |  |
 
 Le même registre s'affiche dans le jeu, sous le menu du dossier de géothermie (« D’où viennent les valeurs ? »). Le test tests/registre_geothermie_check.js vérifie que les valeurs du jeu restent dans les fourchettes des lignes alignées ou ajustées.

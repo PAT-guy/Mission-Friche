@@ -13,7 +13,7 @@ const url='file://'+path.resolve(__dirname,'..',f);
   if(ouv.some(x=>x.id==='apercu'))o.push('l’aperçu du générateur ne doit pas être sur la coupe');
   if(COUPE.pins.filter(x=>x.layer==='eau').length!==5)o.push('5 missions d’hydro attendues');
   if(COUPE.pins.filter(x=>x.layer==='pollution').length!==1)o.push('1 entrée pollution attendue');
-  if(COUPE.pins.filter(x=>x.layer==='chaleur').length!==1)o.push('1 entrée géothermie attendue');
+  if(COUPE.pins.filter(x=>x.layer==='chaleur').length!==5)o.push('5 entrées géothermie attendues');
   for(const k of ['carotte','forer','audit','dossier'])if(!COUPE.obj[k])o.push('objet absent : '+k);
   for(const x of COUPE.pins){if(!document.getElementById('ic-'+x.id)&&!COUPE.sym.includes('id="ic-'+x.id+'"'))o.push('icône absente : '+x.id)}
   for(const x of COUPE.doors)if(!COUPE.sym.includes('id="ic-'+x.icon+'"'))o.push('icône de porte absente : '+x.id);
@@ -32,7 +32,7 @@ const url='file://'+path.resolve(__dirname,'..',f);
  if(!/Défi du jour/i.test(await p.locator('.cpJour').innerText())||!/Carotte flash/.test(await p.locator('.cpJour').innerText()))pb.push('mission du jour absente ou différente de Carotte flash');
  if(!/COMMENCE ICI/.test(await p.locator('.cpDoor').first().innerText()))pb.push('« Commence ici » absent de la porte Géotechnicien');
  // 3. couches
- const att={ouvrage:9,eau:5,pollution:1,chaleur:1};
+ const att={ouvrage:9,eau:5,pollution:1,chaleur:5};
  for(const l of Object.keys(att)){
   await p.click('[data-cp="layer:'+l+'"]');await p.waitForTimeout(80);
   const n=await nb('.cpPin');if(n!==att[l])pb.push('couche '+l+' : '+n+' étiquettes au lieu de '+att[l]);

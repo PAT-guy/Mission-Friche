@@ -525,3 +525,15 @@ Défaut ancien, non corrigé hors site commun : dans environ 31 % des parties de
 Reste propre à chaque métier : plan des bâtiments, couches de sol. L'hydrogéologue étudie une nappe semi-captive, les autres une nappe libre : simplification à faire valider.
 
 Tests : tests/site_commun_check.js, tests/equipe_check.js et tests/enseignant_check.js étendus ou adaptés.
+
+## V1.82
+
+Chevauchements. Les onglets de la partie (Terrain, Archives, Cahier, Mission) restaient affichés sur l'accueil et sur les menus des métiers quand une partie de site pollué était en cours : `refresh()` s'arrêtait avant `renderNav()`. Ils sont maintenant masqués par `renderStart`. Sur la planche de l'accueil, la couche « Chaleur » a sa propre scène au lieu de tenir au bord droit, et les étiquettes de la couche « Eau » sont passées dans le ciel, où elles ne cachent plus leur repère. `tests/version_check.js` vérifie les onglets, et l'absence de chevauchement entre étiquettes sur les cinq couches.
+
+Géothermie, présentation. Bandeau illustré, étapes en icônes, schémas redessinés avec les figurés des roches, énoncé et schéma côte à côte sur ordinateur, textes des schémas agrandis sur téléphone. Les générateurs, les notes et les codes GTH ne changent pas.
+
+Géothermie, contenu. Un quatrième mini-jeu, « Forage test », inspiré du mode « Géologue de sonde » de GeoExplorer : la vitesse d'avancement signale la limite de couche tout de suite, les déblais arrivent en retard. Il faut nommer chaque roche, réagir à un accident (gypse, cavité ou nappe captive), puis calculer la conductivité moyenne pondérée par les épaisseurs. Chaque mission a un encart « Aller plus loin », hors note.
+
+Valeurs à relire. Conductivités par roche : lues dans un extrait de recherche d'Energie+, page non consultée. Vitesses d'avancement, conduites à tenir face aux accidents, rendement de 50 % du COP de Carnot, temps de percée sans écoulement : non sourcés. Tout figure dans `docs/Registre_constantes_geothermie_V0.1.md`.
+
+Nouvelle version en ligne. Le jeu lit `index.html` au chargement, au retour sur l'onglet et toutes les dix minutes, puis compare le numéro de version au sien. Le bouton « Recharger » ouvre le nouveau fichier : une actualisation simple donnerait une erreur 404, puisque l'ancien fichier quitte le site. Une page restée en V1.81 ou avant ne verra pas ce bouton.
