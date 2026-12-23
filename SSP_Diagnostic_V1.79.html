@@ -1469,11 +1469,63 @@ function dlgOuvre(id){const e=$(id);e.hidden=false;document.body.style.overflow=
 function dlgFini(e){e.hidden=true;document.body.style.overflow=dlgActif()?'hidden':'';dlgFlottants()}
 function dlgFerme(id){const e=$(id);if(e.open)e.close();dlgFini(e)}
 DLG.forEach(i=>$(i).addEventListener('close',ev=>{if(ev.target.id===i&&!$(i).open)dlgFini($(i))}));
-// fermer (Échap compris) ne perd plus un dossier commencé : le menu propose de le reprendre
+/* ---- V1.79 : SAUVEGARDE DES DOSSIERS ----
+   Fermer la fenêtre ou recharger la page ne perd plus un dossier. Un seul dossier par métier est gardé, sur l'appareil.
+   Hydrogéologue et géothermicien : graine, mission, notes et saisies ; une mission déjà notée est recalculée, pas relue.
+   Dossier complet du géotechnicien : graine et liste des actions, rejouées à l'identique. */
+const DOS={hy:{cle:'ssp_dos_hy',box:'hydB',ver:()=>MOTEUR.hyd,lit:()=>HY,met:v=>{HY=v},gen:(n,S)=>hyGen(n,S),vue:()=>hyView(),ok:()=>hyOk(),neuf:(n,S)=>hyNew(n,S),ouvre:()=>hyOpen()},
+ gt:{cle:'ssp_dos_gt',box:'gthB',ver:()=>GT_VER,lit:()=>GT,met:v=>{GT=v},gen:(n,S)=>gtGen(n,S),vue:()=>gtView(),ok:()=>gtOk(),neuf:(n,S)=>gtNew(n,S),ouvre:()=>gtOpen()}};
 let DREP={hy:null,gt:null};
+function dosEnCours(r){return !!r&&r.step<=4&&(r.step>0||r.ph==='r'||Object.keys(r.ans).length>0||(r.sel||[]).length>0||Object.values(dosCh(r)).some(v=>v!==''))}
+function dosCh(r){return r.ch&&r.chs===r.step?r.ch:{}}
+// garde les saisies de la mission en cours (les champs disparaissent dès qu'elle est notée)
+function dosChamps(k){const D=DOS[k],r=D.lit();if(!r||r.ph!=='q'||r.step>4)return;
+  if(r.chs!==r.step){r.ch={};r.chs=r.step}
+  $(D.box).querySelectorAll('input[id]').forEach(e=>{if(e.value!==''||e.dataset.vu)r.ch[e.id]=e.value})}
+function dosSauve(k,r){const D=DOS[k];r=r||D.lit();if(!r)return;
+  if(r.step>4){const a=dosBrut(k);if(a&&a.seed===r.seed)lsSet(D.cle,'');return}
+  if(dosEnCours(r))lsSet(D.cle,JSON.stringify({ver:D.ver(),seed:r.seed,site:r.site?r.site.code:'',step:r.step,ph:r.ph,sc:r.sc,sel:r.sel||[],ans:r.ans,ch:dosCh(r)}))}
+function dosBrut(k){try{return JSON.parse(lsGet(DOS[k].cle)||'null')}catch(e){return null}}
+function dosCharge(k){
+  const D=DOS[k],e=dosBrut(k);
+  try{
+    if(!e||e.ver!==D.ver()||!(e.seed>0)||![0,1,2,3,4].includes(e.step)||!Array.isArray(e.sc)||e.sc.length!==5||!e.sc.every(x=>x>=0&&x<=20))return null;
+    let site=null;if(e.site){const d=siteParse(e.site);if(!d||!d.seed)return null;site=siteGen(d.seed)}
+    return {seed:e.seed,site,g:D.gen(e.seed,site),step:e.step,ph:'q',sc:e.sc.map((x,i)=>i<e.step?x:0),sel:(e.sel||[]).filter(i=>Number.isInteger(i)&&i>=0&&i<7).slice(0,3),ans:e.ans||{},fb:{},ch:e.ch||{},chs:e.step,rejoue:e.ph==='r'};
+  }catch(x){return null}
+}
 function dlgReprise(box,k,r){
-  DREP[k]=r&&r.step<=4&&(r.step>0||r.ph==='r'||Object.keys(r.ans).length)?r:null;if(!DREP[k])return;
-  $(box).querySelector('.btns').insertAdjacentHTML('beforebegin',`<div class="btns" style="margin-bottom:8px"><button class="btn pri" data-${k}="reprise">Reprendre mon dossier (mission ${r.step+1} sur 5)</button></div>`);
+  dosSauve(k,r);
+  DREP[k]=r=dosEnCours(r)?r:dosCharge(k);if(!r)return;
+  $(box).querySelector('.btns').insertAdjacentHTML('beforebegin',`<div class="btns" style="margin-bottom:8px"><button class="btn pri" data-${k}="reprise">Reprendre mon dossier (mission ${r.step+1} sur 5)</button></div><p class="mut" style="font-size:12.5px;margin:0 0 10px">${r.site?'Site « '+r.site.nom+' ». ':''}Dossier gardé sur cet appareil. En commencer un autre le remplacera.</p>`);
+}
+function dosReprend(k){
+  const D=DOS[k],r=DREP[k];if(!r)return;
+  D.met(r);D.vue();
+  if(r.ph==='q')Object.entries(dosCh(r)).forEach(([i,v])=>{const e=$(i);if(e&&$(D.box).contains(e)){e.value=v;e.dispatchEvent(new Event('input',{bubbles:true}))}});
+  if(r.rejoue){r.rejoue=false;D.ok()}
+}
+// lien ou fiche de site : si ce dossier précis est déjà commencé, on propose de le reprendre au lieu de repartir de zéro
+function dosLance(k,seed,site){
+  const D=DOS[k];D.ouvre();const r=DREP[k],c=x=>x?x.code:'';
+  if(r&&r.seed===seed&&c(r.site)===c(site))$(D.box).querySelector('[data-'+k+'="reprise"]').insertAdjacentHTML('afterend',`<button class="btn" data-${k}="recom">Le recommencer</button>`);
+  else D.neuf(seed,site);
+}
+function dosRecom(k){const r=DREP[k];if(r){lsSet(DOS[k].cle,'');DOS[k].neuf(r.seed,r.site)}}
+document.addEventListener('input',e=>{for(const k in DOS)if(e.target&&$(DOS[k].box).contains(e.target)){e.target.dataset.vu='1';dosChamps(k);dosSauve(k)}
+  if(e.target&&e.target.id==='dsTxt'&&DS&&!DS.g1.rendu){DS.g1.txt=e.target.value.slice(0,140);dsSauve()}});
+document.addEventListener('click',()=>{for(const k in DOS)dosChamps(k)},true);
+window.addEventListener('click',()=>{for(const k in DOS)dosSauve(k)});
+// dossier complet du géotechnicien
+const DS_CLE='ssp_dos_geo',DS_JOUR=['d1','d1ok','d2i','d2m','d2ok','dn','os','ou','op','ook','cm','ct','cr','cc','cgo','ce'];
+function dsJoue(k,v){if(['os','ou','op','ook'].includes(k))ofAct(k,v);else if(['cm','ct','cr','cc','cgo','ce'].includes(k))chAct(k,v);else dsAct(k,v)}
+function dsSauve(){if(DS&&(DS.jr.length||DS.g1.txt))lsSet(DS_CLE,JSON.stringify({ver:MOTEUR.geo,o:DS.o,jr:DS.jr,txt:DS.g1.txt,fin:DS.fin}))}
+function dsBrut(){try{const e=JSON.parse(lsGet(DS_CLE)||'null');return e&&e.ver===MOTEUR.geo&&e.o&&e.o.seed>0&&GEO_CTX[e.o.ctx]&&GEO_PROJ[e.o.proj]&&Array.isArray(e.jr)?e:null}catch(x){return null}}
+function dsReprend(){
+  const e=dsBrut();if(!e)return;const g=[GEO.seed,GEO.ctx,GEO.proj];
+  try{GEO.seed=e.o.seed;GEO.ctx=e.o.ctx;GEO.proj=e.o.proj;dsStart();DS.g1.txt=String(e.txt||'').slice(0,140);
+    e.jr.forEach(a=>{const [k,v]=String(a).split(':');if(DS_JOUR.includes(k)){dsJoue(k,v);DS.jr.push(a)}})}
+  catch(x){DS=null;OF=null;CH=null;[GEO.seed,GEO.ctx,GEO.proj]=g;lsSet(DS_CLE,'');toast('Ce dossier gardé est illisible : il a été effacé.')}
 }
 function annonce(t){const e=$('annonce');if(!e)return;e.textContent='';setTimeout(()=>{e.textContent=t},60)}
 function noteVue(){
@@ -1677,8 +1729,10 @@ function geoAct(a){
   if(k==='menu'){GEO_MENU=!GEO_MENU;GEO_MJ=GEO_MINI.includes(GEOMODE);redessinerDepart();return}
   if(k==='mj'){GEO_MJ=!GEO_MJ;redessinerDepart();return}
   if(k==='gl'){GEO_GLOS=!GEO_GLOS;redessinerDepart();return}
-  if(k==='mode'){GEO_MENU=false;GEO_GLOS=false;GEO_APERCU_OK=false;GEOMODE=v;ADT=v==='audit'?auditGen(GEO):null;EXP=v==='sinistre'?expGen(GEO):null;CH=v==='chantier'?chGen(GEO):null;DU=v==='duel'?duelGen(GEO):null;OF=v==='forer'?ofGen(GEO,true,true):null;CF=v==='carotte'?cfGen(CF?CF.niv:1,GEO.seed,cfMem()):null;TS=v==='tassement'?tsGen(GEO.seed,GEO.proj):null;if(v!=='campagne'){CP=null}if(v!=='dossier'){DS=null}redessinerDepart();return}
-  if(['dss','d1','d1ok','d2i','d2m','d2ok','dn','dsx'].includes(k)){dsAct(k,v);redessinerDepart();window.scrollTo({top:0});return}
+  if(k==='mode'&&v==='dossier'&&GEOMODE==='dossier'&&DS){GEO_MENU=false;redessinerDepart();return} // déjà ouvert : on y revient, sans vider ses sondages
+  if(k==='mode'){if(v==='dossier')DS=null;GEO_MENU=false;GEO_GLOS=false;GEO_APERCU_OK=false;GEOMODE=v;ADT=v==='audit'?auditGen(GEO):null;EXP=v==='sinistre'?expGen(GEO):null;CH=v==='chantier'?chGen(GEO):null;DU=v==='duel'?duelGen(GEO):null;OF=v==='forer'?ofGen(GEO,true,true):null;CF=v==='carotte'?cfGen(CF?CF.niv:1,GEO.seed,cfMem()):null;TS=v==='tassement'?tsGen(GEO.seed,GEO.proj):null;if(v!=='campagne'){CP=null}if(v!=='dossier'){DS=null}redessinerDepart();return}
+  if(DS&&GEOMODE==='dossier'&&DS_JOUR.includes(k)){const el=$('dsTxt');if(el&&!DS.g1.rendu)DS.g1.txt=el.value.slice(0,140);DS.jr.push(a);setTimeout(dsSauve,0)}
+  if(['dsr','dss','d1','d1ok','d2i','d2m','d2ok','dn','dsx'].includes(k)){dsAct(k,v);redessinerDepart();window.scrollTo({top:0});return}
   if(k==='dcp'){try{navigator.clipboard.writeText($('dsExport').innerText)}catch(e){}return}
   if(k==='cps'||k==='cpr'||k==='cpn'||k==='cpx'){cpAct(k,v);redessinerDepart();window.scrollTo({top:0});return}
   if(k==='tc'||k==='tv'||k==='to'||k==='tn'){tsAct(k,v);redessinerDepart();return}
@@ -2097,7 +2151,7 @@ function geoGlossaire(){
   if(!GEO_GLOS)return btn;
   return `<div id="geoGlossaire" style="position:fixed;inset:0;background:var(--panel);z-index:20;overflow:auto;padding:16px 16px 76px"><h2>Glossaire</h2><p class="mut" style="font-size:12.5px">Définitions simplifiées, à faire valider par un géotechnicien et un hydrogéologue. Les normes d’essai ne sont pas citées : elles seront ajoutées après relecture.</p>${GEO_GLOS_SECTIONS.map(g=>`<details${g[2]?' open':''} style="margin:10px 0"><summary style="font-weight:700;font-size:15px;cursor:pointer">${g[0]} (${g[1].length})</summary><dl style="margin:0">${g[1].map(t=>`<dt style="font-weight:700;margin-top:10px">${t[0]}</dt><dd style="margin:2px 0 0;font-size:13.5px">${t[1]}</dd>`).join('')}</dl></details>`).join('')}</div>`+btn}
 /* ---- V1.51 : zones peu informées, leçon par sondage, lien de retour ---- */
-const GEO_VER='V1.78';
+const GEO_VER='V1.79';
 function ofZones(emprises,pts){ // cases de 5 m des emprises situées à plus de GEO_MAILLE de tout sondage : ne dépend que des emprises et des sondages posés
   const out=[];if(!pts.length)return out;
   for(const e of emprises)for(let x=Math.floor(e.x/OF_CELL)*OF_CELL;x<e.x+e.w;x+=OF_CELL)for(let y=Math.floor(e.y/OF_CELL)*OF_CELL;y<e.y+e.h;y+=OF_CELL){
@@ -2338,11 +2392,12 @@ function dsTotal(){return Math.round(DS_PTS.g1*DS.g1.sc.total+DS_PTS.g2*DS.g2.sc
 function dsStart(){
   const o={seed:GEO.seed,ctx:GEO.ctx,proj:GEO.proj,alea:'alea'};
   OF=ofGen(o);OF.dossier=true;CH=null;
-  DS={o,phase:1,g1:{choix:null,txt:'',rendu:false,sc:null,err:''},g2:{interp:null,meth:null,rendu:false,sc:null},g3sc:null,fin:false,code:'GEO-DOS-'+o.seed+'-'+o.ctx+'-'+o.proj}}
+  DS={o,jr:[],phase:1,g1:{choix:null,txt:'',rendu:false,sc:null,err:''},g2:{interp:null,meth:null,rendu:false,sc:null},g3sc:null,fin:false,code:'GEO-DOS-'+o.seed+'-'+o.ctx+'-'+o.proj}}
 function dsAct(k,v){
   const el=$('dsTxt');if(el&&DS&&DS.phase===1&&!DS.g1.rendu)DS.g1.txt=el.value.slice(0,140);
   if(k==='dss'){dsStart();return}
-  if(k==='dsx'){DS=null;OF=null;CH=null;return}
+  if(k==='dsr'){dsReprend();return}
+  if(k==='dsx'){DS=null;OF=null;CH=null;lsSet(DS_CLE,'');return}
   if(!DS||DS.fin)return;
   if(k==='d1'&&DS.phase===1&&!DS.g1.rendu)DS.g1.choix=v;
   else if(k==='d1ok'&&DS.phase===1&&!DS.g1.rendu){const t=(DS.g1.txt||'').trim();
@@ -2370,7 +2425,8 @@ function geoDossier(){
   const hero=`<div class="hero"><button class="btn" data-theme="hub" style="margin-bottom:8px">Accueil</button><h1><svg class="lgB" viewBox="0 0 100 100" aria-hidden="true"><use href="#logoB"/></svg>Sous nos pieds</h1><p class="sub" style="margin:0 0 6px;font-weight:600">Géotechnicien : dossier complet G1 à G3</p></div>`;
   const ch=(grp,val,lab)=>`<button class="chip${GEO[grp]===val?' on':''}" data-geo="${grp}:${val}">${lab}</button>`;
   if(!DS)return hero+geoModes()+`<div class="panel"><b>Un dossier, trois phases, un seul site.</b> G1 : à partir des documents, formule une hypothèse sur le risque principal et justifie-la en une ou deux phrases. G2 : choisis où forer, interprète tes sondages et choisis la fondation. G3 : conduis le chantier avec ta propre reconnaissance. Un export texte rassemble tout pour ton enseignant. Version de travail, barème provisoire : seules les parties à choix sont notées automatiquement, ta justification est à relire par l’enseignant.</div>
-  <div class="prog"><button class="btn pri" data-geo="dss:0">Commencer le dossier (site ${GEO.seed})</button></div>
+  ${(e=>e?`<div class="prog"><button class="btn pri" data-geo="dsr:0">${e.fin?'Revoir mon dossier terminé':'Reprendre mon dossier'} (site ${e.o.seed})</button></div><p class="mut" style="font-size:12.5px;margin:4px 0 8px">Dossier gardé sur cet appareil. En commencer un autre le remplacera.</p>`:'')(dsBrut())}
+  <div class="prog"><button class="btn${dsBrut()?'':' pri'}" data-geo="dss:0">Commencer le dossier (site ${GEO.seed})</button></div>
   <div style="font-size:13px;font-weight:600;margin-top:10px">Contexte</div><div class="wrapchips">${Object.keys(GEO_CTX).map(k=>ch('ctx',k,GEO_CTX[k].nom)).join('')}</div>
   <div style="font-size:13px;font-weight:600">Projet</div><div class="wrapchips">${Object.keys(GEO_PROJ).map(k=>ch('proj',k,GEO_PROJ[k].nom)).join('')}</div>
   <div class="prog"><input class="inp" id="geoSeed" inputmode="numeric" value="${GEO.seed}" aria-label="Graine"><button class="btn" data-geo="load:0">Charger la graine</button><button class="btn" data-geo="new:0">Nouveau site</button></div>`;
@@ -2508,10 +2564,10 @@ const COUPEO={"defs":"<defs>\n<linearGradient id=\"cpsky\" x1=\"0\" y1=\"0\" x2=
 const COUPETEL={"svg":"<svg viewBox=\"0 0 390 540\" width=\"100%\" role=\"img\" aria-label=\"Coupe simplifiée d’un site en ombre : immeuble, foreuse, nappe, panache de pollution et sondes géothermiques\" style=\"position:absolute;inset:0;display:block\" preserveAspectRatio=\"xMidYMid slice\"><defs><linearGradient id=\"tcCh\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#E07B39\" stop-opacity=\"0\"/><stop offset=\"1\" stop-color=\"#E07B39\" stop-opacity=\".4\"/></linearGradient><linearGradient id=\"tcSky\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#E7DCBD\"/><stop offset=\".65\" stop-color=\"#F7EEDA\"/><stop offset=\"1\" stop-color=\"#F1D8A6\"/></linearGradient><linearGradient id=\"tcSol\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#3E5057\"/><stop offset=\"1\" stop-color=\"#1B262A\"/></linearGradient><linearGradient id=\"tcAq\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#3FB4BC\" stop-opacity=\".42\"/><stop offset=\"1\" stop-color=\"#1D6F7A\" stop-opacity=\".16\"/></linearGradient><radialGradient id=\"tcPl\" cx=\".4\" cy=\".35\" r=\".8\"><stop offset=\"0\" stop-color=\"#D79BDD\" stop-opacity=\".85\"/><stop offset=\"1\" stop-color=\"#A66AB0\" stop-opacity=\".18\"/></radialGradient></defs><rect width=\"390\" height=\"176\" fill=\"url(#tcSky)\"/><circle cx=\"318\" cy=\"52\" r=\"34\" fill=\"#F6D58C\" opacity=\".4\"/><circle cx=\"318\" cy=\"52\" r=\"20\" fill=\"#F2C469\"/><path d=\"M0 136 Q70 100 150 128 T300 120 T390 136 V176 H0Z\" fill=\"#D8CBA8\" opacity=\".75\"/><g fill=\"#1E2B30\"><path d=\"M30 170 V110 h12 V170Z M62 170 V128 h9 V170Z\"/><rect x=\"27\" y=\"106\" width=\"18\" height=\"5\"/><rect x=\"59\" y=\"124\" width=\"15\" height=\"4\"/><path d=\"M0 170 V144 L18 130 V144 L36 130 V144 L54 130 V144 H92 V170Z\" opacity=\".92\"/><rect x=\"126\" y=\"156\" width=\"44\" height=\"12\" rx=\"2\"/><circle cx=\"136\" cy=\"168\" r=\"5.5\"/><circle cx=\"160\" cy=\"168\" r=\"5.5\"/><path d=\"M146 156 L150 74 M154 156 L150 74\" stroke=\"#1E2B30\" stroke-width=\"3\" fill=\"none\"/><path d=\"M143 110h14M145 132h10\" stroke=\"#1E2B30\" stroke-width=\"2\"/><rect x=\"226\" y=\"108\" width=\"92\" height=\"62\"/><rect x=\"220\" y=\"100\" width=\"104\" height=\"9\"/><g fill=\"#F2D78C\" opacity=\".85\"><rect x=\"234\" y=\"120\" width=\"12\" height=\"11\"/><rect x=\"266\" y=\"120\" width=\"12\" height=\"11\"/><rect x=\"298\" y=\"120\" width=\"12\" height=\"11\"/><rect x=\"250\" y=\"142\" width=\"12\" height=\"11\"/><rect x=\"282\" y=\"142\" width=\"12\" height=\"11\"/><rect x=\"234\" y=\"142\" width=\"12\" height=\"11\"/></g><path d=\"M341 170 V74 M355 170 V74 M341 152 L355 134 M355 152 L341 134 M341 116 L355 98 M355 116 L341 98\" stroke=\"#1E2B30\" stroke-width=\"2.6\" fill=\"none\"/><rect x=\"318\" y=\"68\" width=\"68\" height=\"6\"/><path d=\"M348 70 L322 74 M348 70 L384 74\" stroke=\"#1E2B30\" stroke-width=\"2\" fill=\"none\"/><path d=\"M200 170 V144\" stroke=\"#1E2B30\" stroke-width=\"3\"/><ellipse cx=\"200\" cy=\"136\" rx=\"13\" ry=\"12\"/><path d=\"M180 170 V152\" stroke=\"#1E2B30\" stroke-width=\"3\"/><ellipse cx=\"180\" cy=\"146\" rx=\"10\" ry=\"9\"/></g><path d=\"M0 170.9 L10 171.4 L20 171.8 L30 172.1 L40 172.2 L50 172.1 L60 171.9 L70 171.6 L80 171.1 L90 170.5 L100 169.9 L110 169.3 L120 168.8 L130 168.3 L140 168.0 L150 167.8 L160 167.8 L170 168.0 L180 168.3 L190 168.7 L200 169.3 L210 169.9 L220 170.5 L230 171.1 L240 171.6 L250 171.9 L260 172.1 L270 172.2 L280 172.1 L290 171.8 L300 171.4 L310 170.9 L320 170.3 L330 169.7 L340 169.1 L350 168.6 L360 168.2 L370 167.9 L380 167.8 L390 167.9 L390 540 L0 540 Z\" fill=\"url(#tcSol)\"/><path d=\"M0 201.9 L10 201.5 L20 201.2 L30 201.0 L40 201.0 L50 201.1 L60 201.3 L70 201.6 L80 202.1 L90 202.6 L100 203.2 L110 203.8 L120 204.4 L130 205.0 L140 205.6 L150 206.1 L160 206.5 L170 206.8 L180 206.9 L190 207.0 L200 206.9 L210 206.7 L220 206.4 L230 206.0 L240 205.5 L250 204.9 L260 204.3 L270 203.6 L280 203.0 L290 202.5 L300 202.0 L310 201.6 L320 201.3 L330 201.1 L340 201.0 L350 201.1 L360 201.3 L370 201.6 L380 202.0 L390 202.5\" stroke=\"#fff\" stroke-opacity=\"0.18\" stroke-width=\"1.6\" fill=\"none\"/><path d=\"M0 268.0 L10 268.4 L20 268.7 L30 268.9 L40 269.0 L50 268.9 L60 268.7 L70 268.4 L80 268.0 L90 267.5 L100 267.0 L110 266.3 L120 265.7 L130 265.1 L140 264.5 L150 264.0 L160 263.6 L170 263.3 L180 263.1 L190 263.0 L200 263.1 L210 263.2 L220 263.5 L230 263.9 L240 264.4 L250 265.0 L260 265.6 L270 266.2 L280 266.8 L290 267.4 L300 267.9 L310 268.4 L320 268.7 L330 268.9 L340 269.0 L350 269.0 L360 268.8 L370 268.5 L380 268.1 L390 267.6\" stroke=\"#fff\" stroke-opacity=\"0.16\" stroke-width=\"1.6\" fill=\"none\"/><path d=\"M0 343.0 L10 343.1 L20 343.3 L30 343.6 L40 344.0 L50 344.5 L60 345.1 L70 345.7 L80 346.4 L90 347.0 L100 347.5 L110 348.0 L120 348.4 L130 348.7 L140 348.9 L150 349.0 L160 348.9 L170 348.7 L180 348.4 L190 348.0 L200 347.5 L210 346.9 L220 346.3 L230 345.7 L240 345.1 L250 344.5 L260 344.0 L270 343.6 L280 343.3 L290 343.1 L300 343.0 L310 343.1 L320 343.2 L330 343.5 L340 344.0 L350 344.5 L360 345.0 L370 345.6 L380 346.3 L390 346.9\" stroke=\"#fff\" stroke-opacity=\"0.14\" stroke-width=\"1.6\" fill=\"none\"/><path d=\"M0 413.0 L10 412.9 L20 412.6 L30 412.3 L40 411.8 L50 411.3 L60 410.7 L70 410.1 L80 409.5 L90 408.9 L100 408.3 L110 407.8 L120 407.5 L130 407.2 L140 407.0 L150 407.0 L160 407.1 L170 407.3 L180 407.7 L190 408.1 L200 408.7 L210 409.2 L220 409.9 L230 410.5 L240 411.1 L250 411.6 L260 412.1 L270 412.5 L280 412.8 L290 413.0 L300 413.0 L310 412.9 L320 412.7 L330 412.3 L340 411.9 L350 411.4 L360 410.8 L370 410.2 L380 409.6 L390 409.0\" stroke=\"#fff\" stroke-opacity=\"0.12\" stroke-width=\"1.6\" fill=\"none\"/><ellipse cx=\"240\" cy=\"380\" rx=\"52\" ry=\"12\" fill=\"#fff\" opacity=\".1\"/><path d=\"M0 244.9 L10 245.3 L20 245.5 L30 245.4 L40 245.1 L50 244.6 L60 243.9 L70 243.0 L80 242.1 L90 241.2 L100 240.4 L110 239.6 L120 239.0 L130 238.6 L140 238.5 L150 238.6 L160 238.9 L170 239.5 L180 240.2 L190 241.0 L200 241.9 L210 242.8 L220 243.7 L230 244.4 L240 245.0 L250 245.4 L260 245.5 L270 245.4 L280 245.0 L290 244.5 L300 243.8 L310 242.9 L320 242.0 L330 241.1 L340 240.3 L350 239.5 L360 239.0 L370 238.6 L380 238.5 L390 238.6 L390 540 L0 540 Z\" fill=\"url(#tcAq)\"/><path d=\"M0 244.9 L10 245.3 L20 245.5 L30 245.4 L40 245.1 L50 244.6 L60 243.9 L70 243.0 L80 242.1 L90 241.2 L100 240.4 L110 239.6 L120 239.0 L130 238.6 L140 238.5 L150 238.6 L160 238.9 L170 239.5 L180 240.2 L190 241.0 L200 241.9 L210 242.8 L220 243.7 L230 244.4 L240 245.0 L250 245.4 L260 245.5 L270 245.4 L280 245.0 L290 244.5 L300 243.8 L310 242.9 L320 242.0 L330 241.1 L340 240.3 L350 239.5 L360 239.0 L370 238.6 L380 238.5 L390 238.6\" stroke=\"#7BE0E2\" stroke-width=\"2.6\" fill=\"none\"/><path d=\"M82 178 C70 206 62 240 80 248 C100 262 126 282 142 304 C118 334 70 338 50 300 C40 276 60 204 72 180Z\" fill=\"url(#tcPl)\"/><rect x=\"64\" y=\"174\" width=\"34\" height=\"16\" rx=\"8\" fill=\"#0F1719\" stroke=\"#52666C\" stroke-width=\"1\"/><path d=\"M150 170 V320\" stroke=\"#9FB3B8\" stroke-width=\"2.2\" stroke-opacity=\".7\"/><rect x=\"144\" y=\"312\" width=\"12\" height=\"9\" fill=\"#E8B84A\"/><path d=\"M262 170 V288\" stroke=\"#9FB3B8\" stroke-width=\"4\" stroke-opacity=\".55\"/><path d=\"M282 170 V288\" stroke=\"#9FB3B8\" stroke-width=\"4\" stroke-opacity=\".55\"/><path d=\"M302 170 V288\" stroke=\"#9FB3B8\" stroke-width=\"4\" stroke-opacity=\".55\"/><rect x=\"0\" y=\"420\" width=\"390\" height=\"120\" fill=\"url(#tcCh)\"/><path d=\"M363.5 170 V534 M368.5 170 V534\" stroke=\"#E8894A\" stroke-width=\"2\" fill=\"none\"/><path d=\"M363.5 534 q2.5 4 5 0\" stroke=\"#E8894A\" stroke-width=\"2\" fill=\"none\"/><path d=\"M377.5 170 V534 M382.5 170 V534\" stroke=\"#E8894A\" stroke-width=\"2\" fill=\"none\"/><path d=\"M377.5 534 q2.5 4 5 0\" stroke=\"#E8894A\" stroke-width=\"2\" fill=\"none\"/><path d=\"M380 170 V174 H318\" stroke=\"#E8894A\" stroke-width=\"2\" fill=\"none\"/><text x=\"6\" y=\"183\" font-size=\"10\" fill=\"#C9D6D8\" fill-opacity=\".8\" font-family=\"Barlow,sans-serif\">0 m</text><text x=\"6\" y=\"247\" font-size=\"10\" fill=\"#C9D6D8\" fill-opacity=\".8\" font-family=\"Barlow,sans-serif\">2 m</text><text x=\"6\" y=\"311\" font-size=\"10\" fill=\"#C9D6D8\" fill-opacity=\".8\" font-family=\"Barlow,sans-serif\">4 m</text><text x=\"6\" y=\"439\" font-size=\"10\" fill=\"#C9D6D8\" fill-opacity=\".8\" font-family=\"Barlow,sans-serif\">8 m</text><path d=\"M262 106 L236 84\" stroke=\"#F6EEDC\" stroke-width=\"1.6\" stroke-dasharray=\"3 3\"/><circle cx=\"262\" cy=\"106\" r=\"6\" fill=\"#4B7A45\" stroke=\"#F6EEDC\" stroke-width=\"2.2\"/><path d=\"M342 242 L342 258\" stroke=\"#F6EEDC\" stroke-width=\"1.6\" stroke-dasharray=\"3 3\"/><circle cx=\"342\" cy=\"242\" r=\"6\" fill=\"#0E7C86\" stroke=\"#F6EEDC\" stroke-width=\"2.2\"/><path d=\"M96 308 L96 330\" stroke=\"#F6EEDC\" stroke-width=\"1.6\" stroke-dasharray=\"3 3\"/><circle cx=\"96\" cy=\"308\" r=\"6\" fill=\"#7A3E7E\" stroke=\"#F6EEDC\" stroke-width=\"2.2\"/><path d=\"M366 460 L330 460\" stroke=\"#F6EEDC\" stroke-width=\"1.6\" stroke-dasharray=\"3 3\"/><circle cx=\"366\" cy=\"460\" r=\"6\" fill=\"#C2571A\" stroke=\"#F6EEDC\" stroke-width=\"2.2\"/></svg>","w":390,"h":540,"btn":[{"id":"geo","theme":"geo","nom":"Géotechnicien","txt":"Reconnaître le sol avant de construire","col":"#4B7A45","icon":"chantier","l":3,"t":2.6,"w":72},{"id":"hyd","theme":"hyd","nom":"Hydrogéologue","txt":"Suivre l’eau, cinq missions","col":"#0E7C86","icon":"h1","l":25,"t":47.4,"w":72},{"id":"ssp","theme":"ssp","nom":"Site pollué","txt":"Retrouver la source de la pollution","col":"#7A3E7E","icon":"pollue","l":3,"t":65.6,"w":72},{"id":"gth","theme":"gth","nom":"Géothermicien","txt":"Chauffer avec la chaleur du sol","col":"#C2571A","icon":"gth","l":12,"t":80,"w":72}]};
 /*COUPETEL-FIN*/
 const THEMES=['hub','ssp','hyd','geo','gth'];
-let THEME=(t=>THEMES.includes(t)?t:'hub')(lsGet('ssp_theme'));
+let THEME=(t=>THEMES.includes(t)?t:'hub')(lsGet('ssp_metier')||lsGet('ssp_theme'));
 /* refresh() ne fait rien tant qu'aucune partie n'existe : l'écran de départ se redessine alors directement */
 function redessinerDepart(){if(G)refresh();else renderStart()}
-function setTheme(t){THEME=t;try{lsSet('ssp_theme',t)}catch(e){}startOn=true;redessinerDepart();window.scrollTo({top:0})}
+function setTheme(t){THEME=t;lsSet('ssp_metier',t);startOn=true;redessinerDepart();window.scrollTo({top:0})}
 function topBar(){return `<button class="btn" data-theme="hub" style="margin:0 0 8px">Accueil</button>`}
 const CP_TABS=[['vue','Vue d’ensemble','#263238'],['ouvrage','Ouvrage · Géotechnicien','#4B7A45'],['eau','Eau · Hydrogéologue','#0E7C86'],['pollution','Pollution · Site pollué','#7A3E7E'],['chaleur','Chaleur · Géothermicien','#C2571A']];
 const CP_FIRST={vue:'carotte',ouvrage:'carotte',eau:'h1',pollution:'pollue',chaleur:'gth'};
@@ -2854,7 +2910,8 @@ function gtAct(a,t){
     case 'open':gtOpen();break;
     case 'close':gtClose();break;
     case 'home':gtHome();break;
-    case 'reprise':if(DREP.gt){GT=DREP.gt;gtView()}break;
+    case 'reprise':dosReprend('gt');break;
+    case 'recom':dosRecom('gt');break;
     case 'new':gtNew();break;
     case 'same':gtNew(GT.seed,GT.site);break;
     case 'code':{const d=gtParse($('gtCode').value);if(d&&d.seed)gtNew(d.seed);else{$('gtErr').textContent=d?MSG_ANCIEN:'Code non reconnu. Format attendu : GTH-'+GT_VER+'-1234.';$('gtErr').hidden=false}break}
@@ -3056,8 +3113,8 @@ function lienDirect(q){
     }
     if(co){
       const h=hyParseCode(co),g=gtParse(co),p=/^\s*SSP-/i.test(co)?parseDefi(co):null;
-      if(h&&h.seed){setTheme('hyd');hyOpen();hyNew(h.seed)}
-      else if(g&&g.seed){setTheme('gth');gtOpen();gtNew(g.seed)}
+      if(h&&h.seed){setTheme('hyd');dosLance('hy',h.seed,null)}
+      else if(g&&g.seed){setTheme('gth');dosLance('gt',g.seed,null)}
       else if(p&&!p.ancien&&!(G&&!G.fini)){setTheme('ssp');nouvelle(p.seed,p.opts);BRIEF=true;startOn=true;refresh()}
       else toast(p&&!p.ancien?'Une partie est en cours : termine-la avant d’ouvrir ce lien.':(h||g||p)?MSG_ANCIEN:'Le code de ce lien n’est pas reconnu.');
     }
@@ -3097,8 +3154,8 @@ function stAct(a,t){
   if(k==='go'){
     stClose();
     if(v==='ssp'){setTheme('ssp');nouvelle(S.seed,{niveau:SEL.niveau,diff:SEL.diff,fam:S.fam,terr:S.terr});BRIEF=true;startOn=true;refresh();window.scrollTo({top:0})}
-    else if(v==='hyd'){setTheme('hyd');hyOpen();hyNew(S.seed,S)}
-    else if(v==='gth'){setTheme('gth');gtOpen();gtNew(S.seed,S)}
+    else if(v==='hyd'){setTheme('hyd');dosLance('hy',S.seed,S)}
+    else if(v==='gth'){setTheme('gth');dosLance('gt',S.seed,S)}
     else{GEO.seed=S.seed;GEO.ctx=S.ctx;GEO.proj=S.proj;GEO.alea='alea';setTheme('geo')}
   }
 }
@@ -5315,7 +5372,8 @@ function hyAct(a,t){
     case 'open': hyOpen();break;
     case 'close': hyClose();break;
     case 'home': hyHome();break;
-    case 'reprise': if(DREP.hy){HY=DREP.hy;hyView()}break;
+    case 'reprise': dosReprend('hy');break;
+    case 'recom': dosRecom('hy');break;
     case 'new': hyNew();break;
     case 'same': hyNew(HY.seed,HY.site);break;
     case 'code': {const d=hyParseCode($('hyCode').value);if(d&&d.seed)hyNew(d.seed);else{$('hyErr').textContent=d?MSG_ANCIEN:'Code non reconnu. Format attendu : HYD-2-1234.';$('hyErr').hidden=false}break}
