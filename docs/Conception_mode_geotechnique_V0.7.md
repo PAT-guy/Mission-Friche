@@ -475,3 +475,18 @@ Points relevés en comparant le jeu aux guides de GoogleChrome/modern-web-guidan
 Non fait : essai avec un vrai lecteur d'écran, contrastes, carte du site pollué au lecteur d'écran, schémas décrits, taille de texte réglée sur le téléphone.
 
 Tests : tests/accessibilite_check.js (nouveau).
+
+## V1.79 : sauvegarde des dossiers
+
+- Un dossier commencé d'hydrogéologue, de géothermicien ou de géotechnicien (dossier complet G1 à G3) survit au rechargement et à la fermeture de la page. Le menu du métier propose « Reprendre mon dossier ». Les réponses et les nombres tapés de la mission en cours sont gardés.
+- Rien n'est envoyé : tout reste dans le navigateur, un dossier par métier. En commencer un autre remplace le précédent.
+- Hydrogéologue et géothermicien (ssp_dos_hy, ssp_dos_gt) : graine, site, mission, notes, saisies. Une mission déjà notée est recalculée à la reprise.
+- Géotechnicien (ssp_dos_geo) : graine et liste des actions, rejouées dans l'ordre. Un dossier terminé reste consultable, export compris, jusqu'à son abandon ou son remplacement.
+- Une sauvegarde abîmée ou venant d'un ancien moteur (MOTEUR, GT_VER) est ignorée.
+- Un lien ou une fiche de site qui vise le dossier déjà commencé propose de le reprendre ou de le recommencer. Un lien vers un autre dossier le lance directement ; l'ancien n'est remplacé qu'à la première réponse.
+- Correction : l'apparence et le métier affiché étaient mémorisés sous la même clé (ssp_theme), donc choisir un métier effaçait le mode nuit. Le métier a maintenant sa clé (ssp_metier).
+- Correction : revenir à l'accueil pendant un dossier de géotechnicien puis rouvrir le mode Dossier plantait. On retrouve maintenant le dossier ouvert.
+
+Limites : les notes sont dans le navigateur et donc modifiables par un élève averti ; sur un poste partagé, l'élève suivant voit le dossier précédent ; en navigation privée, rien n'est gardé ; mini-jeux et audits en cours restent perdus.
+
+Tests : tests/sauvegarde_check.js (nouveau).

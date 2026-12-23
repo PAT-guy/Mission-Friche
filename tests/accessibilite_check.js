@@ -35,7 +35,7 @@ await p.keyboard.press('Escape');await attend();await p.evaluate(()=>hyOpen());i
  if(await p.evaluate(()=>HY.seed+','+HY.step+','+HY.sc[2])!=='1234,2,20')o.push('dossier repris différent')}
 await p.evaluate(()=>{HY.step=4;HY.ph='r';HY.fb[4]='';hyAct('next',null);hyClose();hyOpen()});if(/Reprendre/.test(await p.innerText('#hydB')))o.push('reprise d’un dossier terminé');await p.evaluate(()=>hyClose());
 await p.evaluate(()=>{gtOpen();gtNew(1234);GT.step=1;gtView();gtClose();gtOpen()});if(!await p.$('[data-gt="reprise"]'))o.push('reprise géothermie absente');else{await p.click('[data-gt="reprise"]');if(await p.evaluate(()=>GT.seed+','+GT.step)!=='1234,1')o.push('géothermie reprise différente')}
-await p.evaluate(()=>{gtNew(1234);gtClose();gtOpen()});if(await p.$('[data-gt="reprise"]'))o.push('reprise proposée pour un dossier vierge');await p.evaluate(()=>gtClose());
+await p.evaluate(()=>{lsSet('ssp_dos_gt','');gtNew(1234);gtClose();gtOpen()});if(await p.$('[data-gt="reprise"]'))o.push('reprise proposée pour un dossier vierge');await p.evaluate(()=>gtClose());
 // message flottant visible au-dessus d'une fenêtre
 await p.evaluate(()=>{enOpen();toast('essai')});if(!await p.evaluate(()=>{const r=$('toast').getBoundingClientRect(),e=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);return $('ens').contains($('toast'))&&$('toast').contains(e)}))o.push('message flottant caché par la fenêtre');
 await p.evaluate(()=>enClose());if(await p.evaluate(()=>!$('dock').contains($('toast'))))o.push('message flottant non remis à sa place');
