@@ -537,3 +537,11 @@ Géothermie, contenu. Un quatrième mini-jeu, « Forage test », inspiré du mod
 Valeurs à relire. Conductivités par roche : lues dans un extrait de recherche d'Energie+, page non consultée. Vitesses d'avancement, conduites à tenir face aux accidents, rendement de 50 % du COP de Carnot, temps de percée sans écoulement : non sourcés. Tout figure dans `docs/Registre_constantes_geothermie_V0.1.md`.
 
 Nouvelle version en ligne. Le jeu lit `index.html` au chargement, au retour sur l'onglet et toutes les dix minutes, puis compare le numéro de version au sien. Le bouton « Recharger » ouvre le nouveau fichier : une actualisation simple donnerait une erreur 404, puisque l'ancien fichier quitte le site. Une page restée en V1.81 ou avant ne verra pas ce bouton.
+
+## V1.83 : la place du puits communal
+
+Dans environ 30 % des parties de site pollué hors site commun, le puits communal était à moins de 20 m d'une source, et dans 17 % des parties il tombait dans un bâtiment. Il est maintenant en aval d'une source, à 30 m au moins de toutes et hors des bâtiments. Sur 3 600 parties, aucune n'enfreint ces règles. Le puits est menacé dans 65 % des parties, contre 72 % avant : le verdict reste à établir par le joueur. La distance de 30 m est une règle de jeu, sans source.
+
+Les nouveaux codes finissent par -M2. L'ancien placement (moteur 1) reste dans le jeu : une partie sauvegardée, un code -M1 ou un code sans version redonnent leur ancien site, puits compris. Un simple numéro tapé sans le reste du code donne un site au nouveau placement. Les codes SITE-3 ne changent pas (1 200 sites comparés avec la V1.82, identiques).
+
+Test : `tests/captage_check.js`.

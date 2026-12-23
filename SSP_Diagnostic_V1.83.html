@@ -897,7 +897,7 @@ function briefHtml(){
 }
 let BRIEF=false;
 function genererPartie(seed,opts){
-  opts=Object.assign({niveau:1,diff:'normal',fam:'alea',terr:'alea'},opts||{});
+  opts=Object.assign({niveau:1,diff:'normal',fam:'alea',terr:'alea',mot:MOTEUR.ssp},opts||{});
   const r=mulberry(seed), D=DIFFS[opts.diff], keys=Object.keys(FAMILLES);
   let pit=null;
   const rb=r(); const tks=Object.keys(TERRAINS); const terr=(opts.terr&&opts.terr!=='alea')?opts.terr:tks[Math.floor(rb*tks.length)]; const TT=TERRAINS[terr];
@@ -1056,6 +1056,15 @@ function genererPartie(seed,opts){
     const vis=sources.filter(s=>!s.hidden),q=mulberry(seed+5252);let ok=false;
     for(const d of [150,130,110,90,70,60,50,40]){for(const s of (vis.length?vis:sources)){const lat=(q()*2-1)*10,x=s.x+d*Math.cos(ang)-lat*Math.sin(ang),y=s.y+d*Math.sin(ang)+lat*Math.cos(ang);
       if(x>14&&x<SITE.L-14&&y>20&&y<222&&sources.every(o=>Math.hypot(o.x-x,o.y-y)>=30)){cap={x,y};ok=true;break}}if(ok)break}
+  }
+  if(!SC&&opts.mot>=2){ // V1.83 : puits en aval d'une source, à 30 m au moins de toutes, hors des bâtiments ; 4 fois sur 10 à l'écart de l'axe du panache
+    const vis=sources.filter(s=>!s.hidden),q=mulberry(seed+5353),cote=q()<0.4?(q()<0.5?-1:1):0;
+    const bati=(x,y)=>installs.some(i=>Math.abs(x-i.x)<i.w/2+5&&Math.abs(y-i.y)<i.h/2+5)||ctx.some(o=>o.w&&Math.abs(x-o.x)<o.w/2+5&&Math.abs(y-o.y)<o.h/2+5)||(pit&&Math.hypot(x-pit.x,y-pit.y)<pit.R+5)||(pond&&((x-pond.x)/(pond.rx+6))**2+((y-pond.y)/(pond.ry+6))**2<1);
+    const bon=(x,y)=>x>14&&x<SITE.L-14&&y>20&&y<215&&sources.every(o=>Math.hypot(o.x-x,o.y-y)>=30)&&!bati(x,y);
+    const cherche=(S,c)=>{for(const d of [150,130,110,90,70,60,50,40,32])for(const s of S)for(let k=0;k<6;k++){const lat=c?(k<3?c:-c)*(55+q()*25):(q()*2-1)*(10+4*k),x=s.x+d*Math.cos(ang)-lat*Math.sin(ang),y=s.y+d*Math.sin(ang)+lat*Math.cos(ang);if(bon(x,y))return {x,y}}return null};
+    let p=(cote&&cherche(vis,cote))||cherche(vis,0)||cherche(sources,0);
+    if(!p){let m=-1;for(let x=20;x<=SITE.L-20;x+=4)for(let y=24;y<=212;y+=4)if(bon(x,y)){const v=Math.max(...sources.map(o=>(x-o.x)*Math.cos(ang)+(y-o.y)*Math.sin(ang)));if(v>m){m=v;p={x,y}}}} // dernier recours : le point libre le plus en aval
+    if(p)cap=p;
   }
   const re=mulberry(seed+5151), exist=[], nEx=re()<0.3?0:1+Math.floor(re()*2.4);
   const libre=(x,y)=>!installs.some(i=>Math.abs(x-i.x)<i.w/2+6&&Math.abs(y-i.y)<i.h/2+6)&&!ctx.some(o=>o.w&&Math.abs(x-o.x)<o.w/2+5&&Math.abs(y-o.y)<o.h/2+5)&&!(pit&&Math.hypot(x-pit.x,y-pit.y)<pit.R+8)&&!pond;
@@ -1471,14 +1480,14 @@ function selResume(){return NIVEAUX[SEL.niveau]+' · '+DIFFS[SEL.diff].nom+' · 
 function meilleurs(){const o=[];for(const n of [1,2,3])for(const d of Object.keys(DIFFS)){const v=lsGet('ssp_best_'+n+d);if(v)o.push('N'+n+' '+DIFFS[d].nom+' '+Math.round(parseFloat(v)))}return o}
 /* Version du moteur de génération, par mode : à incrémenter dès qu'une même graine ne redonne plus le même monde.
    Elle est inscrite dans les codes de partage, qui sont refusés (avec explication) s'ils viennent d'un autre moteur.
-   ssp : inchangé depuis V1.24. hyd : 2 depuis V1.39 (tirage sur sept polluants). Les codes sans version sont le moteur 1. */
-const MOTEUR={ssp:1,hyd:2,geo:1};
-function defiCode(){return 'SSP-'+G.seed+'-'+G.opts.niveau+'-'+G.opts.diff+'-'+G.opts.fam+'-'+G.opts.terr+'-M'+MOTEUR.ssp+(G.opts.site?'-S'+G.opts.site:'')}
+   ssp : 2 depuis V1.83 (place du puits communal). Le moteur 1 reste dans le jeu : une partie sauvegardée ou un code M1 redonne son ancien site. hyd : 2 depuis V1.39 (tirage sur sept polluants). Les codes sans version sont le moteur 1. */
+const MOTEUR={ssp:2,hyd:2,geo:1};
+function defiCode(){return 'SSP-'+G.seed+'-'+G.opts.niveau+'-'+G.opts.diff+'-'+G.opts.fam+'-'+G.opts.terr+'-M'+(G.opts.mot||MOTEUR.ssp)+(G.opts.site?'-S'+G.opts.site:'')}
 const MSG_ANCIEN='Ce code vient d’une autre version du jeu : le site généré ne serait plus le même. Demande un nouveau code à ton camarade.';
 function parseDefi(t){
   const m=/SSP-(\d+)-([123])-(facile|normal|expert)-(\w+)-(\w+)(?:-M(\d+))?(?:-S(\d+))?/i.exec(t||'');
-  if(m&&FAMILLES[m[4]]&&TERRAINS[m[5]]&&((m[6]&&+m[6]!==MOTEUR.ssp)||(m[7]&&+m[7]!==SITE_VER))) return {ancien:true};
-  if(m&&FAMILLES[m[4]]&&TERRAINS[m[5]]) return {seed:+m[1],opts:{niveau:+m[2],diff:m[3].toLowerCase(),fam:m[4],terr:m[5],...(m[7]?{site:SITE_VER}:{})}};
+  if(m&&FAMILLES[m[4]]&&TERRAINS[m[5]]&&((m[6]&&!(+m[6]>=1&&+m[6]<=MOTEUR.ssp))||(m[7]&&+m[7]!==SITE_VER))) return {ancien:true};
+  if(m&&FAMILLES[m[4]]&&TERRAINS[m[5]]) return {seed:+m[1],opts:{niveau:+m[2],diff:m[3].toLowerCase(),fam:m[4],terr:m[5],mot:+(m[6]||1),...(m[7]?{site:SITE_VER}:{})}};
   const n=/^\s*(\d{3,6})\s*$/.exec(t||''); if(n) return {seed:+n[1],opts:{niveau:SEL.niveau,diff:SEL.diff,fam:SEL.fam,terr:SEL.terr}};
   return null;
 }
@@ -2201,7 +2210,7 @@ function geoGlossaire(){
   if(!GEO_GLOS)return btn;
   return `<div id="geoGlossaire" style="position:fixed;inset:0;background:var(--panel);z-index:20;overflow:auto;padding:16px 16px 76px"><h2>Glossaire</h2><p class="mut" style="font-size:12.5px">Définitions simplifiées, à faire valider par un géotechnicien et un hydrogéologue. Les normes d’essai ne sont pas citées : elles seront ajoutées après relecture.</p>${GEO_GLOS_SECTIONS.map(g=>`<details${g[2]?' open':''} style="margin:10px 0"><summary style="font-weight:700;font-size:15px;cursor:pointer">${g[0]} (${g[1].length})</summary><dl style="margin:0">${g[1].map(t=>`<dt style="font-weight:700;margin-top:10px">${t[0]}</dt><dd style="margin:2px 0 0;font-size:13.5px">${t[1]}</dd>`).join('')}</dl></details>`).join('')}</div>`+btn}
 /* ---- V1.51 : zones peu informées, leçon par sondage, lien de retour ---- */
-const GEO_VER='V1.82';
+const GEO_VER='V1.83';
 function ofZones(emprises,pts){ // cases de 5 m des emprises situées à plus de GEO_MAILLE de tout sondage : ne dépend que des emprises et des sondages posés
   const out=[];if(!pts.length)return out;
   for(const e of emprises)for(let x=Math.floor(e.x/OF_CELL)*OF_CELL;x<e.x+e.w;x+=OF_CELL)for(let y=Math.floor(e.y/OF_CELL)*OF_CELL;y<e.y+e.h;y+=OF_CELL){
@@ -3588,8 +3597,8 @@ function renderStart(){
   <div class="wrapchips" style="margin-bottom:0">${ch('fam','alea','Au hasard')}${Object.keys(FAMILLES).map(k=>ch('fam',k,FAM_COURT[k])).join('')}</div></div>`;
   h+=`<h2 style="margin:16px 0 4px">Défi d'un camarade</h2>
   <p class="mut" style="font-size:12.5px;margin:0 0 6px">Colle le code reçu à la fin d'une partie pour jouer exactement le même site.</p>
-  <div class="prog"><input class="inp" id="defiIn" placeholder="SSP-12345-1-normal-pressing-ville-M1" autocomplete="off" spellcheck="false"><button class="btn" id="bDefi">Jouer ce site</button></div>
-  <p class="mut" id="defiErr" style="font-size:12.5px;color:var(--bad)" hidden>Code non reconnu. Il ressemble à SSP-12345-1-normal-pressing-ville-M1.</p>`;
+  <div class="prog"><input class="inp" id="defiIn" placeholder="SSP-12345-1-normal-pressing-ville-M2" autocomplete="off" spellcheck="false"><button class="btn" id="bDefi">Jouer ce site</button></div>
+  <p class="mut" id="defiErr" style="font-size:12.5px;color:var(--bad)" hidden>Code non reconnu. Il ressemble à SSP-12345-1-normal-pressing-ville-M2.</p>`;
   if(best.length) h+=`<h2 style="margin:16px 0 4px">Meilleurs scores</h2><p class="mut mono" style="font-size:12.5px;margin:0">${best.join(' · ')}</p>`;
   el.innerHTML=h;
 }
@@ -4581,7 +4590,7 @@ function restaurer(){
     const s=JSON.parse(lsGet('ssp_save')||'null');
     if(s&&s.v===5&&s.opts&&s.opts.diff!=='facile'){oldSave=true;return null}
     if(!s||(s.v!==5&&s.v!==6)||typeof s.seed!=='number') return null;
-    genererPartie(s.seed,s.opts);
+    genererPartie(s.seed,Object.assign({mot:1},s.opts)); // sauvegarde d'avant la V1.83 : moteur 1
     for(const a of s.acts){
       if(a.type==='releve'){relever(a.id,true,a.pk);continue}
       if(a.type==='puits'){preleverPuits(true,a.pk);continue}
@@ -5013,7 +5022,7 @@ document.addEventListener('click',e=>{
   if(t.dataset.sel){const m=G.mes.concat(G.hyp).find(o=>o.id===t.dataset.sel);if(m){G.sel=m;showTab('terrain');refresh();cvEl.scrollIntoView({behavior:'smooth',block:'center'})}return}
   switch(t.id){
     case 'bPers': persOn=!persOn;renderStart();break;
-    case 'bDefi': {const d=parseDefi($('defiIn').value);if(!d||d.ancien){$('defiErr').textContent=d?MSG_ANCIEN:'Code non reconnu. Il ressemble à SSP-12345-1-normal-pressing-ville-M1.';$('defiErr').hidden=false;break}nouvelle(d.seed,d.opts);BRIEF=true;startOn=true;refresh();window.scrollTo({top:0});break}
+    case 'bDefi': {const d=parseDefi($('defiIn').value);if(!d||d.ancien){$('defiErr').textContent=d?MSG_ANCIEN:'Code non reconnu. Il ressemble à SSP-12345-1-normal-pressing-ville-M2.';$('defiErr').hidden=false;break}nouvelle(d.seed,d.opts);BRIEF=true;startOn=true;refresh();window.scrollTo({top:0});break}
     case 'bCopy': {const v=$('defiCode').value;const done=()=>{t.textContent='Copié'};try{navigator.clipboard.writeText(v).then(done,()=>{$('defiCode').select();t.textContent='Sélectionné, copie à la main'})}catch(e){$('defiCode').select();t.textContent='Sélectionné, copie à la main'}break}
     case 'bGo': saveSel();nouvelle(Math.floor(Math.random()*90000)+1000,{niveau:SEL.niveau,diff:SEL.diff,fam:SEL.fam,terr:SEL.terr});BRIEF=true;startOn=true;refresh();window.scrollTo({top:0});break;
     case 'bBrief': BRIEF=false;startOn=false;refresh();window.scrollTo({top:0});break;
