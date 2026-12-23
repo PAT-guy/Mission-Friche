@@ -509,3 +509,19 @@ Incohérences connues du site commun, écrites dans le bilan : la carte du site 
 Limites : un code peut être fabriqué à la main, le bilan sert à discuter et non à noter. Le bilan reste sur l'appareil, les huit derniers sites sont gardés.
 
 Tests : tests/equipe_check.js (nouveau).
+
+## V1.81 : une vraie nappe commune
+
+- Site pollué, hydrogéologue et géothermicien partagent le sens d'écoulement et le gradient. Site pollué et géotechnicien partagent la profondeur moyenne de la nappe. Jusqu'à la V1.80, la carte du site pollué avait sa propre nappe.
+- Directions possibles sur un site commun : est, sud-est, sud, sud-ouest, ouest. Le cours d'eau de la carte est au sud et la nappe s'y dirige. En bord de mer, d'étang, de marais ou de port : sud-est, sud ou sud-ouest.
+- La profondeur vient du géotechnicien, aléa « nappe plus haute qu'annoncée » compris. Le piézomètre du site pollué peut donc révéler cette nappe haute au géotechnicien. Il donne la profondeur en difficulté Normal et Expert seulement.
+- Le bilan d'équipe compare trois sens d'écoulement et ajoute la profondeur de la nappe. Les codes de résultat du site pollué et du géotechnicien contiennent ces mesures.
+- Sur un site commun, le puits communal est à 30 m au moins de toute source et en aval de l'une d'elles.
+- Les codes deviennent SITE-3 et RES-3. Les codes SITE-2 sont signalés comme anciens. Un défi de site pollué tiré d'un site commun se termine par -S3.
+- Les codes individuels SSP, HYD, GTH et GEO ne changent pas : 1 500 parties et 500 dossiers de chaque métier comparés entre V1.80 et V1.81, identiques.
+
+Défaut ancien, non corrigé hors site commun : dans environ 31 % des parties de site pollué, le puits communal est à moins de 20 m d'une source, parfois dessus, faute de place en aval. Le corriger change les sites générés, donc les codes SSP (passage de MOTEUR.ssp à 2).
+
+Reste propre à chaque métier : plan des bâtiments, couches de sol. L'hydrogéologue étudie une nappe semi-captive, les autres une nappe libre : simplification à faire valider.
+
+Tests : tests/site_commun_check.js, tests/equipe_check.js et tests/enseignant_check.js étendus ou adaptés.
