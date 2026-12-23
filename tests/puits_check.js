@@ -34,7 +34,7 @@ const r=await p.evaluate(()=>{const pb=[],pos=[[0,0,0,0],[0,0,0,0],[0,0,0,0]];le
   aller(seed);repondre([bonne(0),(bonne(1)+1)%4,(bonne(2)+1)%4]);HY.ans.Q=g.Qneed;HY.ans.rw=0.25;
   if(ok){hyOk();if(HY.sc[4]!==16)pb.push('une bonne réponse : '+HY.sc[4]+' au lieu de 16 '+seed)}
   // bornes et puits qui se dénoie
-  aller(seed);repondre([0,1,2].map(bonne));HY.ans.Q=150;HY.ans.rw=0.1;hyOk();if(HY.sc[4]<6||HY.sc[4]>12)pb.push('puits trop poussé : '+HY.sc[4]+' '+seed);
+  aller(seed);repondre([0,1,2].map(bonne));const cu=document.getElementById('hyQ');if(+cu.max<g.Qneed)pb.push('besoin hors du curseur : mission infaisable '+seed);HY.ans.Q=+cu.max;HY.ans.rw=0.1;hyOk();if(HY.sc[4]<6||HY.sc[4]>12)pb.push('puits trop poussé : '+HY.sc[4]+' '+seed);
  }
  // la bonne réponse n'est pas toujours à la même place
  for(let q=0;q<3;q++){if(Math.max(...pos[q])>n*0.6||pos[q].some(x=>x===0))pb.push('position de la bonne réponse trop régulière, question '+(q+1)+' : '+pos[q].join('/'))}

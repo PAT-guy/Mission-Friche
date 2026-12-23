@@ -1,4 +1,4 @@
-// V1.76 : site commun aux quatre métiers (code SITE-1-NNNN). Cohérence des paramètres partagés, absence d'effet sur les codes seuls, accès depuis l'accueil.
+// V1.76 : site commun aux quatre métiers (code SITE-2-NNNN). Cohérence des paramètres partagés, absence d'effet sur les codes seuls, accès depuis l'accueil.
 const {chromium}=require('playwright');const fs=require('fs'),path=require('path');
 const f=fs.readdirSync(path.join(__dirname,'..')).filter(n=>/^SSP_Diagnostic_V\d+\.\d+\.html$/.test(n)).sort((a,b)=>{const p=s=>s.match(/V(\d+)\.(\d+)/).slice(1).map(Number),x=p(a),y=p(b);return x[0]-y[0]||x[1]-y[1]}).pop();
 (async()=>{const b=await chromium.launch();const o=[];const p=await b.newPage({viewport:{width:390,height:844}});const errs=[];p.on('pageerror',e=>errs.push(e.message));
@@ -9,6 +9,7 @@ const d=await p.evaluate(()=>{const out=[];let doub=0,n=0,fams={},terrs={};
   const S=siteGen(s);if(nom(S)!==nom(siteGen(s)))out.push('site non déterministe');
   fams[S.fam]=1;terrs[S.terr]=1;
   const h=hyGen(s,S),g=gtGen(s,S);
+  if(h.n!==S.n)out.push('porosité non partagée '+s);if(g.pol!==S.pol)out.push('pollution non partagée '+s);
   for(const k of ['beta','K','i','b'])if(h[k]!==S[k]||g[k]!==S[k])out.push('nappe non partagée : '+k+' '+s);
   if(h.ct!==S.ct)out.push('polluant non partagé '+s);
   if(!S.ct)out.push('polluant introuvable '+S.fam);
@@ -30,35 +31,35 @@ o.push(...d.out);
 const fixe=await p.evaluate(()=>{const h=hyGen(1234),g=gtGen(1234);return {hb:h.beta,hi:h.i,gb:g.beta,gi:g.i,gK:g.K}});
 await p.evaluate(()=>{window.__f=null});
 // parsing
-const pr=await p.evaluate(()=>[siteParse('SITE-1-1234'),siteParse(' site-1234 '),siteParse('SITE-9-1234'),siteParse('HYD-2-1234'),siteParse('')].map(x=>JSON.stringify(x)));
+const pr=await p.evaluate(()=>[siteParse('SITE-2-1234'),siteParse(' site-1234 '),siteParse('SITE-9-1234'),siteParse('HYD-2-1234'),siteParse('')].map(x=>JSON.stringify(x)));
 if(pr[0]!=='{"seed":1234}'||pr[1]!=='{"seed":1234}'||!/ancien/.test(pr[2])||pr[3]!=='null'||pr[4]!=='null')o.push('siteParse : '+pr.join(' '));
 // accueil : bouton, ouverture, code, lancement des quatre métiers
 await p.evaluate(()=>{THEME='hub';startOn=true;redessinerDepart()});
 const bt=await p.$('button[data-st="open"]');if(!bt)o.push('bouton du site commun absent de l’accueil');else{await bt.evaluate(e=>e.click())}
 await p.waitForTimeout(100);
 if(await p.$eval('#sit',e=>e.hidden))o.push('écran du site commun non ouvert');
-await p.fill('#stCode','SITE-1-4321');await p.click('[data-st="code"]');
-let txt=await p.$eval('#sitB',e=>e.innerText);if(!/SITE-1-4321/.test(txt)||!/Activité passée/.test(txt))o.push('fiche du site absente');
+await p.fill('#stCode','SITE-2-4321');await p.click('[data-st="code"]');
+let txt=await p.$eval('#sitB',e=>e.innerText);if(!/SITE-2-4321/.test(txt)||!/Activité passée/.test(txt))o.push('fiche du site absente');
 if(/K\s*=|m\/s|gradient\s*[:=]|sens d’écoulement\s*[:=]/i.test(txt))o.push('la fiche révèle la nappe');
 await p.fill('#stCode','SITE-9-4321');await p.click('[data-st="code"]');
 if(await p.$eval('#stErr',e=>e.hidden))o.push('ancien code accepté');
 await p.fill('#stCode','n’importe quoi');await p.click('[data-st="code"]');
 if(await p.$eval('#stErr',e=>e.hidden))o.push('code invalide accepté');
-await p.fill('#stCode','SITE-1-4321');await p.click('[data-st="code"]');
+await p.fill('#stCode','SITE-2-4321');await p.click('[data-st="code"]');
 const S=await p.evaluate(()=>siteGen(4321));
 // hydrogéologue
 await p.click('[data-st="go:hyd"]');await p.waitForTimeout(150);
 let r=await p.evaluate(()=>({th:THEME,seed:HY&&HY.seed,site:HY&&HY.site&&HY.site.code,beta:HY&&HY.g.beta,K:HY&&HY.g.K,hid:$('hyd').hidden,sith:$('sit').hidden}));
-if(r.th!=='hyd'||r.seed!==4321||r.site!=='SITE-1-4321'||r.beta!==S.beta||r.K!==S.K||r.hid||!r.sith)o.push('lancement hydrogéologue : '+JSON.stringify(r));
+if(r.th!=='hyd'||r.seed!==4321||r.site!=='SITE-2-4321'||r.beta!==S.beta||r.K!==S.K||r.hid||!r.sith)o.push('lancement hydrogéologue : '+JSON.stringify(r));
 await p.evaluate(()=>hyAct('same'));
-if(await p.evaluate(()=>!(HY.site&&HY.site.code==='SITE-1-4321')))o.push('« Rejouer » perd le site (hydrogéologue)');
+if(await p.evaluate(()=>!(HY.site&&HY.site.code==='SITE-2-4321')))o.push('« Rejouer » perd le site (hydrogéologue)');
 await p.evaluate(()=>hyClose());
 // géothermicien
 await p.evaluate(()=>stOpen());await p.click('[data-st="go:gth"]');await p.waitForTimeout(150);
 r=await p.evaluate(()=>({th:THEME,seed:GT&&GT.seed,site:GT&&GT.site&&GT.site.code,beta:GT&&GT.g.beta,K:GT&&GT.g.K,hid:$('gth').hidden}));
-if(r.th!=='gth'||r.seed!==4321||r.site!=='SITE-1-4321'||r.beta!==S.beta||r.K!==S.K||r.hid)o.push('lancement géothermicien : '+JSON.stringify(r));
+if(r.th!=='gth'||r.seed!==4321||r.site!=='SITE-2-4321'||r.beta!==S.beta||r.K!==S.K||r.hid)o.push('lancement géothermicien : '+JSON.stringify(r));
 await p.evaluate(()=>gtAct('same',null));
-if(await p.evaluate(()=>!(GT.site&&GT.site.code==='SITE-1-4321')))o.push('« Rejouer » perd le site (géothermicien)');
+if(await p.evaluate(()=>!(GT.site&&GT.site.code==='SITE-2-4321')))o.push('« Rejouer » perd le site (géothermicien)');
 await p.evaluate(()=>gtClose());
 // site pollué
 await p.evaluate(()=>stOpen());await p.click('[data-st="go:ssp"]');await p.waitForTimeout(250);

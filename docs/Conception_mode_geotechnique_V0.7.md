@@ -440,3 +440,25 @@ Ce qui n'est pas commun : les géométries de bâtiments, la profondeur de nappe
 Plages de la nappe en mode site : gradient 4 à 9 ‰, épaisseur 8 à 15 m, perméabilité 10^-4 à 10^-2,7 m/s. Elles sont communes aux deux métiers et vérifiées (dossier d'hydrogéologue toujours résoluble). Le doublet est la solution attendue dans 40 % des sites, contre 33 à 35 % hors site. La fiche du site n'affiche pas les valeurs de la nappe : ce sont des réponses de missions.
 
 Tests : tests/site_commun_check.js (nouveau). Six mutations détectées sur six, après renforcement du test pour le contexte géotechnique et pour « Rejouer ».
+
+## V1.77 : prêt pour un enseignant
+
+Page Enseignant, ouverte depuis l'accueil : déroulé d'une séance de deux heures, objectifs, prérequis et mode de correction de chaque métier, liens à distribuer, corrigé du site, retour. Les durées sont des estimations, aucune classe ne les a vérifiées. Le corrigé est accessible à tout étudiant qui ouvre la page : la page le dit et conseille de noter le raisonnement écrit.
+
+Liens directs :
+- ?site=SITE-2-1234 ouvre la fiche du site ; avec &metier=ssp, hyd, geo ou gth, le métier démarre sur ce site ; avec &mode=forer (ou un autre mode), le mode de géotechnique démarre sur ce site.
+- Pour le site pollué, &niveau=1 à 3 et &diff=facile, normal ou expert fixent les réglages.
+- ?code=HYD-2-1234, GTH-2-1234 ou SSP-... ouvre un dossier seul.
+- Un lien n'écrase jamais une partie de site pollué en cours.
+
+Pollution du site commun. En V1.76, la géothermie tirait la pollution de la nappe au hasard, sans lien avec le site. Elle est maintenant déduite : l'ancien site est en amont ou en aval de la parcelle, à 80, 150, 250 ou 400 m ; la distance parcourue par le polluant vaut K × i ÷ n × durée ÷ R. La nappe est polluée si le site est en amont et si le polluant a eu le temps d'arriver. La comparaison est toujours nette (jamais entre 0,6 et 1,7 fois la distance). La mission 5 donne les distances sans donner la conclusion. Le code devient SITE-2-NNNN, les codes SITE-1 de la V1.76 sont signalés comme anciens.
+
+Simplifications à valider : ni dispersion ni dégradation du polluant ; le pompage du doublet pourrait attirer une pollution située en aval, ce que le jeu ignore.
+
+Autres changements : le site est gardé au rechargement de la page. La légende de l'accueil n'apparaît que sur la couche Ouvrage, où les couleurs codent le type de mode. Le retour se rédige dans la page sans compte GitHub ; l'envoi par e-mail s'active en renseignant RETOUR_MAIL, vide pour l'instant.
+
+Tests : tests/enseignant_check.js (nouveau, six mutations détectées sur six), tests/site_commun_check.js adapté.
+
+Défauts anciens découverts pendant cette version :
+- Mission 5 de l'hydrogéologue : le débit demandé dépassait la borne du curseur (150 m³/h) dans 16 % des dossiers (803 sur 5 000), qui étaient infaisables. La borne suit maintenant le besoin. Les données des dossiers ne changent pas.
+- tests/puits_check.js signalait ce défaut, et tests/smoke.js échouait sur des boutons déplacés dans les mini-jeux. Le lancement groupé cherchait des mots dans les dernières lignes affichées et ne voyait pas ces échecs : les bilans « aucun échec » des versions précédentes étaient donc faux. tools/batterie.sh se fie désormais au code de sortie de chaque test.

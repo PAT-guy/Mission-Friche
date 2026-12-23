@@ -58,7 +58,9 @@ async function principal(){
       await p.evaluate(()=>{try{localStorage.clear();sessionStorage.clear()}catch(e){}});
       await p.goto('file://'+fichier);await p.waitForTimeout(500);
       await p.evaluate(t=>{setTheme(t)},theme);
-      const btn=p.locator('button',{hasText:motif}).first();
+      // V1.69 : audit et entraînement se trouvent derrière le bouton Mini-jeux
+      if(mode==='audit'||mode==='entrainement'){await p.locator('button:visible',{hasText:'Mini-jeux'}).first().click();await p.waitForTimeout(200)}
+      const btn=mode==='audit'?p.locator('[data-mj="audit"]'):mode==='entrainement'?p.locator('[data-mj="newE"]'):p.locator('button:visible',{hasText:motif}).first();
       if(!(await btn.isVisible().catch(()=>false))){ok(false,'bouton du mode introuvable');continue}
       await btn.click();await p.waitForTimeout(400);
       const txt=await p.evaluate(()=>document.body.innerText.length);
