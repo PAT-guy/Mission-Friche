@@ -13,7 +13,7 @@ o.push(...await p.evaluate(()=>{const out=[];let n=0,amNon=0;for(let s=1000;s<30
  const g=gtGen(s,S);if(g.pol!==S.pol)out.push('géothermie en désaccord avec le site '+s);if(S.pol&&g.best!=='sondes')out.push('doublet retenu dans une nappe polluée '+s)}
  if(n<400||n>1000)out.push('part de sites pollués : '+n+' / 2000');if(amNon<100)out.push('le cas amont non atteint est trop rare');return out.slice(0,5)}));
 const m5=await p.evaluate(()=>{const S=siteGen(1000);gtOpen();gtNew(1000,S);GT.step=4;GT.ph='q';gtView();const a=$('gthB').innerText;gtNew(1000);GT.step=4;gtView();return [a,$('gthB').innerText,S.dist]});
-if(!m5[0].includes('à '+m5[2]+' m en ')||/station-service, à 120 m/.test(m5[0]))o.push('mission 5 : la pollution du site n’est pas décrite');
+m5[0]=m5[0].replace(/\u00a0/g,' ');if(!m5[0].includes('à '+m5[2]+' m en ')||/station-service, à 120 m/.test(m5[0]))o.push('mission 5 : la pollution du site n’est pas décrite');
 if(/L’ancien site du dossier/.test(m5[1]))o.push('mission 5 hors site modifiée');
 // 2. liens directs
 const etat=p=>p.evaluate(()=>({th:THEME,hy:HY&&[HY.seed,HY.site&&HY.site.code],gt:GT&&[GT.seed,GT.site&&GT.site.code],hyd:!$('hyd').hidden,gth:!$('gth').hidden,sit:!$('sit').hidden,geo:GEO.seed,mode:GEOMODE,G:G&&[G.seed,G.opts.niveau,G.opts.diff,G.opts.fam],err:!!$('stErr')&&!$('stErr').hidden}));

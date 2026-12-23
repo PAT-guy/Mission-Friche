@@ -27,28 +27,53 @@ const d=await p.evaluate(()=>{const out=[];let sav=[],dr=[];
  return {out,sav:sav[150],dr:dr[150].toFixed(1)}});
 o.push(...d.out);
 // 2. accès depuis le thème
-await p.evaluate(()=>setTheme('gth'));const bt=await p.$('[data-gt="openmini"]');if(!bt)o.push('bouton Mini-jeux absent du thème');else await bt.click();
+await p.evaluate(()=>setTheme('gth'));if((await p.$$('#start .gtC [data-gt^="m:"]')).length!==4)o.push('quatre cartes de mini-jeux attendues dans le thème');await p.click('#start [data-gt="open"]');await p.click('#gthB [data-gt="mini"]');
 if(await p.evaluate(()=>$('gth').hidden||!/Vingt hivers/.test($('gthB').innerText)))o.push('menu des mini-jeux non ouvert');
 // 3. Horner juste puis faux
-await p.click('[data-gt="m:horner"]');let g=await p.evaluate(()=>GM.g);
-await p.fill('#gmT',fr(g.Tfit));await p.fill('#gmG',fr(g.Gfit));await p.click('[data-gt="hok"]');
+await p.click('#gthB [data-gt="m:horner"]');let g=await p.evaluate(()=>GM.g);
+await p.fill('#gmT',fr(g.Tfit));await p.fill('#gmG',fr(g.Gfit));await p.click('#gthB [data-gt="hok"]');
 if(!/20\s*\/ 20/.test(await p.evaluate(()=>$('gthB').innerText)))o.push('Horner juste mal noté');
 if(await p.evaluate(()=>gmBest('horner'))!==20)o.push('meilleur score Horner non enregistré');
-await p.click('[data-gt="m:horner"]');g=await p.evaluate(()=>GM.g);
-await p.fill('#gmT',fr(g.T[g.T.length-1]-1));await p.fill('#gmG',fr(g.Gfit/100));await p.click('[data-gt="hok"]');
+await p.click('#gthB [data-gt="m:horner"]');g=await p.evaluate(()=>GM.g);
+await p.fill('#gmT',fr(g.T[g.T.length-1]-1));await p.fill('#gmG',fr(g.Gfit/100));await p.click('#gthB [data-gt="hok"]');
 if(!/\b0\s*\/ 20/.test(await p.evaluate(()=>$('gthB').innerText)))o.push('Horner faux (dernière mesure brute, gradient par mètre) noté au-dessus de 0');
 // 4. Vingt hivers : champ minimal avec rafraîchissement si possible = 20 ; trop court = moins de 7
-const jouerF=async(mode)=>{await p.click('[data-gt="mini"]');await p.click('[data-gt="m:frise"]');const g=await p.evaluate(()=>GM.g);
+const jouerF=async(mode)=>{await p.click('#gthB [data-gt="mini"]');await p.click('#gthB [data-gt="m:frise"]');const g=await p.evaluate(()=>GM.g);
  let cible=mode==='juste'?(g.froid?g.nminC:g.nmin):mode==='court'?Math.max(1,g.nmin-3):g.nmin*2;
- if(mode==='juste'&&g.froid)await p.click('[data-gt="fc"]');
- for(let k=0;k<80;k++){const n=await p.evaluate(()=>GM.n);if(n===cible)break;await p.click(`[data-gt="fn:${n<cible?1:-1}"]`)}
- await p.click('[data-gt="fgo"]');return p.evaluate(()=>parseInt(document.querySelector('#gthB .score').textContent))};
+ if(mode==='juste'&&g.froid)await p.click('#gthB [data-gt="fc"]');
+ for(let k=0;k<80;k++){const n=await p.evaluate(()=>GM.n);if(n===cible)break;await p.click(`#gthB [data-gt="fn:${n<cible?1:-1}"]`)}
+ await p.click('#gthB [data-gt="fgo"]');return p.evaluate(()=>parseInt(document.querySelector('#gthB .score').textContent))};
 const fj=await jouerF('juste'),fc=await jouerF('court'),fl=await jouerF('long');
 if(fj!==20)o.push('Vingt hivers juste noté '+fj);if(fc>6)o.push('Vingt hivers trop court noté '+fc);if(fl>12||fl<10)o.push('Vingt hivers deux fois trop long noté '+fl);
 // 5. Zonage express juste
-await p.click('[data-gt="mini"]');await p.click('[data-gt="m:zonage"]');
-for(let i=0;i<8;i++){const k=await p.evaluate(()=>gmZoneRep(GM.cas[GM.i])[0]);await p.click(`[data-gt="z:${k}"]`);await p.click('[data-gt="znext"]')}
+await p.click('#gthB [data-gt="mini"]');await p.click('#gthB [data-gt="m:zonage"]');
+for(let i=0;i<8;i++){const k=await p.evaluate(()=>gmZoneRep(GM.cas[GM.i])[0]);await p.click(`#gthB [data-gt="z:${k}"]`);await p.click('#gthB [data-gt="znext"]')}
 if(!/20\s*\/ 20/.test(await p.evaluate(()=>$('gthB').innerText)))o.push('Zonage express juste mal noté');
+// 5 bis. V1.82, Forage test : générateur, partie juste, partie fausse
+const so=await p.evaluate(()=>{const out=[],acc={},lam=[];for(let s=1000;s<2000;s++){const g=gmSondeGen(s);GM={id:'sonde',seed:s};acc[g.acc]=1;
+ if(JSON.stringify(g)!==JSON.stringify(gmSondeGen(s)))out.push('non déterministe '+s);
+ g.c.forEach((c,i)=>{if(c.b-c.a<(i?20:10))out.push('couche trop mince '+s);if(i){if(g.c[i-1].b!==c.a)out.push('trou entre deux couches '+s);if(g.c[i-1].r===c.r)out.push('deux couches identiques '+s);
+  if(c.a<g.Dh+1&&c.a<g.fin&&Math.abs(g.v[c.a/10]-g.v[c.a/10-1])<=3)out.push('limite invisible sur la vitesse '+s+' '+c.a)}});
+ const f=g.c.find(c=>g.Dh>=c.a&&g.Dh<c.b).r;if(f!=={gyp:'gyp',cav:'cal',art:'gre'}[g.acc])out.push('accident dans la mauvaise roche '+s);
+ if(g.acc==='art'&&g.c.find(c=>c.b===g.Dh).r!=='arg')out.push('nappe captive sans argile au-dessus '+s);
+ if(g.Hs>g.Dh-10||g.fin>200)out.push('sonde trop longue '+s);if(!(g.lam>=1.6&&g.lam<=3.2))out.push('λ '+s+' '+g.lam);lam.push(g.lam)}
+ const bruts=g=>g;let gratuit=0;for(const l of lam)if(Math.abs(2.2-l)/l<=0.02)gratuit++;if(gratuit>250)out.push('une réponse passe-partout suffit : '+gratuit);
+ if(Object.keys(acc).length!==3)out.push('accidents : '+Object.keys(acc));for(const k in GM_ACC)if(GM_ACC[k].o.filter(x=>x[1]).length!==1||!GM_ACC[k].o[0][1])out.push('bonne réponse mal placée '+k);return out.slice(0,6)});
+o.push(...so);
+const jouerS=async(juste,seed)=>{await p.click('#gthB [data-gt="mini"]');await p.click('#gthB [data-gt="m:sonde"]');await p.evaluate(s=>{GM.seed=s;GM.g=gmSondeGen(s);gmSondeView()},seed);
+ for(let k=0;k<60;k++){const e=await p.evaluate(()=>({ph:GM.ph,r:GM.ph==='id'?GM.g.c[GM.rep.length].r:''}));
+  if(e.ph==='fore')await p.click('#gthB [data-gt="'+(k%2?'sf':'sj')+'"]');
+  else if(e.ph==='id'){const n=await p.$$eval('#gthB [data-gt^="sr:"]',x=>x.map(y=>y.dataset.gt.slice(3)));if(n.length!==4||new Set(n).size!==4||!n.includes(e.r))o.push('choix de roches '+n);await p.click('#gthB [data-gt="sr:'+(juste?e.r:n.find(x=>x!==e.r))+'"]')}
+  else if(e.ph==='acc')await p.click('#gthB [data-gt="sd:'+(juste?0:2)+'"]');
+  else{await p.fill('#gmL',fr(await p.evaluate(j=>Math.round(GM.g.lam*(j?1:1.2)*100)/100,juste)));await p.click('#gthB [data-gt="sl"]');break}}
+ return p.evaluate(()=>parseInt(document.querySelector('#gthB .score').textContent))};
+const sn={juste:[],faux:[]};for(const s of [1000,1001,1002,1003,1004,1005]){sn.juste.push(await jouerS(true,s));sn.faux.push(await jouerS(false,s))}
+if(sn.juste.some(x=>x!==20))o.push('Forage test juste noté '+sn.juste);if(sn.faux.some(x=>x!==0))o.push('Forage test faux noté '+sn.faux);if(await p.evaluate(()=>gmBest('sonde'))!==20)o.push('meilleur score du Forage test non enregistré');
+// 5 ter. depuis le thème, un clic sur une carte ouvre le mini-jeu
+await p.evaluate(()=>{gtClose();setTheme('gth')});await p.click('#start [data-gt="m:sonde"]');if(await p.evaluate(()=>$('gth').hidden||!GM||GM.id!=='sonde'))o.push('la carte du thème n’ouvre pas le Forage test');
+// encart COP : 35 °C et 5 °C donnent 10,3 en limite de Carnot
+if(await p.evaluate(()=>gtCarnot(5,35).toFixed(2))!=='10.27')o.push('COP de Carnot');
+await p.evaluate(()=>{gtHome();gtNew(1234)});await p.click('#gthB .gtPlus summary');const c0=await p.textContent('#gthB .gtCo');await p.evaluate(()=>{const e=document.querySelector('.gtCe');e.value=60;e.dispatchEvent(new Event('input',{bubbles:true}))});if(await p.textContent('#gthB .gtCo')===c0)o.push('les curseurs du COP ne changent rien');
 // 6. lien depuis le menu du dossier
 await p.evaluate(()=>gtHome());if(!await p.$('#gthB [data-gt="mini"]'))o.push('lien Mini-jeux absent du menu du dossier');
 const large=await p.evaluate(()=>document.documentElement.scrollWidth>window.innerWidth+1);if(large)o.push('défilement horizontal sur téléphone');

@@ -9,14 +9,15 @@ function band(y1,y2,p){return bnd(y1,3,p)+' L1000 '+(y2+3*Math.sin(1000/90+p+1))
 const bx=745,bw=160,by=122;
 const COL={1:'#4B7A45',2:'#3D55A3',3:'#A8741A',4:'#A8452B',h:'#0E7C86',p:'#7A3E7E',g:'#C2571A'};
 // ---------- décor ----------
-const sky=`<rect width="1000" height="${G+4}" fill="url(#sky)"/><circle cx="905" cy="70" r="42" fill="#F7D58C" opacity=".35"/><circle cx="905" cy="70" r="26" fill="#F4C56A"/>
+const sky=`<rect width="1000" height="${G+4}" fill="url(#sky)"/><circle cx="662" cy="160" r="36" fill="#F7D58C" opacity=".35"/><circle cx="662" cy="160" r="22" fill="#F4C56A"/>
 <path d="M0 ${G-40} Q120 ${G-86} 250 ${G-52} T520 ${G-64} T800 ${G-46} T1000 ${G-70} V${G+4} H0Z" fill="#D9CCAA" opacity=".7"/><path d="M0 ${G-14} Q160 ${G-50} 330 ${G-26} T640 ${G-34} T1000 ${G-22} V${G+4} H0Z" fill="#C9BA94" opacity=".8"/>
 <g fill="#B98C70" stroke="#8D6A55" stroke-width="1" opacity=".85"><path d="M560 ${G-14} V122 h13 V${G-14}Z"/><path d="M588 ${G-14} V150 h10 V${G-14}Z"/><rect x="556" y="118" width="21" height="6"/><rect x="585" y="146" width="16" height="5"/></g>
 <g fill="#fff" opacity=".6"><ellipse cx="572" cy="96" rx="16" ry="9"/><ellipse cx="590" cy="82" rx="20" ry="10"/><ellipse cx="616" cy="72" rx="22" ry="9"/></g>
-<g fill="none" stroke="${INK}" stroke-width="1.5" opacity=".55"><path d="M300 60q5-6 10 0q5-6 10 0M330 80q4-5 8 0q4-5 8 0M360 52q4-5 8 0q4-5 8 0"/></g>`;
+<g fill="none" stroke="${INK}" stroke-width="1.5" opacity=".55"><path d="M340 128q5-6 10 0q5-6 10 0M370 146q4-5 8 0q4-5 8 0M398 122q4-5 8 0q4-5 8 0"/></g>`;
 const sol=`<path d="${band(G,Y(1.2),0.2)}" fill="url(#rem)" stroke="${INK}" stroke-width="1.1"/><path d="${band(Y(1.2),Y(3.6),1)}" fill="url(#lim)" stroke="${INK}" stroke-width="1.1"/><path d="${band(Y(3.6),Y(7.2),2)}" fill="url(#arg)" stroke="${INK}" stroke-width="1.1"/><path d="${band(Y(7.2),Y(10),3)}" fill="url(#cail)" stroke="${INK}" stroke-width="1.1"/><path d="${band(Y(10),640,4)}" fill="url(#roche)" stroke="${INK}" stroke-width="1.1"/>
 <path d="${bnd(G,2,0.2)}" fill="none" stroke="${INK}" stroke-width="2.2"/>
-<ellipse cx="500" cy="${Y(5.2)}" rx="70" ry="16" fill="#8A93AE" stroke="${INK}" stroke-width="1.2" opacity=".95"/><text x="500" y="${Y(5.2)+4}" text-anchor="middle" font-size="11" fill="#1d2433" font-style="italic" font-family="Fraunces,serif">lentille molle</text>`;
+`;
+const lent=`<ellipse cx="500" cy="${Y(5.2)}" rx="70" ry="16" fill="#8A93AE" stroke="${INK}" stroke-width="1.2" opacity=".95"/><text x="500" y="${Y(5.2)+4}" text-anchor="middle" font-size="11" fill="#1d2433" font-style="italic" font-family="Fraunces,serif">lentille molle</text>`;
 let herbe='';for(let i=0;i<46;i++){const x=Math.round(rnd()*990+4);if(x>740&&x<910)continue;herbe+=`M${x} ${G} l-2 -6 M${x} ${G} l1 -8 M${x} ${G} l3 -6 `}
 const decor=`<path d="${herbe}" stroke="#5E7A3E" stroke-width="1.4" fill="none" stroke-linecap="round"/>`;
 const eau=`<path d="${wave(Y(2.6),4,70,0.5)} L1000 640 L0 640 Z" fill="url(#aq)"/><path d="${wave(Y(2.6),4,70,0.5)}" fill="none" stroke="#0A5E67" stroke-width="2.6"/><path d="${wave(Y(2.6)+7,3,55,1.4)}" fill="none" stroke="#fff" stroke-width="1.2" opacity=".5" stroke-dasharray="14 10"/>
@@ -53,7 +54,7 @@ let mast='';for(let yy=G;yy>150;yy-=18)mast+=`M936 ${yy} L952 ${yy-18} M952 ${yy
 ouv+=`<g stroke="${INK}" stroke-width="1.3" fill="none"><path d="M936 ${G} V150 M952 ${G} V150"/><path d="${mast}" stroke-width="1"/></g><g stroke="${INK}" stroke-width="1.5"><rect x="896" y="136" width="108" height="9" fill="#E7A92A"/><path d="M944 150 L902 138 M944 150 L1000 138" fill="none"/><rect x="930" y="124" width="28" height="14" fill="#E7A92A"/></g><path d="M912 145 v30" stroke="${INK}" stroke-width="1.5"/><rect x="905" y="175" width="14" height="10" fill="#B8B2A2" stroke="${INK}"/><rect x="926" y="${G-10}" width="36" height="10" fill="#4A535A" stroke="${INK}"/>`;
 // règle de profondeur
 let reg=`<rect x="0" y="${G}" width="40" height="${640-G}" fill="${PAPER}" opacity=".86"/><line x1="40" y1="${G}" x2="40" y2="640" stroke="${INK}" stroke-width="1.2"/>`;
-for(let m=0;m<=12;m++){const y=Y(m),big=m%2===0;reg+=`<line x1="${big?24:32}" y1="${y}" x2="40" y2="${y}" stroke="${INK}" stroke-width="${big?1.5:1}"/>`+(big?`<text x="21" y="${y+4}" text-anchor="end" font-size="11" fill="${INK}" font-family="Barlow,sans-serif" font-weight="600">${m} m</text>`:'')}
+for(let m=0;m<=12;m++){const y=Y(m),big=m%2===0;reg+=`<line x1="${big?24:32}" y1="${y}" x2="40" y2="${y}" stroke="${INK}" stroke-width="${big?1.5:1}"/>`+(big?`<text x="21" y="${m===12?y-1:y+4}" text-anchor="end" font-size="11" fill="${INK}" font-family="Barlow,sans-serif" font-weight="600">${m} m</text>`:'')}
 // légende (cartouche)
 const lg=[['url(#rem)','Remblai'],['url(#lim)','Limon'],['url(#arg)','Argile'],['url(#cail)','Grave'],['url(#roche)','Substratum']];
 let leg=`<g><rect x="716" y="520" width="274" height="110" rx="5" fill="${PAPER}" stroke="${INK}" stroke-width="1.4"/><text x="728" y="540" font-size="12.5" font-weight="700" fill="${INK}" font-family="Fraunces,serif" letter-spacing=".5">LÉGENDE</text>`;
@@ -77,21 +78,50 @@ let lignes='',pins=[];
 for(const m of M){const y0=(ROWY[m[7]]+PH)/K;lignes+=`<path d="M${m[6]} ${y0.toFixed(1)} L${m[8][0]} ${m[8][1]}" stroke="${INK}" stroke-width="1.2" stroke-dasharray="2 3" fill="none"/><circle cx="${m[8][0]}" cy="${m[8][1]}" r="5.5" fill="${COL[m[5]]}" stroke="#fff" stroke-width="2"/>`;
  pins.push({id:m[0],layer:'ouvrage',nom:m[1],verbe:m[2],d:m[3],t:m[4],col:COL[m[5]],x:Math.max(8,Math.min(1200-(m[0]==='chantier'?170:220)-8,Math.round(m[6]*K-(m[0]==='chantier'?85:110)))),y:ROWY[m[7]],w:m[0]==='chantier'?170:220,h:PH})}
 let lignesEau='';
-for(const h of H){lignesEau+=`<circle cx="${h[5]}" cy="${Y(2.6)}" r="6.5" fill="${COL.h}" stroke="#fff" stroke-width="2.4"/><path d="M${h[5]} ${Y(2.6)-6} V${Y(2.6)-22}" stroke="${INK}" stroke-width="1.2" stroke-dasharray="2 3"/>`;pins.push({id:h[0],layer:'eau',nom:h[1],verbe:h[2],d:h[3],t:h[4],col:COL.h,x:Math.round(h[5]*K-86),y:Math.round((Y(2.6)-22)*K-PH),w:172,h:PH})}
+for(const h of H){lignesEau+=`<circle cx="${h[5]}" cy="${Y(2.6)}" r="6.5" fill="${COL.h}" stroke="#fff" stroke-width="2.4"/><path d="M${h[5]} ${Y(2.6)-6} V${(14+PH)/K}" stroke="${INK}" stroke-width="1.2" stroke-dasharray="2 3"/>`;pins.push({id:h[0],layer:'eau',nom:h[1],verbe:h[2],d:h[3],t:h[4],col:COL.h,x:Math.round(h[5]*K-86),y:14,w:172,h:PH})}
 pins.push({id:'pollue',layer:'pollution',nom:'Diagnostic de site pollué',verbe:'Retrouver les sources',d:'Parties de 3 à 30 minutes',t:'Archives, sondages, piézomètres, budget et délais : retrouver les sources de pollution et dire si le puits du hameau est menacé.',col:COL.p,x:Math.round(253*K-100),y:40,w:200,h:PH});
 const lignePol=`<path d="M253 ${(40+PH)/K} L253 ${Y(0.4)}" stroke="${INK}" stroke-width="1.2" stroke-dasharray="2 3"/><circle cx="253" cy="${Y(0.4)+9}" r="5.5" fill="${COL.p}" stroke="#fff" stroke-width="2"/>`;
-// V1.72 : couche chaleur (géothermie). La coupe s'arrête à 12 m : les sondes sont coupées par un symbole de rupture.
-pins.push({id:'gth',layer:'chaleur',nom:'Dossier de géothermie',verbe:'Chauffer un bâtiment',d:'Cinq missions notées sur 20',t:'Besoin du bâtiment, test de réponse thermique, champ de sondes, doublet sur nappe, choix de la solution et risques. Valeurs de jeu en attente de relecture.',col:COL.g,x:1200-220-8,y:14,w:220,h:PH});
-const ligneGth=`<path d="M982 ${(14+PH)/K} L982 ${G-8}" stroke="${INK}" stroke-width="1.2" stroke-dasharray="2 3"/><circle cx="982" cy="${G-2}" r="5.5" fill="${COL.g}" stroke="#fff" stroke-width="2"/>`;
-let gth=`<rect x="40" y="${Y(9)}" width="960" height="${640-Y(9)}" fill="url(#chaud)"/>`;
-for(const sx of [966,990])gth+=`<path d="M${sx-3} ${G+6} V636 M${sx+3} ${G+6} V636" stroke="${COL.g}" stroke-width="2.6" fill="none"/><path d="M${sx-3} 636 q3 4 6 0" stroke="${COL.g}" stroke-width="2.6" fill="none"/><path d="M${sx-9} ${Y(10)+4} l18 -8 M${sx-9} ${Y(10)+10} l18 -8" stroke="${INK}" stroke-width="1.6"/>`;
-gth+=`<path d="M990 ${G+6} V${G+12} H905" stroke="${COL.g}" stroke-width="2.6" fill="none"/><g stroke="${INK}" stroke-width="1.3"><rect x="884" y="${G-26}" width="18" height="22" rx="2" fill="#F3D2B4"/><path d="M888 ${G-18}h10M888 ${G-12}h10" stroke="${COL.g}"/></g>`;
-gth+=`<text x="958" y="${Y(10.6)}" font-size="11" fill="${INK}" text-anchor="end" font-style="italic" font-family="Fraunces,serif">sondes : 100 à 200 m</text>`;
-for(const [x,y] of [[160,11.2],[420,11.4],[700,11.1]])gth+=`<path d="M${x} ${Y(y)} q6 -8 0 -16 q-6 -8 0 -16" stroke="${COL.g}" stroke-width="1.8" fill="none" opacity=".75"/>`;
+// V1.82 : couche chaleur redessinée. Scène propre à la géothermie (les autres ouvrages sont masqués), cinq entrées au lieu d'une.
+// La coupe s'arrête à 12 m : les forages sont coupés par un symbole de rupture.
+const GX=[105,302,500,697,895];
+[['gm-sonde','Forage test','Lire la roche en forant','4 à 6 min · intermédiaire · téléphone','Forer la première sonde couche par couche : lire la vitesse et les déblais, réagir à un accident, estimer la conductivité du terrain.'],
+ ['gm-horner','Température du sol','Corriger une mesure','3 min · calcul','La boue a refroidi le trou : retrouver la température vraie du terrain par la méthode de Horner.'],
+ ['gth','Dossier de géothermie','Chauffer un bâtiment','Cinq missions notées sur 20','Besoin du bâtiment, test de réponse thermique, champ de sondes, doublet sur nappe, choix de la solution et risques. Valeurs de jeu en attente de relecture.'],
+ ['gm-frise','Vingt hivers','Faire durer le champ','3 min · dimensionnement','Choisir assez de sondes pour que le sol ne s’épuise pas en vingt ans, sans en payer trop.'],
+ ['gm-zonage','Zonage express','Trouver la démarche','2 min · téléphone','Huit projets, une carte réglementaire : déclaration, expert agréé ou autorisation ?']]
+ .forEach((p,i)=>pins.push({id:p[0],layer:'chaleur',nom:p[1],verbe:p[2],d:p[3],t:p[4],col:COL.g,x:Math.round(GX[i]*K-106),y:14,w:212,h:PH}));
+const GOBJ=[G-92,G-62,G-122,G+34,G-70];
+const ligneGth=GX.map((x,i)=>`<path d="M${x} ${(14+PH)/K} V${GOBJ[i]-6}" stroke="${INK}" stroke-width="1.2" stroke-dasharray="2 3"/><circle cx="${x}" cy="${GOBJ[i]}" r="5.5" fill="${COL.g}" stroke="#fff" stroke-width="2"/>`).join('');
+const rupt=x=>`<path d="M${x-11} ${Y(10.4)+5} l22 -10 M${x-11} ${Y(10.4)+13} l22 -10" stroke="${INK}" stroke-width="1.8" fill="none"/>`;
+const uSonde=x=>`<path d="M${x-3.5} ${G+10} V640" stroke="#4FA3D1" stroke-width="2.6" fill="none"/><path d="M${x+3.5} ${G+10} V640" stroke="${COL.g}" stroke-width="2.6" fill="none"/>`;
+let gth=`<g opacity=".7">${eau.replace(/<g transform="translate\(946[\s\S]*$/,'')}</g>`;
+gth+=`<rect x="40" y="${Y(7)}" width="960" height="${640-Y(7)}" fill="url(#chaud)"/>`;
+for(const [x,y] of [[205,11],[400,11.3],[585,10.6],[850,11.2],[960,10.8]])gth+=`<path d="M${x} ${Y(y)} q7 -9 0 -18 q-7 -9 0 -18" stroke="${COL.g}" stroke-width="2" fill="none" stroke-linecap="round" opacity=".8"/>`;
+// forage test
+gth+=rig(105,64,9.6,'#D7873A').replace('fill="#E8B84A"','fill="#C2571A"')+`<path d="M105 ${Y(9.6)} V640" stroke="${INK}" stroke-width="4" opacity=".5"/>`+rupt(105);
+gth+=`<g stroke="${INK}" stroke-width="1"><path d="M58 ${G} l9 -11 l9 11z" fill="#B09A74"/><path d="M64 ${G} l7 -8 l8 8z" fill="#8F8B84"/></g>`;
+// sonde de température : treuil, câble, thermomètre
+gth+=`<g stroke="${INK}" stroke-width="1.8" fill="none"><path d="M282 ${G} L302 ${G-56} L322 ${G} M289 ${G-20} H315"/><circle cx="302" cy="${G-56}" r="4.5" fill="#F2E6C4"/></g><path d="M302 ${G-52} V${Y(5.4)}" stroke="${INK}" stroke-width="1.5"/><rect x="298" y="${G}" width="8" height="${640-G}" fill="#37424A" opacity=".55"/>${rupt(302)}`;
+gth+=`<g stroke="${INK}" stroke-width="1.4"><rect x="334" y="${Y(1.6)}" width="12" height="${S*6.2}" rx="6" fill="#FBF6E8"/><circle cx="340" cy="${Y(7.9)}" r="11" fill="#C2571A"/></g><rect x="337.5" y="${Y(3.6)}" width="5" height="${S*4.2}" fill="#C2571A"/>`;
+for(let k=0;k<6;k++)gth+=`<path d="M348 ${Y(2.2+k*0.9)}h${k%2?6:10}" stroke="${INK}" stroke-width="1.6"/>`;
+gth+=`<rect x="297" y="${Y(5.4)}" width="10" height="22" rx="4" fill="#E8B84A" stroke="${INK}" stroke-width="1.2"/>`;
+// bâtiment chauffé, plancher chauffant et pompe à chaleur
+gth+=`<g stroke="${INK}" stroke-width="1.6"><rect x="438" y="${G-104}" width="112" height="104" fill="#EBDDBE"/><path d="M428 ${G-104} H560 L540 ${G-122} H448Z" fill="#8C7D66"/></g>`;
+for(let r=0;r<2;r++)for(let c=0;c<4;c++)gth+=`<g stroke="${INK}" stroke-width="1.1"><rect x="${447+c*25}" y="${G-92+r*38}" width="18" height="20" fill="#F6D98B"/><path d="M${456+c*25} ${G-92+r*38}v20" /></g>`;
+gth+=`<path d="M444 ${G-62}H544M444 ${G-23}H544" stroke="${COL.g}" stroke-width="2.6" stroke-dasharray="7 3"/><path d="M494 ${G} V${G-62}" stroke="${COL.g}" stroke-width="2.4"/>`;
+gth+=`<g stroke="${INK}" stroke-width="1.4"><rect x="458" y="${G+3}" width="84" height="38" rx="3" fill="#CDC7B8"/><rect x="474" y="${G+9}" width="38" height="26" rx="3" fill="#F3D2B4"/></g><circle cx="493" cy="${G+22}" r="8" fill="none" stroke="${COL.g}" stroke-width="2"/><path d="M493 ${G+16}v12M487 ${G+22}h12" stroke="${COL.g}" stroke-width="1.8"/>`;
+// champ de sondes et bulles froides
+for(const x of [637,667,697,727,757])gth+=`<ellipse cx="${x}" cy="${Y(6)}" rx="17" ry="${S*4.6}" fill="#6FC3EE" opacity=".2"/><ellipse cx="${x}" cy="${Y(6)}" rx="9" ry="${S*4}" fill="#6FC3EE" opacity=".28"/>${uSonde(x)}${rupt(x)}`;
+gth+=`<path d="M512 ${G+18} H753.5 V${G+30} M633.5 ${G+18}V${G+30}M663.5 ${G+18}V${G+30}M693.5 ${G+18}V${G+30}M723.5 ${G+18}V${G+30}" stroke="#4FA3D1" stroke-width="2.4" fill="none"/><path d="M512 ${G+28} H760.5 V${G+40}" stroke="${COL.g}" stroke-width="2.4" fill="none"/>`;
+// panneau de zonage et doublet
+gth+=`<g stroke="${INK}" stroke-width="1.4"><rect x="862" y="${G-20}" width="6" height="20" fill="#7A5E36"/><rect x="922" y="${G-20}" width="6" height="20" fill="#7A5E36"/><rect x="848" y="${G-70}" width="94" height="52" rx="4" fill="#FBF6E8"/><rect x="855" y="${G-63}" width="25" height="38" fill="#6BA35A"/><rect x="882" y="${G-63}" width="25" height="38" fill="#E39A3B"/><rect x="909" y="${G-63}" width="26" height="38" fill="#C9483B"/></g>`;
+for(const [x,c] of [[866,COL.g],[930,'#4FA3D1']])gth+=`<g stroke="${INK}" stroke-width="1.2"><rect x="${x-4}" y="${G}" width="8" height="${S*6.4}" fill="#F2EEE2"/><rect x="${x-2}" y="${Y(2.6)}" width="4" height="${S*3.8}" fill="${c}" stroke="none"/></g>`;
+gth+=`<ellipse cx="945" cy="${Y(5)}" rx="38" ry="26" fill="#6FC3EE" opacity=".3"/><path d="M880 ${Y(4.9)}h34m-8 -6l8 6l-8 6" stroke="#4FA3D1" stroke-width="2.2" fill="none" stroke-linecap="round"/>`;
+const gthTxt=c=>`<text x="462" y="${Y(11.8)}" font-size="12" fill="${c}" text-anchor="middle" font-style="italic" font-family="Fraunces,serif">les sondes continuent jusqu’à 100 ou 200 m</text>`;
 const doors=[
 {id:'geo',layer:'ouvrage',nom:'Géotechnicien',txt:'Reconnaître le sol avant de construire',x:Math.round(815*K-120),y:30,col:COL[1],commence:true},
-{id:'hyd',layer:'eau',nom:'Hydrogéologue',txt:'Un dossier de cinq missions sur une même nappe',x:Math.round(130*K-120),y:Math.round((Y(2.6)+40)*K),col:COL.h,commence:false},
-{id:'pol',layer:'pollution',nom:'Site pollué',txt:'Retrouver la source de la pollution',x:Math.round(347*K-120),y:Math.round((Y(3.6)+36)*K),col:COL.p,commence:false},
+{id:'hyd',layer:'eau',nom:'Hydrogéologue',txt:'Un dossier de cinq missions sur une même nappe',x:64,y:596,col:COL.h,commence:false},
+{id:'pol',layer:'pollution',nom:'Site pollué',txt:'Retrouver la source de la pollution',x:266,y:488,col:COL.p,commence:false},
 {id:'gth',layer:'chaleur',nom:'Géothermicien',txt:'Chauffer avec la chaleur du sous-sol',x:690,y:668,col:COL.g,commence:false}];
 const ICON={
 dossier:'<path d="M4 7h6l2 2h8v10H4z"/><path d="M8 13h8"/>',
@@ -105,7 +135,9 @@ sinistre:'<path d="M5 4h14v16H5z"/><path d="M13 4l-3 6l3 3l-3 7"/>',
 chantier:'<path d="M12 21V6M12 6H4M12 6h9M7 6l5-3M7 6v5"/><path d="M8 21h8"/>',
 h1:'<path d="M3 12q4-5 9 0t9 0"/><path d="M3 17q4-5 9 0t9 0"/>',h2:'<path d="M12 3v10"/><path d="M8 9l4 4l4-4"/><path d="M5 20h14"/>',h3:'<circle cx="6" cy="12" r="2"/><path d="M9 12h10M16 9l3 3l-3 3"/>',h4:'<circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="8" stroke-dasharray="3 2"/>',h5:'<path d="M9 3h6v8h-6zM12 11v10"/><path d="M8 21h8"/>',
 pollue:'<path d="M12 3c4 5 6 8 6 11a6 6 0 0 1-12 0c0-3 2-6 6-11z"/>',
-gth:'<path d="M9 3v14a3 3 0 0 0 6 0V3"/><path d="M5 21q3-2 7 0t7 0"/><path d="M12 7v6"/>'};
+gth:'<path d="M9 3v14a3 3 0 0 0 6 0V3"/><path d="M5 21q3-2 7 0t7 0"/><path d="M12 7v6"/>',
+'gm-sonde':'<path d="M12 2v13M8 6h8M9 15h6l-3 6z"/>','gm-horner':'<path d="M10 4a2 2 0 0 1 4 0v9a4 4 0 1 1-4 0z"/><path d="M12 9v7M17 6h3M17 10h2"/>',
+'gm-frise':'<path d="M12 3v18M4 7.5l16 9M20 7.5l-16 9"/>','gm-zonage':'<path d="M4 6l5-2l6 2l5-2v14l-5 2l-6-2l-5 2z"/><path d="M9 4v14M15 6v14"/>'};
 let sym='';for(const k in ICON)sym+=`<symbol id="ic-${k}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${ICON[k]}</symbol>`;
 const doorIc={geo:'chantier',hyd:'h1',pol:'pollue',gth:'gth'};
 const defs=`<defs>
@@ -187,13 +219,13 @@ const lum=lamp(185,G-24-64)+lamp(300,G-24-48);
 const noTxt=t=>t.replace(/<text[^>]*>[^<]*<\/text>/g,'');
 const eauO=eau.replace(/stroke="#0A5E67"/g,'stroke="#7BE0E2"')+noTxt(dEau).replace(/stroke="#0A5E67"/g,'stroke="#7BE0E2"').replace(/stroke="#263238"/g,'stroke="#0F1719"');
 const polO=noTxt(pol+dPol).replace(/#4C1D52/g,'#E2B5E5').replace(/stroke="#fff"/g,'stroke="#1E2B30"');
-const ouvO=ombre(decor+ouv+dOuv,KEEP_OBJ)+lum;
+const ouvO=lent.replace(/<text[\s\S]*?<\/text>/g,'').replace('#8A93AE','#4C5D73').split(INK).join('#0F1719')+ombre(decor+ouv+dOuv,KEEP_OBJ)+lum;
 const regO=reg.split(PAPER).join('#17232A').split(INK).join('#9FB3B8');
-const gthO=noTxt(gth).replace(/stroke="#263238"/g,'stroke="#9FB3B8"');
+const gthO=ombre(gth.replace(/stroke="#263238" stroke-width="1.8" fill="none"/g,'stroke="#9FB3B8" stroke-width="1.8" fill="none"'),KEEP_OBJ.concat(['#c2571a','#f3d2b4','#6fc3ee','#4fa3d1','#6ba35a','#e39a3b','#c9483b']))+lamp(105,G-24-64)+gthTxt(LT);
 const OMB={defs:pre(defsO),base:pre(skyO+solO),eau:pre(eauO),pol:pre(polO),ouv:pre(ouvO),gth:pre(gthO),reg:pre(regO+leg)};
 const OBJ={};for(const m of M)OBJ[m[0]]=m[8];OBJ.pollue=[253,Y(0.4)];
 const COUPE={
- defs:pre(defs),base:pre(sky+sol),eau:pre(eau+dEau),pol:pre(pol+dPol),ouv:pre(decor+ouv+dOuv+dOuvX),gth:pre(gth),reg:pre(reg+leg),
+ defs:pre(defs),base:pre(sky+sol),eau:pre(eau+dEau),pol:pre(pol+dPol),ouv:pre(lent+decor+ouv+dOuv+dOuvX),gth:pre(gth+gthTxt(INK)),reg:pre(reg+leg),
  lnOuv:lignes,lnEau:lignesEau,lnPol:lignePol,lnGth:ligneGth,sym,obj:OBJ,
  pins:pins.map(p=>({id:p.id,layer:p.layer,nom:p.nom,verbe:p.verbe,d:p.d,t:p.t,col:p.col,x:p.x,y:p.y,w:p.w,h:p.h})),
  doors:doors.map(d=>({id:d.id,layer:d.layer,nom:d.nom,txt:d.txt,col:d.col,x:d.x,y:d.y,commence:d.commence,icon:doorIc[d.id]}))};

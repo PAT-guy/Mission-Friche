@@ -6,7 +6,7 @@ function wv(y,a,f,ph,x0=0,x1=W){let d='';for(let x=x0;x<=x1;x+=10)d+=(x===x0?'M'
 const SIL='#1E2B30';
 let s='';
 s+=`<defs><linearGradient id="tcCh" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#E07B39" stop-opacity="0"/><stop offset="1" stop-color="#E07B39" stop-opacity=".4"/></linearGradient><linearGradient id="tcSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#E7DCBD"/><stop offset=".65" stop-color="#F7EEDA"/><stop offset="1" stop-color="#F1D8A6"/></linearGradient><linearGradient id="tcSol" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3E5057"/><stop offset="1" stop-color="#1B262A"/></linearGradient><linearGradient id="tcAq" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3FB4BC" stop-opacity=".42"/><stop offset="1" stop-color="#1D6F7A" stop-opacity=".16"/></linearGradient><radialGradient id="tcPl" cx=".4" cy=".35" r=".8"><stop offset="0" stop-color="#D79BDD" stop-opacity=".85"/><stop offset="1" stop-color="#A66AB0" stop-opacity=".18"/></radialGradient></defs>`;
-s+=`<rect width="${W}" height="${G+6}" fill="url(#tcSky)"/><circle cx="318" cy="52" r="34" fill="#F6D58C" opacity=".4"/><circle cx="318" cy="52" r="20" fill="#F2C469"/>`;
+s+=`<rect width="${W}" height="${G+6}" fill="url(#tcSky)"/><circle cx="348" cy="34" r="28" fill="#F6D58C" opacity=".4"/><circle cx="348" cy="34" r="16" fill="#F2C469"/>`;
 s+=`<path d="M0 ${G-34} Q70 ${G-70} 150 ${G-42} T300 ${G-50} T390 ${G-34} V${G+6} H0Z" fill="#D8CBA8" opacity=".75"/>`;
 // silhouettes de surface
 s+=`<g fill="${SIL}">`;
@@ -39,7 +39,7 @@ s+=`<path d="M380 ${G} V${G+4} H318" stroke="#E8894A" stroke-width="2" fill="non
 // repères de profondeur
 for(const [m,y] of [['0 m',G],['2 m',G+64],['4 m',G+128],['8 m',G+256]])s+=`<text x="6" y="${y+13}" font-size="10" fill="#C9D6D8" fill-opacity=".8" font-family="Barlow,sans-serif">${m}</text>`;
 // liaisons des boutons
-const dots=[[262,106,'#4B7A45',[236,84]],[342,NY,'#0E7C86',[342,NY+16]],[96,G+8+130,'#7A3E7E',[96,G+8+130+22]],[366,G+290,'#C2571A',[330,G+290]]];
+const dots=[[262,106,'#4B7A45',[236,84]],[342,NY,'#0E7C86',[342,NY+16]],[70,G+8+130,'#7A3E7E',[70,G+8+130+36]],[366,G+290,'#C2571A',[330,G+290]]];
 const link=(a,b,c)=>`<path d="M${a[0]} ${a[1]} L${b[0]} ${b[1]}" stroke="#F6EEDC" stroke-width="1.6" stroke-dasharray="3 3"/><circle cx="${a[0]}" cy="${a[1]}" r="6" fill="${c}" stroke="#F6EEDC" stroke-width="2.2"/>`;
 for(const [x,y,c,b] of dots)s+=link([x,y],b,c);
 const svg=`<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Coupe simplifiée d’un site en ombre : immeuble, foreuse, nappe, panache de pollution et sondes géothermiques" style="position:absolute;inset:0;display:block" preserveAspectRatio="xMidYMid slice">${s}</svg>`;
