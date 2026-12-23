@@ -490,3 +490,22 @@ Tests : tests/accessibilite_check.js (nouveau).
 Limites : les notes sont dans le navigateur et donc modifiables par un élève averti ; sur un poste partagé, l'élève suivant voit le dossier précédent ; en navigation privée, rien n'est gardé ; mini-jeux et audits en cours restent perdus.
 
 Tests : tests/sauvegarde_check.js (nouveau).
+
+## V1.80 : bilan d'équipe
+
+- Un métier terminé sur un site commun donne un code de résultat, par exemple RES-2-4321-HYD-85.2.310.42.1.1-XX : note, conclusions, puis deux caractères de contrôle qui repèrent une faute de copie. Il n'y a pas de serveur : les étudiants se transmettent les codes.
+- Le bilan d'équipe (fiche du site) réunit les quatre codes, collés un par un ou en bloc. Il affiche les notes, leur moyenne et trois confrontations, puis demande une décision et ses incertitudes. Il s'imprime (deux pages A4 au plus) ou se copie en texte.
+- Confrontations :
+  - sens d'écoulement de l'hydrogéologue et direction de réinjection du géothermicien ;
+  - trajet du polluant recalculé avec la vitesse et le retard de l'hydrogéologue, comparé à la distance de la parcelle, puis au choix du doublet ;
+  - fondation exécutée par le géotechnicien et sources de pollution non repérées.
+- Le métier Géotechnicien d'un site commun ouvre maintenant le dossier complet G1 à G3, seul mode qui donne un code. Un lien avec &mode= garde le mode demandé.
+- Le bouton de l'accueil est mis en avant : « Jouer en équipe : un site, quatre métiers ».
+
+Incohérences connues du site commun, écrites dans le bilan : la carte du site pollué garde son propre sens d'écoulement (est ou sud-est) et sa propre profondeur de nappe, le géotechnicien a la sienne. Les unifier changerait les générateurs, donc les codes de site déjà distribués (passage à SITE-3).
+
+À valider par des praticiens : les remarques sur les fondations en terrain pollué.
+
+Limites : un code peut être fabriqué à la main, le bilan sert à discuter et non à noter. Le bilan reste sur l'appareil, les huit derniers sites sont gardés.
+
+Tests : tests/equipe_check.js (nouveau).

@@ -154,6 +154,7 @@ canvas{scroll-margin-top:150px}
 .evc{scroll-margin-top:150px}
 [hidden]{display:none!important}
 dialog.ov{width:100%;height:100%;max-width:none;max-height:none;margin:0;border:0;color:var(--ink);overscroll-behavior:contain}
+#impr{display:none}@media print{body.impr>*:not(#impr){display:none!important}body.impr{background:#fff}body.impr #impr{display:block;color:#000;font-size:11.5pt;line-height:1.4}#impr h1{font-size:17pt;margin:0 0 4pt}#impr h2{font-size:13pt;margin:12pt 0 3pt}#impr p{margin:3pt 0}#impr table{border-collapse:collapse;width:100%}#impr td{border-bottom:1px solid #999;padding:3pt 0}#impr .eqp{break-inside:avoid}}
 dialog.ov>.toast{position:fixed;left:16px;right:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));top:auto;max-width:488px;margin:0 auto;transform:none;z-index:5}
 .sro{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .view>h2.vt{font-size:17px;margin:4px 0 8px}
@@ -1484,14 +1485,14 @@ function dosChamps(k){const D=DOS[k],r=D.lit();if(!r||r.ph!=='q'||r.step>4)retur
   $(D.box).querySelectorAll('input[id]').forEach(e=>{if(e.value!==''||e.dataset.vu)r.ch[e.id]=e.value})}
 function dosSauve(k,r){const D=DOS[k];r=r||D.lit();if(!r)return;
   if(r.step>4){const a=dosBrut(k);if(a&&a.seed===r.seed)lsSet(D.cle,'');return}
-  if(dosEnCours(r))lsSet(D.cle,JSON.stringify({ver:D.ver(),seed:r.seed,site:r.site?r.site.code:'',step:r.step,ph:r.ph,sc:r.sc,sel:r.sel||[],ans:r.ans,ch:dosCh(r)}))}
+  if(dosEnCours(r))lsSet(D.cle,JSON.stringify({ver:D.ver(),seed:r.seed,site:r.site?r.site.code:'',step:r.step,ph:r.ph,sc:r.sc,sel:r.sel||[],ans:r.ans,ch:dosCh(r),rs:r.rs||{}}))}
 function dosBrut(k){try{return JSON.parse(lsGet(DOS[k].cle)||'null')}catch(e){return null}}
 function dosCharge(k){
   const D=DOS[k],e=dosBrut(k);
   try{
     if(!e||e.ver!==D.ver()||!(e.seed>0)||![0,1,2,3,4].includes(e.step)||!Array.isArray(e.sc)||e.sc.length!==5||!e.sc.every(x=>x>=0&&x<=20))return null;
     let site=null;if(e.site){const d=siteParse(e.site);if(!d||!d.seed)return null;site=siteGen(d.seed)}
-    return {seed:e.seed,site,g:D.gen(e.seed,site),step:e.step,ph:'q',sc:e.sc.map((x,i)=>i<e.step?x:0),sel:(e.sel||[]).filter(i=>Number.isInteger(i)&&i>=0&&i<7).slice(0,3),ans:e.ans||{},fb:{},ch:e.ch||{},chs:e.step,rejoue:e.ph==='r'};
+    return {seed:e.seed,site,g:D.gen(e.seed,site),step:e.step,ph:'q',sc:e.sc.map((x,i)=>i<e.step?x:0),sel:(e.sel||[]).filter(i=>Number.isInteger(i)&&i>=0&&i<7).slice(0,3),ans:e.ans||{},fb:{},ch:e.ch||{},chs:e.step,rs:e.rs||{},rejoue:e.ph==='r'};
   }catch(x){return null}
 }
 function dlgReprise(box,k,r){
@@ -2151,7 +2152,7 @@ function geoGlossaire(){
   if(!GEO_GLOS)return btn;
   return `<div id="geoGlossaire" style="position:fixed;inset:0;background:var(--panel);z-index:20;overflow:auto;padding:16px 16px 76px"><h2>Glossaire</h2><p class="mut" style="font-size:12.5px">Définitions simplifiées, à faire valider par un géotechnicien et un hydrogéologue. Les normes d’essai ne sont pas citées : elles seront ajoutées après relecture.</p>${GEO_GLOS_SECTIONS.map(g=>`<details${g[2]?' open':''} style="margin:10px 0"><summary style="font-weight:700;font-size:15px;cursor:pointer">${g[0]} (${g[1].length})</summary><dl style="margin:0">${g[1].map(t=>`<dt style="font-weight:700;margin-top:10px">${t[0]}</dt><dd style="margin:2px 0 0;font-size:13.5px">${t[1]}</dd>`).join('')}</dl></details>`).join('')}</div>`+btn}
 /* ---- V1.51 : zones peu informées, leçon par sondage, lien de retour ---- */
-const GEO_VER='V1.79';
+const GEO_VER='V1.80';
 function ofZones(emprises,pts){ // cases de 5 m des emprises situées à plus de GEO_MAILLE de tout sondage : ne dépend que des emprises et des sondages posés
   const out=[];if(!pts.length)return out;
   for(const e of emprises)for(let x=Math.floor(e.x/OF_CELL)*OF_CELL;x<e.x+e.w;x+=OF_CELL)for(let y=Math.floor(e.y/OF_CELL)*OF_CELL;y<e.y+e.h;y+=OF_CELL){
@@ -2410,7 +2411,8 @@ function dsAct(k,v){
   else if(k==='dn'){
     if(DS.phase===1&&DS.g1.rendu)DS.phase=2;
     else if(DS.phase===2&&DS.g2.rendu){DS.phase=3;CH=chGen(DS.o);CH.au={sond:OF.sond,claims:[{txt:'Méthode retenue à l’issue de ta reconnaissance : '+GEO_METH[DS.g2.meth]+'.'},{txt:'Interprétation de ta reconnaissance : '+DS_INT[DS.g2.interp].toLowerCase()+'.'}]};CH.o.m=DS.g2.meth}
-    else if(DS.phase===3&&CH&&CH.fini){DS.g3sc=chScore(CH).total;DS.fin=true;DS.phase=4}}
+    else if(DS.phase===3&&CH&&CH.fini){DS.g3sc=chScore(CH).total;DS.fin=true;DS.phase=4;const S=eqSite(DS.o.seed,x=>x.ctx===DS.o.ctx&&x.proj===DS.o.proj);
+      if(S)eqPose(S,'geo',[dsTotal(),Object.keys(DS_INT).indexOf(DS.g2.interp),Object.keys(GEO_METH).indexOf(CH.o.m),OF.sond.length])}}
 }
 function dsExport(){
   const g=OF.g,A=OF.A,S1=DS.g1.sc,S2=DS.g2.sc,S3=chScore(CH),nom=id=>id==='subs'?g.C.subs:GEO_SOL[id].nom;
@@ -2450,7 +2452,7 @@ function geoDossier(){
     const suite=CH.fini?`<div class="panel"><div class="prog"><button class="btn pri" data-geo="dn:0">Terminer le dossier</button></div></div>`:'';
     return hero+ban(3)+inner+suite+quit}
   const t=dsTotal();
-  return hero+`<div class="panel"><h2>Dossier terminé : ${t} / 100</h2><p style="font-size:13.5px;margin:0">G1 ${DS.g1.sc.total} / 100 (20 %) · G2 ${DS.g2.sc.total} / 100 (40 %) · G3 ${DS.g3sc} / 100 (40 %).</p><p class="mut" style="font-size:12px;margin:6px 0 0">La justification de G1 n’est vérifiée que par mots clés : l’enseignant la note sur la grille.</p></div>
+  return hero+`<div class="panel"><h2>Dossier terminé : ${t} / 100</h2><p style="font-size:13.5px;margin:0">G1 ${DS.g1.sc.total} / 100 (20 %) · G2 ${DS.g2.sc.total} / 100 (40 %) · G3 ${DS.g3sc} / 100 (40 %).</p><p class="mut" style="font-size:12px;margin:6px 0 0">La justification de G1 n’est vérifiée que par mots clés : l’enseignant la note sur la grille.</p></div>${(S=>S?eqBoite(S,'geo'):'')(eqSite(DS.o.seed,x=>x.ctx===DS.o.ctx&&x.proj===DS.o.proj))}
   <div class="panel"><h2>Export pour l’enseignant</h2><pre id="dsExport" style="white-space:pre-wrap;font-size:12px;margin:0 0 8px">${dsExport().replace(/</g,'&lt;')}</pre><div class="prog"><button class="btn" data-geo="dcp:0">Copier le texte</button><button class="btn pri" data-geo="dsx:0">Nouveau dossier</button></div></div><p class="mut mono" style="font-size:12px">${DS.code}</p>`}
 let DS=null;
 let GEOMODE='accueil', ADT=null, GEO_APERCU_OK=false;
@@ -2623,7 +2625,7 @@ function hubHtml(enCours){
   +card('hyd','Hydrogéologue','Un dossier de cinq missions de calcul sur une même nappe : sens d\'écoulement, essai de pompage, temps de transfert, périmètre de protection, puits.','Ouvrir')
   +card('gth','Géothermicien','Un dossier de cinq missions pour chauffer un bâtiment avec la chaleur du sous-sol, de 0 à 250 m : besoin, test de réponse thermique, champ de sondes, doublet sur nappe, risques. Valeurs de jeu en attente de relecture.','Ouvrir',' soon')
   +card('geo','Géotechnicien','Reconnaissance d\'un sol pour un projet de construction. Neuf modes de 3 à 30 minutes, de la lecture de carottes au dossier complet. Pour débuter : Carotte flash, puis Où forer ?, puis Audit d\'un rapport. Version de travail : valeurs de sol en attente de relecture.','Ouvrir',' soon')
-  +`</details></div><button class="btn" data-st="open" style="width:100%;margin-top:4px;max-width:720px;display:block;margin-left:auto;margin-right:auto">Un même site pour les quatre métiers</button><button class="btn" data-en="open" style="width:100%;margin-top:4px;max-width:720px;display:block;margin-left:auto;margin-right:auto">Enseignant : préparer une séance</button><button class="btn" data-set="open" style="width:100%;margin-top:4px;max-width:720px;display:block;margin-left:auto;margin-right:auto">Affichage</button>`;
+  +`</details></div><button class="btn pri" data-st="open" style="width:100%;margin-top:4px;max-width:720px;display:block;margin-left:auto;margin-right:auto">Jouer en équipe : un site, quatre métiers</button><button class="btn" data-en="open" style="width:100%;margin-top:4px;max-width:720px;display:block;margin-left:auto;margin-right:auto">Enseignant : préparer une séance</button><button class="btn" data-set="open" style="width:100%;margin-top:4px;max-width:720px;display:block;margin-left:auto;margin-right:auto">Affichage</button>`;
 }
 function hydTheme(){
   return topBar()+`<div class="hero"><h1><svg class="lgB" viewBox="0 0 100 100" aria-hidden="true"><use href="#logoB"/></svg>Sous nos pieds</h1><p class="sub" style="margin:0 0 6px;font-weight:600">Hydrogéologue</p><p class="sub" style="margin:0">Tu es l'hydrogéologue d'un syndicat d'eau : cinq missions de calcul sur une même nappe, notées sur 100.</p></div>
@@ -2892,14 +2894,16 @@ function gtOk(){
     const why=g.pol?(GT.site?`la pollution a parcouru ${stFront(GT.site)} et l’ancien site n’est qu’à ${GT.site.dist} m en amont : `:'')+'la nappe est polluée : le doublet pomperait et déplacerait la pollution':g.Q>g.Qmax?`la nappe ne fournit pas ${gtF(g.Q,0)} m³/h (au plus ${gtF(g.Qmax,0)} m³/h)`:g.Lc>GT_LMAX?`il faudrait écarter les puits de ${gtF(g.Lc,0)} m, plus que les ${GT_LMAX} m disponibles`:g.best==='sondes'?'le doublet serait possible, mais il coûte plus cher sur 20 ans':'la nappe le permet sans risque et le doublet coûte moins cher sur 20 ans';
     fb=box(`<p class="rc1">Solution attendue : ${g.best==='doublet'?'doublet sur nappe':'champ de sondes'}, parce que ${why}. ${ps?'Bon choix.':'Ce n’est pas ton choix.'}</p><p class="rc1">${gtCout(g)}</p>`+Q5.map((q,i)=>{const o=q.o[eq[i]],bon=q.o.find(x=>x[1]);return `<p class="rc1"><b>Risque ${i+1} : ${o[1]?'juste (4 / 4)':'raté (0 / 4)'}.</b> ${o[1]?o[2]:'Tu as répondu « '+o[0]+' » : '+o[2]+' Bonne réponse : '+bon[0]+'. '+bon[2]}</p>`}).join(''));
   }
-  GT.sc[st]=pts;GT.fb[st]=fb;GT.ph='r';gtView();
+  eqGarde(GT,st===3?{dir:GT.ans.dir}:st===4?{sol:GT.ans.sol==='doublet'?1:0}:{});GT.sc[st]=pts;GT.fb[st]=fb;GT.ph='r';gtView();
 }
 function gtEnd(){
+  if(GT.site)eqPose(GT.site,'gth',[GT.sc.reduce((a,b)=>a+b,0),(GT.rs||{}).dir,(GT.rs||{}).sol]);
   const tot=GT.sc.reduce((a,b)=>a+b,0),ok=tot>=60;try{if(tot>gtBest())lsSet('ssp_gt_best',String(tot))}catch(e){}
   $('gthB').innerHTML=`<div class="score">${tot}<span class="mut" style="font-size:16px"> / 100</span></div><p style="margin:4px 0;font-weight:600;color:var(--${ok?'ok':'bad'})">${tot>=85?'Dossier remarquable.':ok?'Dossier validé.':'Dossier à reprendre.'}</p>
   ${GT.sc.map((s,k)=>`<div class="row"><span>${k+1}. ${GT_N[k]}</span><span class="v">${s} / 20</span></div>`).join('')}
   <p class="mut" style="font-size:13px;margin:10px 0 4px">Code à partager : <b class="mono">${GT.site?GT.site.code:'GTH-'+GT_VER+'-'+GT.seed}</b>. ${GT.site?'Un camarade aura le même site pour les quatre métiers, donc la même nappe.':'Un camarade aura le même bâtiment et le même terrain.'}</p>
   <p class="mut" style="font-size:12px;margin:4px 0">Valeurs de jeu provisoires, en attente de relecture par un spécialiste de la géothermie.</p>
+  ${GT.site?eqBoite(GT.site,'gth'):''}
   <div class="btns" style="margin-top:8px"><button class="btn pri" data-gt="new">Un autre dossier</button><button class="btn" data-gt="same">Rejouer celui-ci</button><button class="btn" data-gt="home">Menu</button></div>`;
 }
 function gtKeep(ids){const v={};ids.forEach(i=>{const e=$(i);if(e)v[i]=e.value});const top=$('gth').scrollTop;gtView();ids.forEach(i=>{if(v[i]&&$(i))$(i).value=v[i]});$('gth').scrollTop=top}
@@ -3141,7 +3145,8 @@ function stFiche(S){
   <div class="row"><span>Projet (géotechnicien)</span><span class="v">${GEO_PROJ[S.proj].nom}</span></div>
   <p class="mut" style="font-size:12.5px;margin:8px 0">La nappe est la même pour l’hydrogéologue et le géothermicien : sens d’écoulement, perméabilité, gradient et épaisseur. Elle n’est pas affichée ici, c’est ce qu’il faut mesurer. Le polluant du dossier d’hydrogéologue est celui que l’activité passée a laissé.</p>
   <p class="mut" style="font-size:13px;margin:0 0 8px">Code à partager : <b class="mono">${S.code}</b></p><div class="btns" style="margin:0 0 8px"><button class="btn" data-st="lien">Copier le lien de ce site</button></div><input class="inp" id="stLienTxt" readonly hidden aria-label="Lien du site" style="width:100%;margin:0 0 8px">
-  <div class="btns"><button class="btn pri" data-st="go:ssp">Diagnostic du site pollué</button><button class="btn pri" data-st="go:hyd">Hydrogéologue</button><button class="btn pri" data-st="go:geo">Géotechnicien</button><button class="btn pri" data-st="go:gth">Géothermicien</button></div></section>`
+  <div class="btns">${EN_MET.map(([k,n])=>`<button class="btn pri" data-st="go:${k}">${k==='ssp'?'Diagnostic du site pollué':n}${eqLit(S).res[k]?' ✓':''}</button>`).join('')}</div>
+  <p class="mut" style="font-size:12.5px;margin:10px 0 6px">À la fin de son dossier, chaque métier reçoit un code de résultat. Réunis les quatre codes dans le bilan d’équipe pour confronter vos conclusions. Le géotechnicien joue le dossier complet G1 à G3.</p><div class="btns"><button class="btn" data-st="bilan">Bilan d’équipe (${Object.keys(eqLit(S).res).length} sur 4)</button></div></section>`
 }
 function stAct(a,t){
   const [k,v]=a.split(':');
@@ -3149,16 +3154,95 @@ function stAct(a,t){
   if(k==='open'){stOpen();return}
   if(k==='new'){stPose(siteGen(Math.floor(Math.random()*90000)+1000));stHome();return}
   if(k==='code'){const d=siteParse($('stCode').value);if(d&&d.seed){stPose(siteGen(d.seed));stHome()}else{$('stErr').textContent=d?MSG_ANCIEN:'Code non reconnu. Format attendu : SITE-'+SITE_VER+'-1234.';$('stErr').hidden=false}return}
+  if(k==='bilan'&&v){stPose(siteGen(+v));if(!$('hyd').hidden)hyClose();if(!$('gth').hidden)gtClose()}
+  if(k==='rcopie'){const c=$('eqMien-'+v);if(c)copieTxt(t,c.value,c.id);return}
   const S=SITE_CUR;if(!S)return;
+  if(k==='bilan'){if($('sit').hidden)stOpen();eqVue();return}
+  if(k==='fiche'){stHome();return}
+  if(k==='eqaj'){const r=eqAjoute(S,$('eqCode').value);eqVue(r);return}
+  if(k==='eqtxt'){copieTxt(t,eqTexte(S),'eqTxt');return}
+  if(k==='eqimp'){eqImprime(S);return}
   if(k==='lien'){copieTxt(t,stLien(S),'stLienTxt');return}
   if(k==='go'){
     stClose();
     if(v==='ssp'){setTheme('ssp');nouvelle(S.seed,{niveau:SEL.niveau,diff:SEL.diff,fam:S.fam,terr:S.terr});BRIEF=true;startOn=true;refresh();window.scrollTo({top:0})}
     else if(v==='hyd'){setTheme('hyd');dosLance('hy',S.seed,S)}
     else if(v==='gth'){setTheme('gth');dosLance('gt',S.seed,S)}
-    else{GEO.seed=S.seed;GEO.ctx=S.ctx;GEO.proj=S.proj;GEO.alea='alea';setTheme('geo')}
+    else{GEO.seed=S.seed;GEO.ctx=S.ctx;GEO.proj=S.proj;GEO.alea='alea';if(DS&&DS.o.seed!==S.seed)DS=null;setTheme('geo');geoAct('mode:dossier')}
   }
 }
+
+/* ---- V1.80 : BILAN D'ÉQUIPE ----
+   Chaque métier terminé sur un site commun donne un code RES-<site>-<métier>-<valeurs>-<contrôle>. Les quatre codes se réunissent
+   sur n'importe quel appareil, sans serveur. Le contrôle repère une faute de copie ; il n'empêche pas de tricher. */
+const EQ_KEY='ssp_equipe',EQ_CH={ssp:[100,30,30],hyd:[100,7,999999,9999999,1,2],geo:[100,3,3,30],gth:[100,7,1]}; // borne de chaque valeur
+const EQ_ACT=['aucune action','encadrer ou supprimer l’installation','poser un piézomètre de surveillance'];
+function eqGarde(r,o){r.rs=Object.assign(r.rs||{},o)}
+function eqSite(seed,ok){return SITE_CUR&&SITE_CUR.seed===seed&&ok(SITE_CUR)?SITE_CUR:null}
+function eqCtl(t){let h=7;for(const c of t)h=(h*31+c.charCodeAt(0))%1296;return h.toString(36).toUpperCase().padStart(2,'0')}
+function eqCode(S,k,v){const t='RES-'+SITE_VER+'-'+S.seed+'-'+k.toUpperCase()+'-'+EQ_CH[k].map((m,i)=>v[i]===undefined||v[i]===null||!isFinite(v[i])?'':Math.max(0,Math.min(m,Math.round(v[i])))).join('.');return t+'-'+eqCtl(t)}
+function eqParse(c){
+  const m=/^(RES-(\d{1,2})-(\d{1,6})-(SSP|HYD|GEO|GTH)-([\d.]+))-([0-9A-Z]{2})$/.exec(String(c).toUpperCase());if(!m||eqCtl(m[1])!==m[6])return null;
+  if(+m[2]!==SITE_VER)return {ancien:true};
+  const k=m[4].toLowerCase(),v=m[5].split('.').map(x=>x===''?null:+x);
+  return v.length===EQ_CH[k].length&&v[0]!==null&&v.every((x,i)=>x===null||x<=EQ_CH[k][i])?{seed:+m[3],k,v}:null}
+function eqTout(){try{const o=JSON.parse(lsGet(EQ_KEY)||'{}');return o&&typeof o==='object'&&!Array.isArray(o)?o:{}}catch(e){return {}}}
+function eqLit(S){const e=eqTout()[S.code]||{},res={};for(const k in EQ_CH){const p=e.res&&e.res[k]?eqParse(e.res[k]):null;if(p&&p.k===k&&p.seed===S.seed)res[k]=e.res[k]}return {res,dec:String(e.dec||'').slice(0,800),inc:String(e.inc||'').slice(0,800)}}
+function eqSauve(S,e){const o=eqTout();delete o[S.code];o[S.code]=e;const c=Object.keys(o);while(c.length>8)delete o[c.shift()];lsSet(EQ_KEY,JSON.stringify(o))}
+function eqPose(S,k,v){const e=eqLit(S);e.res[k]=eqCode(S,k,v);eqSauve(S,e)}
+function eqBoite(S,k){const c=eqLit(S).res[k];return c?`<div class="panel" style="margin:12px 0"><h2>Pour ton équipe</h2><p style="font-size:13.5px;margin:0 0 6px">Site « ${S.nom} ». Donne ce code à ton équipe : il contient ta note et tes conclusions.</p><input class="inp mono" id="eqMien-${k}" readonly value="${c}" aria-label="Ton code de résultat" style="width:100%"><div class="btns" style="margin-top:8px"><button class="btn" data-st="rcopie:${k}">Copier mon code</button><button class="btn pri" data-st="bilan:${S.seed}">Bilan d’équipe</button></div></div>`:''}
+// accepte un ou plusieurs codes, même au milieu d'un message
+function eqAjoute(S,txt){
+  const l=String(txt||'').toUpperCase().match(/RES-[0-9A-Z.\-]+/g)||[],e=eqLit(S),ok=[],ko=[];
+  l.forEach(c=>{const p=eqParse(c.replace(/[.\-]+$/,''));
+    if(!p)ko.push('Code mal recopié : '+c);else if(p.ancien)ko.push(MSG_ANCIEN);else if(p.seed!==S.seed)ko.push('Ce code vient d’un autre site (SITE-'+SITE_VER+'-'+p.seed+') : '+c);
+    else{e.res[p.k]=c.replace(/[.\-]+$/,'');ok.push(EN_MET.find(m=>m[0]===p.k)[1])}});
+  if(!l.length)ko.push('Aucun code trouvé. Format attendu : RES-'+SITE_VER+'-'+S.seed+'-HYD-…');
+  if(ok.length)eqSauve(S,e);
+  return {ok,ko}}
+function eqVals(S){const r={},e=eqLit(S);for(const k in e.res)r[k]=eqParse(e.res[k]).v;return r}
+function eqLigne(k,v){const M=Object.values(GEO_METH),I=Object.values(DS_INT),d=x=>x===null?'non transmis':gtVers(x),q=(x,t)=>x===null?'non transmis':t[x];
+  return k==='ssp'?`${v[1]} source${v[1]>1?'s':''} repérée${v[1]>1?'s':''} sur ${v[2]}.`
+   :k==='hyd'?`Écoulement ${d(v[1])}. Vitesse ${v[2]===null?'non transmise':hyF(v[2],0)+' m/an'}, facteur de retard ${v[3]===null?'non transmis':hyF(v[3]/10,1)}. Installation voisine du captage : ${q(v[5],EQ_ACT)}.`
+   :k==='geo'?`Interprétation : ${q(v[1],I).toLowerCase()}. Fondation : ${q(v[2],M)}. ${v[3]} sondage${v[3]>1?'s':''}.`
+   :`Réinjection ${d(v[1])}. Solution : ${q(v[2],['champ de sondes','doublet sur nappe'])}.`}
+function eqCroise(S,R){
+  const out=[],manque=(...k)=>k.filter(x=>!R[x]).map(x=>EN_MET.find(m=>m[0]===x)[1].toLowerCase()),H=R.hyd,T=R.gth,G_=R.geo,P=R.ssp,vrai=S.beta/45;
+  const aj=(titre,besoin,f)=>{const m=manque(...besoin);if(m.length)out.push({titre,etat:'En attente',txt:'Il manque : '+m.join(' et ')+'.'});else{const [etat,txt]=f();out.push({titre,etat,txt})}};
+  aj('Sens d’écoulement',['hyd','gth'],()=>{const a=H[1],b=T[1];if(a===null||b===null)return ['Incomplet','Un des deux codes ne contient pas la direction.'];
+    if(a===b)return a===vrai?['Accord',`Vous trouvez tous les deux un écoulement ${gtVers(a)}, et c’est le sens réel.`]:['Désaccord avec le terrain',`Vous trouvez tous les deux un écoulement ${gtVers(a)}, mais l’eau coule ${gtVers(vrai)}. Deux résultats identiques peuvent être faux ensemble.`];
+    return ['Désaccord',`L’hydrogéologue trouve un écoulement ${gtVers(a)}, le géothermicien réinjecte ${gtVers(b)}. C’est la même nappe : ${a===vrai?'l’hydrogéologue a raison':b===vrai?'le géothermicien a raison':'vous vous trompez tous les deux, l’eau coule '+gtVers(vrai)}.`]});
+  aj('Pollution et choix du doublet',['hyd','gth'],()=>{const va=H[2],Rt=H[3]===null?null:H[3]/10,pos=`L’ancien site est à ${S.dist} m en ${S.amont?'amont':'aval'} de la parcelle.`;let t='';
+    if(va!==null&&Rt!==null&&Rt>=1){const d=va*S.ans/Rt,eq=S.amont&&d>S.dist;t=`Avec la vitesse et le retard de l’hydrogéologue, le polluant a parcouru ${hyF(va,0)} × ${S.ans} ÷ ${hyF(Rt,1)} = ${hyF(d,0)} m en ${S.ans} ans. ${pos} D’après ce calcul, la nappe ${eq?'est polluée':'n’est pas polluée'} sous la parcelle.${eq!==S.pol?` Ce calcul conduit à une conclusion fausse : le trajet réel est de ${hyF(S.front,0)} m, la nappe ${S.pol?'est polluée':'n’est pas polluée'}.`:''} `}
+    else t=`${pos} Les valeurs de l’hydrogéologue ne permettent pas de calculer le trajet du polluant. En réalité, il a parcouru ${hyF(S.front,0)} m : la nappe ${S.pol?'est polluée':'n’est pas polluée'} sous la parcelle. `;
+    if(T[2]===null)return ['Incomplet',t+'Le code du géothermicien ne contient pas sa solution.'];
+    return T[2]===1?(S.pol?['Désaccord',t+'Le géothermicien a choisi un doublet : il pomperait et déplacerait cette pollution.']:['Accord',t+'La pollution n’interdit pas le doublet choisi par le géothermicien.'])
+      :['Accord',t+(S.pol?'Le champ de sondes choisi par le géothermicien évite de pomper cette eau.':'Le géothermicien a choisi un champ de sondes : la pollution n’obligeait pas à écarter le doublet, le débit, la distance entre puits ou le coût peuvent le justifier.')]});
+  aj('Fondation et pollution du sol',['ssp','geo'],()=>{const n=P[2]-P[1],m=G_[2]===null?'':['Les semelles remuent peu de terre, mais laissent la pollution en place sous le bâtiment.','La purge excave des terres : sur un ancien site industriel, il faut les analyser avant de les évacuer. Si la fouille descend sous la nappe, l’eau pompée est à analyser aussi.','Les inclusions traversent les terrains pollués : le forage ne doit pas entraîner la pollution vers le bas.','Les pieux traversent les terrains pollués et parfois la nappe : le forage ne doit pas entraîner la pollution vers le bas.'][G_[2]];
+    return [n>0?'À surveiller':'Compatible sous conditions',m+' '+(n>0?`${n} source${n>1?'s':''} de pollution sur ${P[2]} n’${n>1?'ont':'a'} pas été repérée${n>1?'s':''} : le chantier peut en rencontrer une.`:'Toutes les sources de pollution ont été repérées : le chantier peut les éviter ou les traiter avant.')]});
+  return out}
+const EQ_LIM='La carte du site pollué a son propre sens d’écoulement et sa propre profondeur de nappe, et le géotechnicien aussi a sa profondeur de nappe : ne les comparez pas à ceux des autres métiers. Les remarques sur les fondations restent à valider par un praticien.';
+function eqMoy(R){const k=Object.keys(R);return k.length===4?Math.round(k.reduce((a,x)=>a+R[x][0],0)/4):null}
+function eqVue(r){
+  const S=SITE_CUR,e=eqLit(S),R=eqVals(S),n=Object.keys(R).length,moy=eqMoy(R),es=t=>String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;');
+  if(!r)$('sit').scrollTop=0;const y=$('sit').scrollTop;
+  $('sitB').innerHTML=`<div class="btns" style="margin-bottom:8px"><button class="btn" data-st="fiche">Retour au site</button></div><h2>Bilan d’équipe, site « ${S.nom} »</h2><p class="mut" style="font-size:13px;margin:0 0 10px">Code <b class="mono">${S.code}</b>. ${n} métier${n>1?'s':''} sur 4 ${n>1?'ont':'a'} rendu ${n>1?'leurs':'son'} résultat${n>1?'s':''}.</p>
+  <label for="eqCode" style="display:block;font-size:13.5px;margin:0 0 4px">Codes de résultat de l’équipe</label><textarea id="eqCode" class="inp mono" rows="2" autocomplete="off" spellcheck="false" placeholder="RES-${SITE_VER}-${S.seed}-HYD-…" style="width:100%;font-size:13px"></textarea><div class="btns" style="margin:6px 0"><button class="btn pri" data-st="eqaj">Ajouter</button></div>
+  <div id="eqMsg">${r?r.ok.map(x=>`<p style="font-size:13.5px;margin:4px 0;color:var(--ok)">Résultat ajouté : ${x}.</p>`).join('')+r.ko.map(x=>`<p style="font-size:13.5px;margin:4px 0;color:var(--bad);overflow-wrap:anywhere">${es(x)}</p>`).join(''):''}</div>
+  <section class="dom" style="margin-top:12px"><h2>Résultats</h2>${EN_MET.map(([k,nm])=>`<div class="row"><span><b>${nm}</b></span><span class="v">${R[k]?R[k][0]+' / 100':'pas encore rendu'}</span></div>${R[k]?`<p class="mut" style="font-size:13px;margin:2px 0 8px">${eqLigne(k,R[k])}</p>`:''}`).join('')}${moy!==null?`<div class="row"><span><b>Moyenne de l’équipe</b></span><span class="v">${moy} / 100</span></div>`:''}</section>
+  <section class="dom" style="margin-top:12px"><h2>Vos conclusions vont-elles ensemble ?</h2>${eqCroise(S,R).map(c=>`<div class="rc"><div class="row" style="border:0;padding:0"><span><b>${c.titre}</b></span><span class="v">${c.etat}</span></div><p class="rc1">${c.txt}</p></div>`).join('')}<p class="mut" style="font-size:12.5px;margin:8px 0 0">${EQ_LIM}</p></section>
+  <section class="dom" style="margin-top:12px"><h2>Votre décision</h2>${[['eqDec','Quel aménagement proposez-vous, et à quelles conditions ?',e.dec],['eqInc','Qu’est-ce qui reste incertain ? Quelle étude demander en premier ?',e.inc]].map(([i,l,v])=>`<label for="${i}" style="display:block;font-size:13.5px;margin:6px 0 2px">${l}</label><textarea id="${i}" class="inp" rows="4" maxlength="800" style="width:100%">${es(v)}</textarea>`).join('')}
+  <div class="btns" style="margin-top:8px"><button class="btn pri" data-st="eqimp">Imprimer le bilan</button><button class="btn" data-st="eqtxt">Copier en texte</button></div><textarea id="eqTxt" class="inp" rows="6" readonly hidden aria-label="Bilan d’équipe en texte" style="width:100%;margin-top:8px"></textarea><p class="mut" style="font-size:12.5px;margin:8px 0 0">Le bilan reste sur cet appareil. Les codes peuvent être modifiés à la main : ils servent à discuter, pas à noter.</p></section>`;
+  $('sit').scrollTop=y;if(r)annonce(r.ok.map(x=>'Résultat ajouté : '+x+'.').concat(r.ko).join(' '))}
+document.addEventListener('input',e=>{if(e.target&&(e.target.id==='eqDec'||e.target.id==='eqInc')&&SITE_CUR){const x=eqLit(SITE_CUR);x[e.target.id==='eqDec'?'dec':'inc']=e.target.value;eqSauve(SITE_CUR,x)}});
+function eqTexte(S){const e=eqLit(S),R=eqVals(S),m=eqMoy(R);
+  return ['BILAN D’ÉQUIPE, SOUS NOS PIEDS '+GEO_VER,'Site « '+S.nom+' », '+S.code,'','RÉSULTATS',...EN_MET.map(([k,n])=>n+' : '+(R[k]?R[k][0]+' / 100. '+eqLigne(k,R[k]):'pas encore rendu')),...(m!==null?['Moyenne de l’équipe : '+m+' / 100']:[]),'','CONFRONTATION',...eqCroise(S,R).map(c=>c.titre+' ('+c.etat.toLowerCase()+') : '+c.txt),EQ_LIM,'','DÉCISION',e.dec.trim()||'(non rédigée)','','INCERTITUDES',e.inc.trim()||'(non rédigées)'].join('\n')}
+function eqImprime(S){const e=eqLit(S),R=eqVals(S),m=eqMoy(R),es=t=>String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/\n/g,'<br>'),vide='<br><br><br>';
+  $('impr').innerHTML=`<h1>Bilan d’équipe</h1><p>Sous nos pieds ${GEO_VER}. Site « ${S.nom} », ${S.code}.</p><p>Équipe : ______________________________________________ Date : ______________</p>
+  <h2>Résultats</h2><table>${EN_MET.map(([k,n])=>`<tr><td style="width:24%"><b>${n}</b></td><td style="width:14%">${R[k]?R[k][0]+' / 100':'non rendu'}</td><td>${R[k]?eqLigne(k,R[k]):''}</td></tr>`).join('')}${m!==null?`<tr><td><b>Moyenne</b></td><td>${m} / 100</td><td></td></tr>`:''}</table>
+  <h2>Confrontation</h2>${eqCroise(S,R).map(c=>`<p class="eqp"><b>${c.titre} (${c.etat.toLowerCase()}).</b> ${c.txt}</p>`).join('')}<p style="font-size:9.5pt">${EQ_LIM}</p>
+  <div class="eqp"><h2>Décision d’aménagement</h2><p>${es(e.dec.trim())||vide}</p></div><div class="eqp"><h2>Incertitudes et étude à demander</h2><p>${es(e.inc.trim())||vide}</p></div>`;
+  document.body.classList.add('impr');window.addEventListener('afterprint',()=>document.body.classList.remove('impr'),{once:true});window.print()}
 
 /* ---- V1.77 : PAGE ENSEIGNANT ----
    RETOUR_MAIL : adresse publique pour les retours. Vide tant que l'auteur n'en a pas choisi une : le bouton d'e-mail n'apparaît pas. */
@@ -3183,7 +3267,7 @@ function enHome(){
   const S=SITE_CUR,p=t=>`<p style="font-size:13.5px;margin:0 0 8px">${t}</p>`;$('ens').scrollTop=0;
   $('ensB').innerHTML=`<h2>Faire jouer une classe</h2>`+p('Jeu gratuit, dans le navigateur, sans compte ni installation, sur ordinateur ou téléphone. Il vise la licence et le master en sciences de la Terre. Rien n’est envoyé : les scores restent sur l’appareil de l’étudiant.')
   +p('<b>À savoir avant de l’utiliser.</b> Les valeurs de sol, de coût et une partie des valeurs de géothermie sont des valeurs de jeu, pas encore relues par des praticiens. Le jeu entraîne un raisonnement, il ne remplace ni une norme ni un cours.')
-  +`<section class="dom"><h2>Une séance de deux heures</h2><ol style="font-size:13.5px;padding-left:20px;margin:0"><li><b>10 min.</b> Présenter le site commun et former des équipes de quatre, un métier par personne.</li><li><b>60 min.</b> Chacun ouvre le lien de son métier et joue seul.</li><li><b>20 min.</b> L’équipe confronte ses résultats : l’hydrogéologue et le géothermicien trouvent-ils le même sens d’écoulement ? La pollution interdit-elle le doublet ?</li><li><b>20 min.</b> Chaque équipe présente une décision d’aménagement et ce qui reste incertain.</li><li><b>10 min.</b> Correction avec le corrigé ci-dessous et limites du modèle.</li></ol><p class="mut" style="font-size:12.5px;margin:8px 0 0">Version d’une heure : garder un seul métier. Ces durées sont des estimations, aucune classe ne les a encore vérifiées.</p></section>`
+  +`<section class="dom"><h2>Une séance de deux heures</h2><ol style="font-size:13.5px;padding-left:20px;margin:0"><li><b>10 min.</b> Présenter le site commun et former des équipes de quatre, un métier par personne.</li><li><b>60 min.</b> Chacun ouvre le lien de son métier et joue seul.</li><li><b>20 min.</b> L’équipe réunit ses quatre codes de résultat dans le bilan d’équipe, confronte ses conclusions et rédige sa décision. Le bilan s’imprime ou se copie en texte.</li><li><b>20 min.</b> Chaque équipe présente une décision d’aménagement et ce qui reste incertain.</li><li><b>10 min.</b> Correction avec le corrigé ci-dessous et limites du modèle.</li></ol><p class="mut" style="font-size:12.5px;margin:8px 0 0">Version d’une heure : garder un seul métier. Ces durées sont des estimations, aucune classe ne les a encore vérifiées.</p></section>`
   +`<section class="dom"><h2>Site de la séance</h2>`+(S?p(`Site « ${S.nom} », code <b class="mono">${S.code}</b>. Donne un lien à chaque métier : tous partent du même terrain.`)+`<div class="btns"><button class="btn pri" data-en="liens">Copier les liens de la séance</button><button class="btn" data-en="new">Tirer un autre site</button></div><textarea id="enLiens" class="inp" rows="6" readonly aria-label="Liens de la séance" style="width:100%;margin-top:8px;font-size:12px">${enLiens(S).replace(/&/g,'&amp;')}</textarea><p class="mut" style="font-size:12.5px">Le lien du site pollué garde le niveau et la difficulté réglés sur ton appareil : ${SEL.niveau} et ${DIFFS[SEL.diff].nom.toLowerCase()}.</p><details><summary style="cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600">Afficher le corrigé de ce site</summary>${enCorrige(S)}</details><p class="mut" style="font-size:12.5px">Un étudiant qui ouvre cette page voit aussi le corrigé. Pour une note, demande le raisonnement écrit, pas seulement le score.</p>`
     :p('Tire un site pour obtenir les liens à distribuer et le corrigé.')+`<div class="btns"><button class="btn pri" data-en="new">Tirer un site</button></div>`)+`</section>`
   +`<section class="dom"><h2>Les quatre métiers</h2>${EN_FICHES.map(f=>`<h3 style="margin:10px 0 2px">${f[0]} <span class="mut" style="font-weight:400;font-size:13px">${f[1]}</span></h3><p style="font-size:13px;margin:0"><b>Objectifs.</b> ${f[2]}<br><b>Prérequis.</b> ${f[3]}<br><b>Correction.</b> ${f[4]}</p>`).join('')}</section>`
@@ -4511,6 +4595,7 @@ function conclure(){
   const cons=conseils(ev), cach=cachees().concat(profondeurInfo(),prelevInfo()), same=memeSource();
   if(G.camp&&CAMP&&CAMP.scores.length===G.camp.i){CAMP.scores[G.camp.i]=ev.total;CAMP.b=G.budget+G.camp.resB;CAMP.j=G.jours+G.camp.resJ;campSave()}
   let h=G.camp?campCard():'';
+  {const S=G.camp?null:eqSite(G.seed,x=>x.fam===G.opts.fam&&x.terr===G.opts.terr);if(S){eqPose(S,'ssp',[Math.round(ev.total),G.match.filter(Boolean).length,N]);h+=eqBoite(S,'ssp')}}
   h+=conseqHtml()+modeleHtml();
   if(cons.length) h+=`<h2 style="margin-top:14px">Tes priorités pour progresser</h2><ol class="prio">${(()=>{const g=new Map();cons.forEach(l=>{const n=l.nom.replace(/ \(.*/,'');g.set(l.tip,(g.get(l.tip)||[]).concat(n))});return [...g].map(([t,n])=>`<li><b>${n.join(', ')}</b> : ${t}</li>`).join('')})()}</ol>`;
   h+=`<h2 style="margin-top:14px">Ce qui était réellement là</h2>
@@ -5358,13 +5443,16 @@ function hyOk(){
     fb=box(`<p class="rc1">Ton puits : ${Q} m³/h, rayon ${rw*100} cm, rabattement ${hyF(sw,1)} m pour une limite de ${hyF(g.smax,1)} m. ${okS?(Q>=g.Qneed?'Le besoin est couvert et la pompe reste noyée.':'La pompe reste noyée, mais le besoin de '+g.Qneed+' m³/h n’est pas couvert.'):'La pompe se dénoie : ce puits ne tient pas 30 jours.'}</p><p class="rc1">Débit maximal admissible avec un rayon de ${rw*100} cm : ${hyF(QM,0)} m³/h. Agrandir le rayon aide peu, car il agit par un logarithme : doubler le rayon ne réduit le rabattement que de quelques pour cent. C’est la transmissivité de la nappe qui commande.</p>`);
     fb=fb.replace(/<\/div>$/,`<p class="rc1"><b>Dimensionnement : ${pd} / 14.</b></p>`+hyEqBilan(eq)+'</div>');
   }
+  eqGarde(HY,st===0?{dir:HY.ans.dir}:st===2?{va:hyNum('hyV'),R:hyNum('hyR')}:st===3?{in:HY.ans.in,act:HY.ans.act}:{});
   HY.sc[st]=pts; HY.fb[st]=fb; HY.ph='r'; hyView();
 }
 function hyEnd(){
+  if(HY.site)eqPose(HY.site,'hyd',[HY.sc.reduce((a,b)=>a+b,0),...['dir','va','R','in','act'].map(k=>{const v=(HY.rs||{})[k];return k==='R'&&v!=null?v*10:v})]);
   const tot=HY.sc.reduce((a,b)=>a+b,0), ok=tot>=60; try{if(tot>hyBest())lsSet('ssp_hy_best',String(tot))}catch(e){}
   $('hydB').innerHTML=`<div class="score">${tot}<span class="mut" style="font-size:16px"> / 100</span></div><p style="margin:4px 0;font-weight:600;color:var(--${ok?'ok':'bad'})">${tot>=85?'Dossier remarquable.':ok?'Dossier validé.':'Dossier à reprendre.'}</p>
   ${HY.sc.map((s,k)=>`<div class="row"><span>${k+1}. ${HY_N[k]}</span><span class="v">${s} / 20</span></div>`).join('')}
   <p class="mut" style="font-size:13px;margin:10px 0 4px">Code à partager : <b class="mono">${HY.site?HY.site.code:'HYD-'+MOTEUR.hyd+'-'+HY.seed}</b>. ${HY.site?'Un camarade aura le même site pour les quatre métiers, donc la même nappe.':'Un camarade aura la même nappe et les mêmes données.'}</p>
+  ${HY.site?eqBoite(HY.site,'hyd'):''}
   <div class="btns" style="margin-top:8px"><button class="btn pri" data-hy="new">Un autre dossier</button><button class="btn" data-hy="same">Rejouer celui-ci</button><button class="btn" data-hy="home">Menu</button></div>`;
 }
 function hyAct(a,t){
@@ -5773,5 +5861,6 @@ function renderStartBoot(){
 setTimeout(draw,300);
 /* UI END */
 </script>
+<div id="impr"></div>
 </body>
 </html>
