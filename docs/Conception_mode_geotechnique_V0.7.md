@@ -458,3 +458,7 @@ Simplifications à valider : ni dispersion ni dégradation du polluant ; le pomp
 Autres changements : le site est gardé au rechargement de la page. La légende de l'accueil n'apparaît que sur la couche Ouvrage, où les couleurs codent le type de mode. Le retour se rédige dans la page sans compte GitHub ; l'envoi par e-mail s'active en renseignant RETOUR_MAIL, vide pour l'instant.
 
 Tests : tests/enseignant_check.js (nouveau, six mutations détectées sur six), tests/site_commun_check.js adapté.
+
+Défauts anciens découverts pendant cette version :
+- Mission 5 de l'hydrogéologue : le débit demandé dépassait la borne du curseur (150 m³/h) dans 16 % des dossiers (803 sur 5 000), qui étaient infaisables. La borne suit maintenant le besoin. Les données des dossiers ne changent pas.
+- tests/puits_check.js signalait ce défaut, et tests/smoke.js échouait sur des boutons déplacés dans les mini-jeux. Le lancement groupé cherchait des mots dans les dernières lignes affichées et ne voyait pas ces échecs : les bilans « aucun échec » des versions précédentes étaient donc faux. tools/batterie.sh se fie désormais au code de sortie de chaque test.

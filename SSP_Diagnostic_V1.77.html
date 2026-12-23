@@ -5173,7 +5173,7 @@ function hyView(){
     h+=`<p style="font-size:13.5px;margin:0 0 8px">Le syndicat a besoin de ${g.Qneed} m³/h. Dimensionne le puits (14 points) : choisis le débit de pompage et le rayon de forage, puis la méthode de forage et l’équipement (6 points). Le rabattement au puits après 30 jours de pompage ne doit pas dépasser le tiers de l’épaisseur saturée (${g.b} m), soit ${hyF(g.smax,1)} m. C’est une règle de précaution : au-delà, la pompe risque de se dénoyer. Rabattement : s = 0,183 × Q ÷ T × log₁₀(2,25 × T × t ÷ (rw² × S)), avec Q en m³/s, t en secondes, T = ${hyS(g.T*1000,3)}·10⁻³ m²/s, S = ${hyS(g.S*1000,2)}·10⁻³.</p>`;
     h+=hyCoupe5(g,Q,rw);
     if(HY.ph==='q'){
-      h+=`<label style="display:block;font-size:13.5px">Débit de pompage : <b id="hyQv" class="mono">${Q} m³/h</b><input type="range" id="hyQ" min="5" max="150" step="5" value="${Q}" style="width:100%"></label>
+      h+=`<label style="display:block;font-size:13.5px">Débit de pompage : <b id="hyQv" class="mono">${Q} m³/h</b><input type="range" id="hyQ" min="5" max="${hyQcur(g)}" step="5" value="${Q}" style="width:100%"></label>
       <div class="btns" style="margin:6px 0">${[0.1,0.15,0.25].map(v=>`<button class="btn${rw===v?' pri':''}" data-hy="rw" data-i="${v}">Rayon ${v*100} cm</button>`).join('')}</div>
       <div class="panel" style="margin:6px 0"><div class="row"><span>Rabattement calculé au puits après 30 jours</span><span class="v" id="hySw">${hyF(sw,1)} m</span></div><p class="mut" style="font-size:12.5px;margin:4px 0 0" id="hySt">${sw<=g.smax?'Sous la limite de '+hyF(g.smax,1)+' m.':'Au-dessus de la limite de '+hyF(g.smax,1)+' m : la pompe se dénoie.'} Débit demandé : ${g.Qneed} m³/h.</p></div>
       ${hyEqHtml()}<div class="btns"><button class="btn pri" data-hy="ok">Valider ce puits</button></div>`;
@@ -5216,6 +5216,8 @@ const HY_EQ=[
 function hyEqPerm(q){const r=mulberry(HY.seed*31+q*7+1),a=[0,1,2,3];for(let i=3;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 function hyEqHtml(){const eq=HY.ans.eq||[];return `<div class="panel" style="margin:8px 0"><h2 style="margin:0 0 4px">Méthode de forage et équipement (6 points)</h2>${HY_EQ.map((q,i)=>`<p style="font-size:13.5px;margin:8px 0 4px"><b>${i+1}.</b> ${q.q}</p><div class="btns" style="flex-direction:column;align-items:stretch">${hyEqPerm(i).map(k=>`<button class="btn${eq[i]===k?' pri':''}" data-hy="eq" data-q="${i}" data-i="${k}" style="text-align:left">${q.o[k][0]}</button>`).join('')}</div>`).join('')}</div>`}
 function hyEqBilan(eq){return HY_EQ.map((q,i)=>{const o=q.o[eq[i]],bon=q.o.find(x=>x[1]);return `<p class="rc1"><b>Équipement ${i+1} : ${o[1]?'juste (2 / 2)':'raté (0 / 2)'}.</b> ${o[1]?o[2]:'Tu as répondu « '+o[0]+' » : '+o[2]+' Bonne réponse : '+bon[0]+'. '+bon[2]}</p>`}).join('')}
+/* borne haute du curseur : toujours au-delà du besoin et du débit admissible, sinon la mission 5 est infaisable (nappes très perméables) */
+function hyQcur(g){return Math.max(150,Math.ceil(g.Qneed*1.9/50)*50)}
 function hyOk(){
   const g=HY.g, st=HY.step; let pts=0, fb='';
   const box=(t)=>`<div class="panel" style="margin:10px 0 0"><div class="score" style="font-size:28px">${pts}<span class="mut" style="font-size:16px"> / 20</span></div>${t}</div>`;
