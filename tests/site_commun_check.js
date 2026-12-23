@@ -1,4 +1,4 @@
-// V1.76 : site commun aux quatre métiers (code SITE-2-NNNN). Cohérence des paramètres partagés, absence d'effet sur les codes seuls, accès depuis l'accueil.
+// V1.76 : site commun aux quatre métiers (code SITE-3-NNNN). Cohérence des paramètres partagés, absence d'effet sur les codes seuls, accès depuis l'accueil.
 const {chromium}=require('playwright');const fs=require('fs'),path=require('path');
 const f=fs.readdirSync(path.join(__dirname,'..')).filter(n=>/^SSP_Diagnostic_V\d+\.\d+\.html$/.test(n)).sort((a,b)=>{const p=s=>s.match(/V(\d+)\.(\d+)/).slice(1).map(Number),x=p(a),y=p(b);return x[0]-y[0]||x[1]-y[1]}).pop();
 (async()=>{const b=await chromium.launch();const o=[];const p=await b.newPage({viewport:{width:390,height:844}});const errs=[];p.on('pageerror',e=>errs.push(e.message));
@@ -27,39 +27,53 @@ const d=await p.evaluate(()=>{const out=[];let doub=0,n=0,fams={},terrs={};
  // les codes seuls ne changent pas : sans site, mêmes valeurs qu'avant (graine 1234 figée)
  return {out,frac:Math.round(frac*100)}});
 o.push(...d.out);
+// V1.81 : la carte du site pollué et le géotechnicien partagent la nappe du site
+o.push(...await p.evaluate(()=>{const out=[],dirs={};for(let s=1000;s<1400;s++){const S=siteGen(s);dirs[S.beta]=1;
+ for(const niveau of [1,3]){genererPartie(s,{niveau,diff:'normal',fam:S.fam,terr:S.terr,site:SITE_VER});const T=G.T,az=((Math.round(T.ang*180/Math.PI+90)%360)+360)%360;
+  if(az!==S.beta)out.push('sens non partagé '+s);if(T.grad!==S.i)out.push('gradient non partagé '+s);if(T.zn!==S.zn)out.push('profondeur non partagée '+s);
+  const d=Math.min(...T.sources.map(q=>Math.hypot(q.x-T.cap.x,q.y-T.cap.y)));if(d<30)out.push('puits sur une source '+s+' ('+Math.round(d)+' m)');
+  if(!T.sources.some(q=>(T.cap.x-q.x)*Math.cos(T.ang)+(T.cap.y-q.y)*Math.sin(T.ang)>=30))out.push('puits sans source en amont '+s);
+  const c=defiCode(),d2=parseDefi(c);if(!/-S3$/.test(c)||d2.opts.site!==SITE_VER)out.push('code de défi du site '+c);
+  const z=JSON.stringify([T.ang,T.zn,T.cap]);genererPartie(d2.seed,d2.opts);if(JSON.stringify([G.T.ang,G.T.zn,G.T.cap])!==z)out.push('défi du site différent '+s)}
+ const e=geoGen(s,{ctx:S.ctx,proj:S.proj,alea:'alea'});let m=0,n=0;for(let x=5;x<120;x+=10)for(let y=5;y<80;y+=10){m+=e.nappe(x,y);n++}
+ if(Math.abs(m/n-S.zn)>0.25)out.push('profondeur du géotechnicien éloignée '+s+' : '+(m/n).toFixed(2)+' / '+S.zn);
+ if(S.beta<90||S.beta>270)out.push('écoulement vers le nord '+s)}
+ if(Object.keys(dirs).length!==5)out.push('directions : '+Object.keys(dirs));
+ if(!parseDefi('SSP-1234-1-normal-pressing-ville-M1-S2').ancien)out.push('défi d’un ancien site accepté');
+ G=null;return out.slice(0,6)}));
 // graines figées sans site
 const fixe=await p.evaluate(()=>{const h=hyGen(1234),g=gtGen(1234);return {hb:h.beta,hi:h.i,gb:g.beta,gi:g.i,gK:g.K}});
 await p.evaluate(()=>{window.__f=null});
 // parsing
-const pr=await p.evaluate(()=>[siteParse('SITE-2-1234'),siteParse(' site-1234 '),siteParse('SITE-9-1234'),siteParse('HYD-2-1234'),siteParse('')].map(x=>JSON.stringify(x)));
+const pr=await p.evaluate(()=>[siteParse('SITE-3-1234'),siteParse(' site-1234 '),siteParse('SITE-9-1234'),siteParse('HYD-2-1234'),siteParse('')].map(x=>JSON.stringify(x)));
 if(pr[0]!=='{"seed":1234}'||pr[1]!=='{"seed":1234}'||!/ancien/.test(pr[2])||pr[3]!=='null'||pr[4]!=='null')o.push('siteParse : '+pr.join(' '));
 // accueil : bouton, ouverture, code, lancement des quatre métiers
 await p.evaluate(()=>{THEME='hub';startOn=true;redessinerDepart()});
 const bt=await p.$('button[data-st="open"]');if(!bt)o.push('bouton du site commun absent de l’accueil');else{await bt.evaluate(e=>e.click())}
 await p.waitForTimeout(100);
 if(await p.$eval('#sit',e=>e.hidden))o.push('écran du site commun non ouvert');
-await p.fill('#stCode','SITE-2-4321');await p.click('[data-st="code"]');
-let txt=await p.$eval('#sitB',e=>e.innerText);if(!/SITE-2-4321/.test(txt)||!/Activité passée/.test(txt))o.push('fiche du site absente');
+await p.fill('#stCode','SITE-3-4321');await p.click('[data-st="code"]');
+let txt=await p.$eval('#sitB',e=>e.innerText);if(!/SITE-3-4321/.test(txt)||!/Activité passée/.test(txt))o.push('fiche du site absente');
 if(/K\s*=|m\/s|gradient\s*[:=]|sens d’écoulement\s*[:=]/i.test(txt))o.push('la fiche révèle la nappe');
 await p.fill('#stCode','SITE-9-4321');await p.click('[data-st="code"]');
 if(await p.$eval('#stErr',e=>e.hidden))o.push('ancien code accepté');
 await p.fill('#stCode','n’importe quoi');await p.click('[data-st="code"]');
 if(await p.$eval('#stErr',e=>e.hidden))o.push('code invalide accepté');
-await p.fill('#stCode','SITE-2-4321');await p.click('[data-st="code"]');
+await p.fill('#stCode','SITE-3-4321');await p.click('[data-st="code"]');
 const S=await p.evaluate(()=>siteGen(4321));
 // hydrogéologue
 await p.click('[data-st="go:hyd"]');await p.waitForTimeout(150);
 let r=await p.evaluate(()=>({th:THEME,seed:HY&&HY.seed,site:HY&&HY.site&&HY.site.code,beta:HY&&HY.g.beta,K:HY&&HY.g.K,hid:$('hyd').hidden,sith:$('sit').hidden}));
-if(r.th!=='hyd'||r.seed!==4321||r.site!=='SITE-2-4321'||r.beta!==S.beta||r.K!==S.K||r.hid||!r.sith)o.push('lancement hydrogéologue : '+JSON.stringify(r));
+if(r.th!=='hyd'||r.seed!==4321||r.site!=='SITE-3-4321'||r.beta!==S.beta||r.K!==S.K||r.hid||!r.sith)o.push('lancement hydrogéologue : '+JSON.stringify(r));
 await p.evaluate(()=>hyAct('same'));
-if(await p.evaluate(()=>!(HY.site&&HY.site.code==='SITE-2-4321')))o.push('« Rejouer » perd le site (hydrogéologue)');
+if(await p.evaluate(()=>!(HY.site&&HY.site.code==='SITE-3-4321')))o.push('« Rejouer » perd le site (hydrogéologue)');
 await p.evaluate(()=>hyClose());
 // géothermicien
 await p.evaluate(()=>stOpen());await p.click('[data-st="go:gth"]');await p.waitForTimeout(150);
 r=await p.evaluate(()=>({th:THEME,seed:GT&&GT.seed,site:GT&&GT.site&&GT.site.code,beta:GT&&GT.g.beta,K:GT&&GT.g.K,hid:$('gth').hidden}));
-if(r.th!=='gth'||r.seed!==4321||r.site!=='SITE-2-4321'||r.beta!==S.beta||r.K!==S.K||r.hid)o.push('lancement géothermicien : '+JSON.stringify(r));
+if(r.th!=='gth'||r.seed!==4321||r.site!=='SITE-3-4321'||r.beta!==S.beta||r.K!==S.K||r.hid)o.push('lancement géothermicien : '+JSON.stringify(r));
 await p.evaluate(()=>gtAct('same',null));
-if(await p.evaluate(()=>!(GT.site&&GT.site.code==='SITE-2-4321')))o.push('« Rejouer » perd le site (géothermicien)');
+if(await p.evaluate(()=>!(GT.site&&GT.site.code==='SITE-3-4321')))o.push('« Rejouer » perd le site (géothermicien)');
 await p.evaluate(()=>gtClose());
 // site pollué
 await p.evaluate(()=>stOpen());await p.click('[data-st="go:ssp"]');await p.waitForTimeout(250);

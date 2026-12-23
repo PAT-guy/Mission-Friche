@@ -17,19 +17,19 @@ if(!m5[0].includes('à '+m5[2]+' m en ')||/station-service, à 120 m/.test(m5[0]
 if(/L’ancien site du dossier/.test(m5[1]))o.push('mission 5 hors site modifiée');
 // 2. liens directs
 const etat=p=>p.evaluate(()=>({th:THEME,hy:HY&&[HY.seed,HY.site&&HY.site.code],gt:GT&&[GT.seed,GT.site&&GT.site.code],hyd:!$('hyd').hidden,gth:!$('gth').hidden,sit:!$('sit').hidden,geo:GEO.seed,mode:GEOMODE,G:G&&[G.seed,G.opts.niveau,G.opts.diff,G.opts.fam],err:!!$('stErr')&&!$('stErr').hidden}));
-let e=await etat(await neuf('?site=SITE-2-4321'));if(!e.sit)o.push('lien de site : fiche fermée');
-e=await etat(await neuf('?site=SITE-2-4321&metier=hyd'));if(!e.hyd||e.hy[0]!==4321||e.hy[1]!=='SITE-2-4321')o.push('lien hyd : '+JSON.stringify(e));
-e=await etat(await neuf('?site=SITE-2-4321&metier=gth'));if(!e.gth||e.gt[1]!=='SITE-2-4321')o.push('lien gth : '+JSON.stringify(e));
-e=await etat(await neuf('?site=SITE-2-4321&metier=geo'));if(e.th!=='geo'||e.geo!==4321)o.push('lien geo : '+JSON.stringify(e));
-e=await etat(await neuf('?site=SITE-2-4321&mode=forer'));if(e.geo!==4321||e.mode!=='forer')o.push('lien geo avec mode : '+JSON.stringify(e));
-e=await etat(await neuf('?site=SITE-2-4321&metier=ssp&niveau=2&diff=expert'));const fam=await p.evaluate(()=>siteGen(4321).fam);if(!e.G||e.G.join()!=='4321,2,expert,'+fam)o.push('lien ssp : '+JSON.stringify(e));
+let e=await etat(await neuf('?site=SITE-3-4321'));if(!e.sit)o.push('lien de site : fiche fermée');
+e=await etat(await neuf('?site=SITE-3-4321&metier=hyd'));if(!e.hyd||e.hy[0]!==4321||e.hy[1]!=='SITE-3-4321')o.push('lien hyd : '+JSON.stringify(e));
+e=await etat(await neuf('?site=SITE-3-4321&metier=gth'));if(!e.gth||e.gt[1]!=='SITE-3-4321')o.push('lien gth : '+JSON.stringify(e));
+e=await etat(await neuf('?site=SITE-3-4321&metier=geo'));if(e.th!=='geo'||e.geo!==4321)o.push('lien geo : '+JSON.stringify(e));
+e=await etat(await neuf('?site=SITE-3-4321&mode=forer'));if(e.geo!==4321||e.mode!=='forer')o.push('lien geo avec mode : '+JSON.stringify(e));
+e=await etat(await neuf('?site=SITE-3-4321&metier=ssp&niveau=2&diff=expert'));const fam=await p.evaluate(()=>siteGen(4321).fam);if(!e.G||e.G.join()!=='4321,2,expert,'+fam)o.push('lien ssp : '+JSON.stringify(e));
 e=await etat(await neuf('?code=HYD-2-1234'));if(!e.hyd||e.hy[0]!==1234||e.hy[1])o.push('lien de code HYD');
 e=await etat(await neuf('?code=GTH-2-1234'));if(!e.gth||e.gt[0]!==1234)o.push('lien de code GTH');
 e=await etat(await neuf('?code=SSP-4321-1-normal-pressing-ville-M1'));if(!e.G||e.G[0]!==4321)o.push('lien de code SSP');
 for(const q of ['?site=SITE-1-4321','?site=nimporte','?site=%3Cimg%20src=x%3E']){e=await etat(await neuf(q));if(!e.sit||!e.err)o.push('lien invalide sans message : '+q)}
 // une partie de site pollué en cours n'est pas écrasée
 let q=await neuf('?code=SSP-4321-1-normal-pressing-ville-M1');await q.evaluate(()=>{BRIEF=false;startOn=false;refresh()});
-for(const l of ['?site=SITE-2-5555&metier=ssp','?code=SSP-7777-1-normal-pressing-ville-M1']){const sv=await q.evaluate(()=>!!G);await q.goto(U+l);const g=await q.evaluate(()=>G&&G.seed);if(!sv||g!==4321)o.push('partie en cours perdue par le lien '+l+' : '+g)}
+for(const l of ['?site=SITE-3-5555&metier=ssp','?code=SSP-7777-1-normal-pressing-ville-M1']){const sv=await q.evaluate(()=>!!G);await q.goto(U+l);const g=await q.evaluate(()=>G&&G.seed);if(!sv||g!==4321)o.push('partie en cours perdue par le lien '+l+' : '+g)}
 // 3. site gardé au rechargement
 q=await neuf();await q.evaluate(()=>{stOpen()});await q.click('[data-st="new"]');const c1=await q.evaluate(()=>SITE_CUR.code);await q.reload();if(await q.evaluate(()=>SITE_CUR&&SITE_CUR.code)!==c1)o.push('site perdu au rechargement');
 await q.evaluate(()=>localStorage.setItem('ssp_site','SITE-1-1234'));await q.reload();if(await q.evaluate(()=>SITE_CUR))o.push('site d’une ancienne version restauré');

@@ -863,7 +863,9 @@ function genererPartie(seed,opts){
   const F=FAMILLES[fam];
   const rng=(a,b)=>a+r()*(b-a), irng=(a,b)=>Math.round(rng(a,b));
   const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
-  const ang=rng(-5,65)*Math.PI/180, grad=TT.g0*(0.8+0.4*r());
+  let ang=rng(-5,65)*Math.PI/180, grad=TT.g0*(0.8+0.4*r());
+  const SC=opts.site?siteGen(seed):null; // site commun : sens, gradient et profondeur de la nappe imposés
+  if(SC){ang=(SC.beta-90)*Math.PI/180;grad=SC.i}
   const placed=[];
   const place=(w,h,opt)=>{
     const rad=Math.max(w,h)/2+5; let x,y;
@@ -1008,6 +1010,11 @@ function genererPartie(seed,opts){
     const x=lead.x+d*Math.cos(ang)-lat*Math.sin(ang), y=lead.y+d*Math.sin(ang)+lat*Math.cos(ang);
     if(x>14&&x<SITE.L-14&&y>20&&y<222){cap={x,y};break}
   }
+  if(SC){ // le puits doit rester en aval d'une source : on essaie chaque source visible, la plus grande distance d'abord
+    const vis=sources.filter(s=>!s.hidden),q=mulberry(seed+5252);let ok=false;
+    for(const d of [150,130,110,90,70,60,50,40]){for(const s of (vis.length?vis:sources)){const lat=(q()*2-1)*10,x=s.x+d*Math.cos(ang)-lat*Math.sin(ang),y=s.y+d*Math.sin(ang)+lat*Math.cos(ang);
+      if(x>14&&x<SITE.L-14&&y>20&&y<222&&sources.every(o=>Math.hypot(o.x-x,o.y-y)>=30)){cap={x,y};ok=true;break}}if(ok)break}
+  }
   const re=mulberry(seed+5151), exist=[], nEx=re()<0.3?0:1+Math.floor(re()*2.4);
   const libre=(x,y)=>!installs.some(i=>Math.abs(x-i.x)<i.w/2+6&&Math.abs(y-i.y)<i.h/2+6)&&!ctx.some(o=>o.w&&Math.abs(x-o.x)<o.w/2+5&&Math.abs(y-o.y)<o.h/2+5)&&!(pit&&Math.hypot(x-pit.x,y-pit.y)<pit.R+8)&&!pond;
   for(let k=0;k<nEx;k++){
@@ -1022,7 +1029,7 @@ function genererPartie(seed,opts){
   const ry=mulberry(seed+6161), yr=[1900+Math.floor(ry()*41),1945+Math.floor(ry()*24),1975+Math.floor(ry()*21),2008+Math.floor(ry()*18)];
   const budget0=Math.round(D.budget*TT.bf/100)*100;
   G={seed, opts:Object.assign({},opts,{fam,terr}), diff:D, budget0, TT,
-     T:{ang,grad,sources,minor,cap,composes:F.composes,prof:!!D.pf,pf:D.pf||1,zn:Math.max(1.2,1.5+2*mulberry(seed+9001)()+(D.pf&&D.pf<0.1?1:0)-(['cote','etang','marais','port'].includes(terr)?0.8:0)),bruit:D.bruit+TT.bn,kd:TT.kd,kw:TT.kw,cf:TT.cf,hn:TT.hn,rm:mulberry(seed+7919)},
+     T:{ang,grad,sources,minor,cap,composes:F.composes,prof:!!D.pf,pf:D.pf||1,zn:SC?SC.zn:Math.max(1.2,1.5+2*mulberry(seed+9001)()+(D.pf&&D.pf<0.1?1:0)-(['cote','etang','marais','port'].includes(terr)?0.8:0)),bruit:D.bruit+TT.bn,kd:TT.kd,kw:TT.kw,cf:TT.cf,hn:TT.hn,rm:mulberry(seed+7919)},
      exist, yr,
      site:{fam,terr,nom:F.nom,mission:siteMission(F.mission)+' '+TT.txt,installs,events,ctx,reseaux,aeriens,pit,pond},
      budget:budget0, jours:D.jours, ere:2015, ouvert:{2015:true}, outil:null, couche:vkey(F.composes[0],'S'),
@@ -1424,12 +1431,12 @@ function meilleurs(){const o=[];for(const n of [1,2,3])for(const d of Object.key
    Elle est inscrite dans les codes de partage, qui sont refusés (avec explication) s'ils viennent d'un autre moteur.
    ssp : inchangé depuis V1.24. hyd : 2 depuis V1.39 (tirage sur sept polluants). Les codes sans version sont le moteur 1. */
 const MOTEUR={ssp:1,hyd:2,geo:1};
-function defiCode(){return 'SSP-'+G.seed+'-'+G.opts.niveau+'-'+G.opts.diff+'-'+G.opts.fam+'-'+G.opts.terr+'-M'+MOTEUR.ssp}
+function defiCode(){return 'SSP-'+G.seed+'-'+G.opts.niveau+'-'+G.opts.diff+'-'+G.opts.fam+'-'+G.opts.terr+'-M'+MOTEUR.ssp+(G.opts.site?'-S'+G.opts.site:'')}
 const MSG_ANCIEN='Ce code vient d’une autre version du jeu : le site généré ne serait plus le même. Demande un nouveau code à ton camarade.';
 function parseDefi(t){
-  const m=/SSP-(\d+)-([123])-(facile|normal|expert)-(\w+)-(\w+)(?:-M(\d+))?/i.exec(t||'');
-  if(m&&FAMILLES[m[4]]&&TERRAINS[m[5]]&&m[6]&&+m[6]!==MOTEUR.ssp) return {ancien:true};
-  if(m&&FAMILLES[m[4]]&&TERRAINS[m[5]]) return {seed:+m[1],opts:{niveau:+m[2],diff:m[3].toLowerCase(),fam:m[4],terr:m[5]}};
+  const m=/SSP-(\d+)-([123])-(facile|normal|expert)-(\w+)-(\w+)(?:-M(\d+))?(?:-S(\d+))?/i.exec(t||'');
+  if(m&&FAMILLES[m[4]]&&TERRAINS[m[5]]&&((m[6]&&+m[6]!==MOTEUR.ssp)||(m[7]&&+m[7]!==SITE_VER))) return {ancien:true};
+  if(m&&FAMILLES[m[4]]&&TERRAINS[m[5]]) return {seed:+m[1],opts:{niveau:+m[2],diff:m[3].toLowerCase(),fam:m[4],terr:m[5],...(m[7]?{site:SITE_VER}:{})}};
   const n=/^\s*(\d{3,6})\s*$/.exec(t||''); if(n) return {seed:+n[1],opts:{niveau:SEL.niveau,diff:SEL.diff,fam:SEL.fam,terr:SEL.terr}};
   return null;
 }
@@ -1630,7 +1637,7 @@ function geoGen(seed,o){
   const nz=C.couches.map((c,i)=>geoNoise(seed*31+i,22)),mean=C.couches.map(c=>U(c[1],c[2])),tn=geoNoise(seed*17+3,40),tx=U(-0.02,0.02),ty=U(-0.02,0.02);
   g.topo=(x,y)=>+(100+tx*(x-60)+ty*(y-40)+0.3*tn(x,y)).toFixed(2);
   const nap0=U(C.nappe[0],C.nappe[1]),dn=al==='nappe'?U(0.8,1.5):0,nn=geoNoise(seed*19+5,50);
-  g.nappe=(x,y)=>Math.max(0.3,nap0-dn+0.2*nn(x,y));
+  g.nappe=(x,y)=>Math.max(0.3,nap0-dn+0.2*nn(x,y));g.nap=Math.max(0.3,nap0-dn); // profondeur moyenne réelle
   g.couches=(x,y,sans)=>{let z=0;const out=[];C.couches.forEach((c,i)=>{let t=mean[i]*(1+0.25*nz[i](x,y));
     if(!sans&&al==='lentille'&&c[0]==='argile') t+=g.alea.A*Math.exp(-((x-g.alea.x)**2+(y-g.alea.y)**2)/(2*g.alea.sigma**2));
     t=Math.max(0.2,t);out.push({id:c[0],top:z,bottom:z+t});z+=t});out.push({id:'subs',top:z,bottom:99});return out};
@@ -2152,7 +2159,7 @@ function geoGlossaire(){
   if(!GEO_GLOS)return btn;
   return `<div id="geoGlossaire" style="position:fixed;inset:0;background:var(--panel);z-index:20;overflow:auto;padding:16px 16px 76px"><h2>Glossaire</h2><p class="mut" style="font-size:12.5px">Définitions simplifiées, à faire valider par un géotechnicien et un hydrogéologue. Les normes d’essai ne sont pas citées : elles seront ajoutées après relecture.</p>${GEO_GLOS_SECTIONS.map(g=>`<details${g[2]?' open':''} style="margin:10px 0"><summary style="font-weight:700;font-size:15px;cursor:pointer">${g[0]} (${g[1].length})</summary><dl style="margin:0">${g[1].map(t=>`<dt style="font-weight:700;margin-top:10px">${t[0]}</dt><dd style="margin:2px 0 0;font-size:13.5px">${t[1]}</dd>`).join('')}</dl></details>`).join('')}</div>`+btn}
 /* ---- V1.51 : zones peu informées, leçon par sondage, lien de retour ---- */
-const GEO_VER='V1.80';
+const GEO_VER='V1.81';
 function ofZones(emprises,pts){ // cases de 5 m des emprises situées à plus de GEO_MAILLE de tout sondage : ne dépend que des emprises et des sondages posés
   const out=[];if(!pts.length)return out;
   for(const e of emprises)for(let x=Math.floor(e.x/OF_CELL)*OF_CELL;x<e.x+e.w;x+=OF_CELL)for(let y=Math.floor(e.y/OF_CELL)*OF_CELL;y<e.y+e.h;y+=OF_CELL){
@@ -2412,7 +2419,7 @@ function dsAct(k,v){
     if(DS.phase===1&&DS.g1.rendu)DS.phase=2;
     else if(DS.phase===2&&DS.g2.rendu){DS.phase=3;CH=chGen(DS.o);CH.au={sond:OF.sond,claims:[{txt:'Méthode retenue à l’issue de ta reconnaissance : '+GEO_METH[DS.g2.meth]+'.'},{txt:'Interprétation de ta reconnaissance : '+DS_INT[DS.g2.interp].toLowerCase()+'.'}]};CH.o.m=DS.g2.meth}
     else if(DS.phase===3&&CH&&CH.fini){DS.g3sc=chScore(CH).total;DS.fin=true;DS.phase=4;const S=eqSite(DS.o.seed,x=>x.ctx===DS.o.ctx&&x.proj===DS.o.proj);
-      if(S)eqPose(S,'geo',[dsTotal(),Object.keys(DS_INT).indexOf(DS.g2.interp),Object.keys(GEO_METH).indexOf(CH.o.m),OF.sond.length])}}
+      if(S)eqPose(S,'geo',[dsTotal(),Object.keys(DS_INT).indexOf(DS.g2.interp),Object.keys(GEO_METH).indexOf(CH.o.m),OF.sond.length,OF.sond.reduce((a,x)=>a+x.eau,0)/OF.sond.length*10])}}
 }
 function dsExport(){
   const g=OF.g,A=OF.A,S1=DS.g1.sc,S2=DS.g2.sc,S3=chScore(CH),nom=id=>id==='subs'?g.C.subs:GEO_SOL[id].nom;
@@ -3070,10 +3077,10 @@ function gmAct(a,t){
   if(a==='znext'){if(GM.i<7){GM.i++;GM.ph='q';gmZoneView()}else{const pts=Math.round(GM.ok*2.5);$('gthB').innerHTML=`<h2>${GM_N.zonage}</h2><p class="rc1">${GM.ok} cas justes sur 8.</p>`+gmFin(pts,`<p class="rc1">La carte de zonage ne suffit pas : la profondeur, la puissance et le débit peuvent aussi faire sortir un projet de la minime importance.</p>`)}return}
 }
 /* ---- V1.76 : SITE COMMUN AUX QUATRE MÉTIERS ----
-   Un code SITE-2-NNNN fixe : l'activité passée et le terrain du site pollué, le contexte de sol du géotechnicien,
+   Un code SITE-3-NNNN fixe : l'activité passée et le terrain du site pollué, le contexte de sol du géotechnicien,
    la nappe (sens, perméabilité, gradient, épaisseur) de l'hydrogéologue et du géothermicien, et le polluant de l'hydrogéologue.
    Les plages de la nappe (gradient 4 à 9 ‰, épaisseur 8 à 15 m, perméabilité 10^-4 à 10^-2,7 m/s) sont communes aux deux métiers ; le doublet est le bon choix dans 39 % des sites, contre 33 à 35 % hors site. Les codes seuls (SSP, HYD, GTH, GEO) ne changent pas. */
-const SITE_VER=2; // V1.77 : pollution de la nappe déduite de l'activité passée, porosité commune
+const SITE_VER=3; // V1.81 : sens, gradient et profondeur de la nappe communs aux quatre métiers
 const SITE_NOMS=['Les Aulnes','Val-Perrot','La Tannerie','Les Quatre-Chemins','Maison-Rouge','Pont-Lamy','Les Fonderies','Combe-Noire','La Rivière-Haute','Bois-Joli','Les Grands-Prés','Port-Sablon','La Papeterie','Croix-des-Landes','Les Salines','Saint-Aubin-le-Bas'];
 const SITE_CT={metaux:'le cadmium',station:'le toluène',pressing:'le tétrachloroéthylène',bois:'l’arsenic',gaz:'le naphtalène',remblai:'le plomb'};
 let SITE_CUR=null;
@@ -3082,13 +3089,15 @@ function siteGen(seed){
   const r=mulberry(seed*23+9),U=(a,b)=>a+r()*(b-a),pick=a=>a[Math.floor(r()*a.length)];
   const fam=pick(Object.keys(FAMILLES)),terr=pick(Object.keys(TERRAINS)),nom=pick(SITE_NOMS),proj=pick(Object.keys(GEO_PROJ));
   const ctx=(fam==='remblai'||terr==='friche'||terr==='ville')?'remb':'alluv';
-  const beta=Math.floor(U(0,8))*45,K=Math.pow(10,U(-4.0,-2.7)),i=Math.round(U(3.5,9.49))/1000,b=Math.round(U(8,15));
+  // l'eau rejoint le cours d'eau, au sud de la carte du site pollué : jamais de composante vers le nord ; au bord d'un plan d'eau, elle s'y dirige
+  const beta=pick(['cote','etang','marais','port'].includes(terr)?[135,180,225]:[90,135,180,225,270]),K=Math.pow(10,U(-4.0,-2.7)),i=Math.round(U(3.5,9.49))/1000,b=Math.round(U(8,15));
   const ct=HY_CT.find(c=>c.nom===SITE_CT[fam]);
   // pollution : l'ancien site est en amont ou en aval de la parcelle à chauffer. En amont, elle l'atteint si le polluant, freiné par le sol, a eu le temps de parcourir la distance.
   const n=Math.round(U(18,30))/100,amont=r()<0.5,ans=Math.round(U(15,50)),R=1+1.8*ct.Kd/n,front=K*i*3.15576e7/n*ans/R;
   // distance choisie pour que la comparaison soit nette (jamais entre 0,6 et 1,7 fois la distance)
   const dist=[150,80,250,400].find(d=>front/d<0.6||front/d>1.7),pol=amont&&front>dist;
-  return {seed,nom,fam,terr,ctx,proj,beta,K,i,b,n,ct,amont,ans,front,dist,pol,code:'SITE-'+SITE_VER+'-'+seed};
+  const geo=geoGen(seed,{ctx,proj,alea:'alea'}),zn=+geo.nap.toFixed(2);
+  return {seed,nom,fam,terr,ctx,proj,beta,K,i,b,n,ct,amont,ans,front,dist,pol,zn,znDoc:geo.doc.nappe,haute:geo.alea.type==='nappe',code:'SITE-'+SITE_VER+'-'+seed};
 }
 function stArr(v){const p=v<100?5:v<1000?10:100;return Math.max(p,Math.round(v/p)*p)}
 function stFront(S){return S.front>1000?'plus d’un kilomètre':'environ '+gtF(stArr(S.front),0)+' m'}
@@ -3099,7 +3108,7 @@ function stPolTxt(S){
 const SITE_KEY='ssp_site';
 function stPose(S){SITE_CUR=S;lsSet(SITE_KEY,S.code)}
 function stRestaure(){const d=siteParse(lsGet(SITE_KEY)||'');if(d&&d.seed)SITE_CUR=siteGen(d.seed)}
-/* liens directs : ?site=SITE-2-1234, avec &metier=ssp|hyd|geo|gth ou &mode=forer ; ?code=HYD-2-1234, GTH-2-1234 ou SSP-... */
+/* liens directs : ?site=SITE-3-1234, avec &metier=ssp|hyd|geo|gth ou &mode=forer ; ?code=HYD-2-1234, GTH-2-1234 ou SSP-... */
 const LIEN_BASE='https://pat-guy.github.io/Mission-Friche/';
 function stLien(S,m){return LIEN_BASE+'?site='+S.code+(m?'&metier='+m:'')+(m==='ssp'?'&niveau='+SEL.niveau+'&diff='+SEL.diff:'')}
 function lienDirect(q){
@@ -3143,7 +3152,7 @@ function stFiche(S){
   <div class="row"><span>Cadre</span><span class="v">${T.nom}</span></div>
   <div class="row"><span>Sol (géotechnicien)</span><span class="v">${C.nom}</span></div>
   <div class="row"><span>Projet (géotechnicien)</span><span class="v">${GEO_PROJ[S.proj].nom}</span></div>
-  <p class="mut" style="font-size:12.5px;margin:8px 0">La nappe est la même pour l’hydrogéologue et le géothermicien : sens d’écoulement, perméabilité, gradient et épaisseur. Elle n’est pas affichée ici, c’est ce qu’il faut mesurer. Le polluant du dossier d’hydrogéologue est celui que l’activité passée a laissé.</p>
+  <p class="mut" style="font-size:12.5px;margin:8px 0">La nappe est commune : même sens d’écoulement et même gradient pour le site pollué, l’hydrogéologue et le géothermicien, même profondeur pour le site pollué et le géotechnicien. Elle n’est pas affichée ici, c’est ce qu’il faut mesurer. Le polluant du dossier d’hydrogéologue est celui que l’activité passée a laissé.</p>
   <p class="mut" style="font-size:13px;margin:0 0 8px">Code à partager : <b class="mono">${S.code}</b></p><div class="btns" style="margin:0 0 8px"><button class="btn" data-st="lien">Copier le lien de ce site</button></div><input class="inp" id="stLienTxt" readonly hidden aria-label="Lien du site" style="width:100%;margin:0 0 8px">
   <div class="btns">${EN_MET.map(([k,n])=>`<button class="btn pri" data-st="go:${k}">${k==='ssp'?'Diagnostic du site pollué':n}${eqLit(S).res[k]?' ✓':''}</button>`).join('')}</div>
   <p class="mut" style="font-size:12.5px;margin:10px 0 6px">À la fin de son dossier, chaque métier reçoit un code de résultat. Réunis les quatre codes dans le bilan d’équipe pour confronter vos conclusions. Le géotechnicien joue le dossier complet G1 à G3.</p><div class="btns"><button class="btn" data-st="bilan">Bilan d’équipe (${Object.keys(eqLit(S).res).length} sur 4)</button></div></section>`
@@ -3165,7 +3174,7 @@ function stAct(a,t){
   if(k==='lien'){copieTxt(t,stLien(S),'stLienTxt');return}
   if(k==='go'){
     stClose();
-    if(v==='ssp'){setTheme('ssp');nouvelle(S.seed,{niveau:SEL.niveau,diff:SEL.diff,fam:S.fam,terr:S.terr});BRIEF=true;startOn=true;refresh();window.scrollTo({top:0})}
+    if(v==='ssp'){setTheme('ssp');nouvelle(S.seed,{niveau:SEL.niveau,diff:SEL.diff,fam:S.fam,terr:S.terr,site:SITE_VER});BRIEF=true;startOn=true;refresh();window.scrollTo({top:0})}
     else if(v==='hyd'){setTheme('hyd');dosLance('hy',S.seed,S)}
     else if(v==='gth'){setTheme('gth');dosLance('gt',S.seed,S)}
     else{GEO.seed=S.seed;GEO.ctx=S.ctx;GEO.proj=S.proj;GEO.alea='alea';if(DS&&DS.o.seed!==S.seed)DS=null;setTheme('geo');geoAct('mode:dossier')}
@@ -3175,7 +3184,7 @@ function stAct(a,t){
 /* ---- V1.80 : BILAN D'ÉQUIPE ----
    Chaque métier terminé sur un site commun donne un code RES-<site>-<métier>-<valeurs>-<contrôle>. Les quatre codes se réunissent
    sur n'importe quel appareil, sans serveur. Le contrôle repère une faute de copie ; il n'empêche pas de tricher. */
-const EQ_KEY='ssp_equipe',EQ_CH={ssp:[100,30,30],hyd:[100,7,999999,9999999,1,2],geo:[100,3,3,30],gth:[100,7,1]}; // borne de chaque valeur
+const EQ_KEY='ssp_equipe',EQ_CH={ssp:[100,30,30,7,99],hyd:[100,7,999999,9999999,1,2],geo:[100,3,3,30,99],gth:[100,7,1]}; // borne de chaque valeur
 const EQ_ACT=['aucune action','encadrer ou supprimer l’installation','poser un piézomètre de surveillance'];
 function eqGarde(r,o){r.rs=Object.assign(r.rs||{},o)}
 function eqSite(seed,ok){return SITE_CUR&&SITE_CUR.seed===seed&&ok(SITE_CUR)?SITE_CUR:null}
@@ -3202,16 +3211,24 @@ function eqAjoute(S,txt){
   return {ok,ko}}
 function eqVals(S){const r={},e=eqLit(S);for(const k in e.res)r[k]=eqParse(e.res[k]).v;return r}
 function eqLigne(k,v){const M=Object.values(GEO_METH),I=Object.values(DS_INT),d=x=>x===null?'non transmis':gtVers(x),q=(x,t)=>x===null?'non transmis':t[x];
-  return k==='ssp'?`${v[1]} source${v[1]>1?'s':''} repérée${v[1]>1?'s':''} sur ${v[2]}.`
+  return k==='ssp'?`${v[1]} source${v[1]>1?'s':''} repérée${v[1]>1?'s':''} sur ${v[2]}. Écoulement ${v[3]===null?'non estimé':gtVers(v[3])}.${v[4]===null?'':' Eau à '+hyF(v[4]/10,1)+' m.'}`
    :k==='hyd'?`Écoulement ${d(v[1])}. Vitesse ${v[2]===null?'non transmise':hyF(v[2],0)+' m/an'}, facteur de retard ${v[3]===null?'non transmis':hyF(v[3]/10,1)}. Installation voisine du captage : ${q(v[5],EQ_ACT)}.`
-   :k==='geo'?`Interprétation : ${q(v[1],I).toLowerCase()}. Fondation : ${q(v[2],M)}. ${v[3]} sondage${v[3]>1?'s':''}.`
+   :k==='geo'?`Interprétation : ${q(v[1],I).toLowerCase()}. Fondation : ${q(v[2],M)}. ${v[3]} sondage${v[3]>1?'s':''}${v[4]===null?'':', eau à '+hyF(v[4]/10,1)+' m'}.`
    :`Réinjection ${d(v[1])}. Solution : ${q(v[2],['champ de sondes','doublet sur nappe'])}.`}
 function eqCroise(S,R){
   const out=[],manque=(...k)=>k.filter(x=>!R[x]).map(x=>EN_MET.find(m=>m[0]===x)[1].toLowerCase()),H=R.hyd,T=R.gth,G_=R.geo,P=R.ssp,vrai=S.beta/45;
   const aj=(titre,besoin,f)=>{const m=manque(...besoin);if(m.length)out.push({titre,etat:'En attente',txt:'Il manque : '+m.join(' et ')+'.'});else{const [etat,txt]=f();out.push({titre,etat,txt})}};
-  aj('Sens d’écoulement',['hyd','gth'],()=>{const a=H[1],b=T[1];if(a===null||b===null)return ['Incomplet','Un des deux codes ne contient pas la direction.'];
-    if(a===b)return a===vrai?['Accord',`Vous trouvez tous les deux un écoulement ${gtVers(a)}, et c’est le sens réel.`]:['Désaccord avec le terrain',`Vous trouvez tous les deux un écoulement ${gtVers(a)}, mais l’eau coule ${gtVers(vrai)}. Deux résultats identiques peuvent être faux ensemble.`];
-    return ['Désaccord',`L’hydrogéologue trouve un écoulement ${gtVers(a)}, le géothermicien réinjecte ${gtVers(b)}. C’est la même nappe : ${a===vrai?'l’hydrogéologue a raison':b===vrai?'le géothermicien a raison':'vous vous trompez tous les deux, l’eau coule '+gtVers(vrai)}.`]});
+  {const l=[['L’hydrogéologue',H&&H[1]],['Le géothermicien',T&&T[1]],['Le diagnostic du site pollué',P&&P[3]]].filter(x=>x[1]!==null&&x[1]!==undefined),min=t=>t[0].toLowerCase()+t.slice(1);let etat,txt;
+    if(l.length<2){const m=manque('hyd','gth','ssp');etat=m.length?'En attente':'Incomplet';txt=m.length?'Il faut au moins deux directions. Il manque : '+m.join(', ')+'.':'Il faut au moins deux directions : un des codes n’en contient pas.'}
+    else{const dit=l.map(([n,d],i)=>(i?min(n):n)+' trouve un écoulement '+gtVers(d)).join(', ')+'. ',juste=l.filter(x=>x[1]===vrai);
+      if(l.every(x=>x[1]===l[0][1]))[etat,txt]=juste.length?['Accord',dit+'C’est le sens réel.']:['Désaccord avec le terrain',dit+`Pourtant, l’eau coule ${gtVers(vrai)} : des résultats identiques peuvent être faux ensemble.`];
+      else [etat,txt]=['Désaccord',dit+`C’est la même nappe, et l’eau coule ${gtVers(vrai)}. `+(juste.length?'Résultat juste : '+juste.map(x=>min(x[0])).join(' et ')+'.':'Aucun résultat n’est juste.')]}
+    out.push({titre:'Sens d’écoulement',etat,txt})}
+  aj('Profondeur de la nappe',['ssp','geo'],()=>{const a=P[4],b=G_[4],m=x=>hyF(x/10,1)+' m',doc=`Les documents annonçaient ${hyF(S.znDoc,1)} m. `,vu=G_[1]===2;
+    const t=a===null&&b===null?'':a===null?`Le géotechnicien mesure l’eau à ${m(b)} ; le site pollué ne la mesure qu’en difficulté Normal ou Expert, avec un piézomètre. `:b===null?`Le site pollué mesure l’eau à ${m(a)}. `:`Le site pollué mesure l’eau à ${m(a)}, le géotechnicien à ${m(b)} en moyenne. `;
+    if(!t)return ['Incomplet','Aucune mesure de profondeur dans les codes.'];
+    return S.haute?(vu?['Accord',t+doc+'Le géotechnicien a bien signalé que la nappe est plus haute que prévu.']:['Désaccord avec le terrain',t+doc+'La nappe est plus haute que prévu, et le géotechnicien ne l’a pas signalé : la fouille risque d’être noyée.'])
+      :(vu?['Désaccord avec le terrain',t+doc+'Le géotechnicien a conclu à une nappe plus haute que prévu, à tort.']:['Accord',t+doc+'Les mesures confirment les documents.'])});
   aj('Pollution et choix du doublet',['hyd','gth'],()=>{const va=H[2],Rt=H[3]===null?null:H[3]/10,pos=`L’ancien site est à ${S.dist} m en ${S.amont?'amont':'aval'} de la parcelle.`;let t='';
     if(va!==null&&Rt!==null&&Rt>=1){const d=va*S.ans/Rt,eq=S.amont&&d>S.dist;t=`Avec la vitesse et le retard de l’hydrogéologue, le polluant a parcouru ${hyF(va,0)} × ${S.ans} ÷ ${hyF(Rt,1)} = ${hyF(d,0)} m en ${S.ans} ans. ${pos} D’après ce calcul, la nappe ${eq?'est polluée':'n’est pas polluée'} sous la parcelle.${eq!==S.pol?` Ce calcul conduit à une conclusion fausse : le trajet réel est de ${hyF(S.front,0)} m, la nappe ${S.pol?'est polluée':'n’est pas polluée'}.`:''} `}
     else t=`${pos} Les valeurs de l’hydrogéologue ne permettent pas de calculer le trajet du polluant. En réalité, il a parcouru ${hyF(S.front,0)} m : la nappe ${S.pol?'est polluée':'n’est pas polluée'} sous la parcelle. `;
@@ -3221,7 +3238,7 @@ function eqCroise(S,R){
   aj('Fondation et pollution du sol',['ssp','geo'],()=>{const n=P[2]-P[1],m=G_[2]===null?'':['Les semelles remuent peu de terre, mais laissent la pollution en place sous le bâtiment.','La purge excave des terres : sur un ancien site industriel, il faut les analyser avant de les évacuer. Si la fouille descend sous la nappe, l’eau pompée est à analyser aussi.','Les inclusions traversent les terrains pollués : le forage ne doit pas entraîner la pollution vers le bas.','Les pieux traversent les terrains pollués et parfois la nappe : le forage ne doit pas entraîner la pollution vers le bas.'][G_[2]];
     return [n>0?'À surveiller':'Compatible sous conditions',m+' '+(n>0?`${n} source${n>1?'s':''} de pollution sur ${P[2]} n’${n>1?'ont':'a'} pas été repérée${n>1?'s':''} : le chantier peut en rencontrer une.`:'Toutes les sources de pollution ont été repérées : le chantier peut les éviter ou les traiter avant.')]});
   return out}
-const EQ_LIM='La carte du site pollué a son propre sens d’écoulement et sa propre profondeur de nappe, et le géotechnicien aussi a sa profondeur de nappe : ne les comparez pas à ceux des autres métiers. Les remarques sur les fondations restent à valider par un praticien.';
+const EQ_LIM='La nappe est commune, mais chaque métier garde son propre plan de bâtiments et ses propres couches de sol : ne les comparez pas. Les remarques sur les fondations restent à valider par un praticien.';
 function eqMoy(R){const k=Object.keys(R);return k.length===4?Math.round(k.reduce((a,x)=>a+R[x][0],0)/4):null}
 function eqVue(r){
   const S=SITE_CUR,e=eqLit(S),R=eqVals(S),n=Object.keys(R).length,moy=eqMoy(R),es=t=>String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;');
@@ -3260,8 +3277,8 @@ function enCorrige(S){
    L=(a,b)=>`<div class="row"><span>${a}</span><span class="v">${b}</span></div>`;
   return `<h3>Hydrogéologue</h3>`+L('Sens d’écoulement',gtVers(S.beta/45))+L('Gradient',hyF(S.i*1000,1)+' ‰')+L('Transmissivité T',hyS(h.TE*1000,3)+'·10⁻³ m²/s')+L('Emmagasinement S',hyS(h.SE*1000,2)+'·10⁻³')+L('Vitesse réelle',hyS(h.va,3)+' m/an')+L('Facteur de retard ('+h.ct.nom+')',hyS(h.R,3))+L('Temps de transfert sur '+h.D+' m',hyS(h.tt,3)+' ans')+L('Rayon à 50 jours, sans écoulement naturel',hyF(h.r50,0)+' m')+L('Limite amont à 50 jours',hyF(h.xa,0)+' m')+L('Pollution dans la zone des 50 jours',h.dedans?'oui':'non')+L('Débit à fournir par le puits',h.Qneed+' m³/h')
   +`<h3>Géothermicien</h3>`+L('Puissance de chauffage',gtF(g.Pb,0)+' kW')+L('Puissance prise au sous-sol',gtF(g.Ps,0)+' kW')+L('Énergie prise au sous-sol',gtF(g.E,0)+' MWh/an')+L('Conductivité λ',gtF(g.lamE,2)+' W/(m·K)')+L('Champ le plus court',g.nb+' sondes de '+Hb+' m')+L('Débit du doublet',gtF(g.Q,1)+' m³/h')+L('Réinjection',gtVers(S.beta/45))+L('Zone réglementaire',{vert:'verte',orange:'orange',rouge:'rouge'}[g.zone])+L('Nappe sous la parcelle',S.pol?'polluée':'non polluée')+L('Solution attendue',g.best==='doublet'?'doublet sur nappe':'champ de sondes')
-  +`<h3>Géotechnicien</h3>`+L('Particularité cachée du sol',GEO_ALEA[e.alea.type])+L('Nappe annoncée par les documents',hyF(e.doc.nappe,1)+' m')
-  +`<h3>Site pollué</h3>`+L('Polluants à rechercher',FAMILLES[S.fam].composes.map(c=>COMPOSES[c].nom).join(', '))+`<p class="mut" style="font-size:12.5px">La position des sources dépend du niveau et de la difficulté choisis : elle est donnée par le bilan de fin de partie.</p>`;
+  +`<h3>Géotechnicien</h3>`+L('Particularité cachée du sol',GEO_ALEA[e.alea.type])+L('Nappe annoncée par les documents',hyF(e.doc.nappe,1)+' m')+L('Profondeur réelle de la nappe',hyF(S.zn,1)+' m')
+  +`<h3>Site pollué</h3>`+L('Sens d’écoulement',gtVers(S.beta/45))+L('Profondeur de la nappe (en Normal et Expert)',hyF(S.zn,1)+' m')+L('Polluants à rechercher',FAMILLES[S.fam].composes.map(c=>COMPOSES[c].nom).join(', '))+`<p class="mut" style="font-size:12.5px">La position des sources dépend du niveau et de la difficulté choisis : elle est donnée par le bilan de fin de partie.</p>`;
 }
 function enHome(){
   const S=SITE_CUR,p=t=>`<p style="font-size:13.5px;margin:0 0 8px">${t}</p>`;$('ens').scrollTop=0;
@@ -4299,12 +4316,12 @@ function drawVerite(c,px,vx0,vy0){
   const pv=puitsVerdict(), cp=T.cap;
   c.strokeStyle=pv.menace?bad:css('--ok');c.lineWidth=2.4*px;c.beginPath();c.arc(cp.x,cp.y,Math.max(10,12*px),0,Math.PI*2);c.stroke();
   pill(c,pv.menace?'Puits menacé':'Puits épargné',cp.x,cp.y+Math.max(20,22*px),px,9,false,pv.menace?bad:css('--ok'));
-  const ux=Math.cos(T.ang), uy=Math.sin(T.ang), ox=vx0+96*px, oy=vy0+170*px, L=56*px;
+  const ux=Math.cos(T.ang), uy=Math.sin(T.ang), L=56*px, ox=vx0+96*px+Math.max(0,-ux)*L, oy=vy0+(170+36*Math.max(0,uy))*px; // vers l'ouest : décalé pour rester hors des boutons
   c.strokeStyle=bad;c.lineWidth=2.4*px;c.beginPath();c.moveTo(ox,oy);c.lineTo(ox+L*ux,oy+L*uy);c.stroke();
   c.fillStyle=bad;c.beginPath();c.moveTo(ox+L*ux,oy+L*uy);c.lineTo(ox+L*ux-9*px*ux-5*px*uy,oy+L*uy-9*px*uy+5*px*ux);c.lineTo(ox+L*ux-9*px*ux+5*px*uy,oy+L*uy-9*px*uy-5*px*ux);c.fill();
   pill(c,'Écoulement réel',ox+24*px,oy-12*px,px,9,false,bad);
   const eo=ecoulement();
-  if(eo.ok){const ex=Math.cos(eo.angle),ey=Math.sin(eo.angle),o2x=vx0+96*px,o2y=vy0+112*px;
+  if(eo.ok){const ex=Math.cos(eo.angle),ey=Math.sin(eo.angle),o2x=vx0+96*px+Math.max(0,-ex)*L,o2y=vy0+112*px;
     c.setLineDash([5*px,3*px]);c.strokeStyle=css('--water');c.lineWidth=2.4*px;c.beginPath();c.moveTo(o2x,o2y);c.lineTo(o2x+L*ex,o2y+L*ey);c.stroke();c.setLineDash([]);
     c.fillStyle=css('--water');c.beginPath();c.moveTo(o2x+L*ex,o2y+L*ey);c.lineTo(o2x+L*ex-9*px*ex-5*px*ey,o2y+L*ey-9*px*ey+5*px*ex);c.lineTo(o2x+L*ex-9*px*ex+5*px*ey,o2y+L*ey-9*px*ey-5*px*ex);c.fill();
     pill(c,'Ton estimation',o2x+24*px,o2y-12*px,px,9,false,css('--water'))}
@@ -4595,7 +4612,9 @@ function conclure(){
   const cons=conseils(ev), cach=cachees().concat(profondeurInfo(),prelevInfo()), same=memeSource();
   if(G.camp&&CAMP&&CAMP.scores.length===G.camp.i){CAMP.scores[G.camp.i]=ev.total;CAMP.b=G.budget+G.camp.resB;CAMP.j=G.jours+G.camp.resJ;campSave()}
   let h=G.camp?campCard():'';
-  {const S=G.camp?null:eqSite(G.seed,x=>x.fam===G.opts.fam&&x.terr===G.opts.terr);if(S){eqPose(S,'ssp',[Math.round(ev.total),G.match.filter(Boolean).length,N]);h+=eqBoite(S,'ssp')}}
+  {const S=G.camp?null:eqSite(G.seed,x=>G.opts.site===SITE_VER&&x.fam===G.opts.fam&&x.terr===G.opts.terr);
+   if(S){const e=ecoulement(),z=G.mes.filter(m=>m.type==='piezo'&&m.vals.zn!==undefined).map(m=>m.vals.zn);
+    eqPose(S,'ssp',[Math.round(ev.total),G.match.filter(Boolean).length,N,e.ok?((Math.round((e.angle*180/Math.PI+90)/45)%8)+8)%8:null,z.length?z.reduce((a,b)=>a+b,0)/z.length*10:null]);h+=eqBoite(S,'ssp')}}
   h+=conseqHtml()+modeleHtml();
   if(cons.length) h+=`<h2 style="margin-top:14px">Tes priorités pour progresser</h2><ol class="prio">${(()=>{const g=new Map();cons.forEach(l=>{const n=l.nom.replace(/ \(.*/,'');g.set(l.tip,(g.get(l.tip)||[]).concat(n))});return [...g].map(([t,n])=>`<li><b>${n.join(', ')}</b> : ${t}</li>`).join('')})()}</ol>`;
   h+=`<h2 style="margin-top:14px">Ce qui était réellement là</h2>
