@@ -1,7 +1,10 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20100%20100%22%3E%3Crect%20width%3D%22100%22%20height%3D%22100%22%20rx%3D%2218%22%20fill%3D%22%23F6EEDC%22/%3E%3Crect%20x%3D%2233%22%20y%3D%226%22%20width%3D%2234%22%20height%3D%2288%22%20rx%3D%2217%22%20fill%3D%22%23263238%22/%3E%3CclipPath%20id%3D%22lgCar%22%3E%3Crect%20x%3D%2237%22%20y%3D%2210%22%20width%3D%2226%22%20height%3D%2280%22%20rx%3D%2213%22/%3E%3C/clipPath%3E%3Cg%20clip-path%3D%22url%28%23lgCar%29%22%3E%3Crect%20x%3D%2237%22%20y%3D%2210%22%20width%3D%2226%22%20height%3D%2218%22%20fill%3D%22%234B7A45%22/%3E%3Crect%20x%3D%2237%22%20y%3D%2228%22%20width%3D%2226%22%20height%3D%2220%22%20fill%3D%22%23E8B84A%22/%3E%3Crect%20x%3D%2237%22%20y%3D%2248%22%20width%3D%2226%22%20height%3D%2216%22%20fill%3D%22%23A8741A%22/%3E%3Crect%20x%3D%2237%22%20y%3D%2264%22%20width%3D%2226%22%20height%3D%2214%22%20fill%3D%22%230E7C86%22/%3E%3Crect%20x%3D%2237%22%20y%3D%2278%22%20width%3D%2226%22%20height%3D%2212%22%20fill%3D%22%235A6A70%22/%3E%3Ccircle%20cx%3D%2250%22%20cy%3D%2258%22%20r%3D%224%22%20fill%3D%22%237A3E7E%22/%3E%3C/g%3E%3Cpath%20d%3D%22M18%2010h12M18%2028h12M18%2048h12M18%2064h12M18%2078h12%22%20stroke%3D%22%23263238%22%20stroke-width%3D%222.4%22%20stroke-linecap%3D%22round%22/%3E%3Cpath%20d%3D%22M73%2064h14%22%20stroke%3D%22%230E7C86%22%20stroke-width%3D%223%22%20stroke-linecap%3D%22round%22/%3E%3Cpath%20d%3D%22M80%2057l7%207-7%207%22%20fill%3D%22none%22%20stroke%3D%22%230E7C86%22%20stroke-width%3D%223%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22/%3E%3C/svg%3E">
-<title>Sous nos pieds, le jeu du diagnostic de sol pollué</title>
+<title>Sous nos pieds, le jeu des métiers du sol et de l’eau</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&family=Fraunces:opsz,wght@9..144,600;9..144,700&family=JetBrains+Mono:wght@400;500&display=swap">
 <style>
@@ -150,6 +153,9 @@ p{margin:0 0 8px}
 canvas{scroll-margin-top:150px}
 .evc{scroll-margin-top:150px}
 [hidden]{display:none!important}
+dialog.ov{width:100%;height:100%;max-width:none;max-height:none;margin:0;border:0;color:var(--ink);overscroll-behavior:contain}
+dialog.ov>.toast{position:fixed;left:16px;right:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));top:auto;max-width:488px;margin:0 auto;transform:none;z-index:5}
+.sro{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .view>h2.vt{font-size:17px;margin:4px 0 8px}
 .era-doss{margin-bottom:14px}
 .era-doss>h3{font-size:14px;margin:0 0 6px;display:flex;justify-content:space-between;align-items:center;gap:8px}
@@ -398,6 +404,8 @@ body.imm #tools,body.imm #hint{display:none}
 .cpDet{max-width:720px;margin:0 auto 10px}.cpDet summary{cursor:pointer;color:var(--mute);font-size:14px;min-height:44px;display:flex;align-items:center}
 .cpTb .cpNom{color:#263238;font-size:clamp(14px,4.4cqw,17px)!important;line-height:1.1}.cpTb .cpVb{color:#44525A;font-size:clamp(10.5px,3.1cqw,12px);line-height:1.2}.cpTb .cpDisc{width:clamp(30px,9cqw,38px)!important;height:clamp(30px,9cqw,38px)!important;flex:none}
 </style>
+</head>
+<body>
 
 <div class="app">
   <header class="hdr" id="hdr">
@@ -406,15 +414,15 @@ body.imm #tools,body.imm #hint{display:none}
     <button class="gearb" id="btnMenu" data-set="open" aria-label="Paramètres"><svg viewBox="0 0 22 22" aria-hidden="true"><circle cx="11" cy="11" r="3"/><path d="M11 2.5v2.6M11 16.9v2.6M2.5 11h2.6M16.9 11h2.6M5 5l1.8 1.8M15.2 15.2L17 17M17 5l-1.8 1.8M6.8 15.2L5 17"/></svg></button>
   </header>
 
-  <section class="panel" id="start" hidden></section>
-  <div id="hyd" hidden><div class="miniin"><div class="minih"><b style="font-size:17px">Hydrogéologue</b><button class="btn" data-hy="close">Fermer</button></div><div id="hydB"></div></div></div>
-  <div id="ens" hidden><div class="miniin"><div class="minih"><b style="font-size:17px">Enseignant</b><button class="btn" data-en="close">Fermer</button></div><div id="ensB"></div></div></div>
-  <div id="sit" hidden><div class="miniin"><div class="minih"><b style="font-size:17px">Site commun</b><button class="btn" data-st="close">Fermer</button></div><div id="sitB"></div></div></div>
-  <div id="gth" hidden><div class="miniin"><div class="minih"><b style="font-size:17px">Géothermicien</b><button class="btn" data-gt="close">Fermer</button></div><div id="gthB"></div></div></div>
-  <div id="aud" hidden><div class="miniin"><div class="minih"><b style="font-size:17px">Audit</b><button class="btn" data-au="close">Fermer</button></div><div id="audB"></div></div></div>
-  <div id="mini" hidden><div class="miniin"><div class="minih"><b style="font-size:17px">Mini-jeux</b><button class="btn" data-mj="close">Fermer</button></div><div id="miniB"></div></div></div>
+  <section class="panel" id="start" role="main" hidden></section>
+  <dialog id="hyd" class="ov" aria-label="Hydrogéologue" hidden><div class="miniin"><div class="minih"><b style="font-size:17px">Hydrogéologue</b><button class="btn" data-hy="close">Fermer</button></div><div id="hydB"></div></div></dialog>
+  <dialog id="ens" class="ov" aria-label="Enseignant" hidden><div class="miniin"><div class="minih"><b style="font-size:17px">Enseignant</b><button class="btn" data-en="close">Fermer</button></div><div id="ensB"></div></div></dialog>
+  <dialog id="sit" class="ov" aria-label="Site commun" hidden><div class="miniin"><div class="minih"><b style="font-size:17px">Site commun</b><button class="btn" data-st="close">Fermer</button></div><div id="sitB"></div></div></dialog>
+  <dialog id="gth" class="ov" aria-label="Géothermicien" hidden><div class="miniin"><div class="minih"><b style="font-size:17px">Géothermicien</b><button class="btn" data-gt="close">Fermer</button></div><div id="gthB"></div></div></dialog>
+  <dialog id="aud" class="ov" aria-label="Audit" hidden><div class="miniin"><div class="minih"><b style="font-size:17px">Audit</b><button class="btn" data-au="close">Fermer</button></div><div id="audB"></div></div></dialog>
+  <dialog id="mini" class="ov" aria-label="Mini-jeux" hidden><div class="miniin"><div class="minih"><b style="font-size:17px">Mini-jeux</b><button class="btn" data-mj="close">Fermer</button></div><div id="miniB"></div></div></dialog>
 
-  <div id="game">
+  <div id="game" role="main">
     <section class="view" id="v-terrain">
       <div class="mapwrap" id="mapwrap">
         <canvas id="cv" tabindex="0" aria-label="Carte du site. Flèches pour déplacer le repère, Entrée pour forer, Échap pour annuler."></canvas>
@@ -508,7 +516,8 @@ body.imm #tools,body.imm #hint{display:none}
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="logoB" viewBox="0 0 100 100"><rect x="33" y="6" width="34" height="88" rx="17" fill="#263238"/><clipPath id="lgCar"><rect x="37" y="10" width="26" height="80" rx="13"/></clipPath><g clip-path="url(#lgCar)"><rect x="37" y="10" width="26" height="18" fill="#4B7A45"/><rect x="37" y="28" width="26" height="20" fill="#E8B84A"/><rect x="37" y="48" width="26" height="16" fill="#A8741A"/><rect x="37" y="64" width="26" height="14" fill="#0E7C86"/><rect x="37" y="78" width="26" height="12" fill="#5A6A70"/><circle cx="50" cy="58" r="4" fill="#7A3E7E"/></g><path d="M18 10h12M18 28h12M18 48h12M18 64h12M18 78h12" stroke="#263238" stroke-width="2.4" stroke-linecap="round"/><path d="M73 64h14" stroke="#0E7C86" stroke-width="3" stroke-linecap="round"/><path d="M80 57l7 7-7 7" fill="none" stroke="#0E7C86" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></symbol></svg>
 <div id="gpop" hidden role="status"></div>
-<div id="settings" hidden role="dialog" aria-label="Paramètres">
+<div id="annonce" class="sro" role="status" aria-live="polite"></div>
+<dialog id="settings" class="ov" hidden aria-label="Paramètres">
   <div class="setin">
     <div class="seth"><button class="back" data-set="close" aria-label="Retour">‹</button><b>Paramètres</b></div>
     <div><h2>Affichage</h2><p class="sub" style="margin:0">Choisis la mise en page. Le réglage est gardé sur cet appareil.</p></div>
@@ -539,7 +548,7 @@ body.imm #tools,body.imm #hint{display:none}
     </div>
     <div class="mut" style="font-size:12px">Version V1.45</div>
   </div>
-</div>
+</dialog>
 
 <script>
 /* DONNEES START */
@@ -1450,7 +1459,45 @@ function Y(an){
 function pct(an){return (an-1890)/140*100}
 function epoqueDe(an){for(const e of EPOQUES) if(an<=e) return e; return EPOQUES[EPOQUES.length-1]}
 function fenetre(e){const i=EPOQUES.indexOf(e);return [i?EPOQUES[i-1]:1900,e]}
-function toast(t){const el=$('toast');el.textContent=t;el.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>{el.hidden=true},3500)}
+/* ---- V1.78 : FENÊTRES ET ANNONCES ----
+   Les fenêtres plein écran sont des <dialog> ouverts par showModal() : le navigateur garde le clavier dedans, neutralise la page derrière, ferme avec Échap ou le geste retour, et rend le focus au bouton d'origine. L'attribut hidden reste l'état lu par le reste du code. */
+const DLG=['mini','aud','hyd','gth','sit','ens','settings'];
+function dlgActif(){for(let i=DLG.length-1;i>=0;i--){const e=$(DLG[i]);if(e.open)return e}return null}
+// messages flottants : placés dans la fenêtre ouverte, sinon elle les recouvre et les rend muets
+function dlgFlottants(){const h=dlgActif()||document.body;['toast','gpop','annonce'].forEach(i=>{const e=$(i);if(e&&e.parentNode!==h){if(!e._pere)e._pere=e.parentNode;(h===document.body?e._pere:h).appendChild(e)}})}
+function dlgOuvre(id){const e=$(id);e.hidden=false;document.body.style.overflow='hidden';if(!e.open)e.showModal();dlgFlottants()}
+function dlgFini(e){e.hidden=true;document.body.style.overflow=dlgActif()?'hidden':'';dlgFlottants()}
+function dlgFerme(id){const e=$(id);if(e.open)e.close();dlgFini(e)}
+DLG.forEach(i=>$(i).addEventListener('close',ev=>{if(ev.target.id===i&&!$(i).open)dlgFini($(i))}));
+// fermer (Échap compris) ne perd plus un dossier commencé : le menu propose de le reprendre
+let DREP={hy:null,gt:null};
+function dlgReprise(box,k,r){
+  DREP[k]=r&&r.step<=4&&(r.step>0||r.ph==='r'||Object.keys(r.ans).length)?r:null;if(!DREP[k])return;
+  $(box).querySelector('.btns').insertAdjacentHTML('beforebegin',`<div class="btns" style="margin-bottom:8px"><button class="btn pri" data-${k}="reprise">Reprendre mon dossier (mission ${r.step+1} sur 5)</button></div>`);
+}
+function annonce(t){const e=$('annonce');if(!e)return;e.textContent='';setTimeout(()=>{e.textContent=t},60)}
+function noteVue(){
+  const r=dlgActif()||(!$('start').hidden?$('start'):$('game')),l=[...r.querySelectorAll('.score')].filter(e=>e.offsetParent!==null);
+  if(l.length)return l.map(e=>e.textContent.replace(/\s+/g,' ').trim()).join(', ');
+  const m=/Score[^:]{0,14}: \d+ \/ \d+|Dossier terminé : \d+ \/ 100/.exec(r===$('start')?r.textContent:'');return m?m[0]:'';
+}
+// après un clic : annonce la note si elle vient d'apparaître, et rend le focus si le contenu a été redessiné
+let CLIC=null;
+document.addEventListener('click',e=>{
+  const b=e.target.closest&&e.target.closest('button,[role="button"]');
+  CLIC={note:noteVue(),sel:b&&b.isConnected?[...b.attributes].filter(a=>/^data-|^id$/.test(a.name)).map(a=>'['+a.name+'="'+CSS.escape(a.value)+'"]').join(''):'',clavier:e.detail===0,dlg:dlgActif()};
+},true);
+window.addEventListener('click',()=>{
+  const c=CLIC;CLIC=null;if(!c)return;
+  const n=noteVue();if(n&&n!==c.note)annonce((/^\d/.test(n)?'Note : ':'')+n.replace(/ \/ /g,' sur ')+'.');
+  const a=document.activeElement,D=dlgActif();
+  if(c.clavier&&(!a||a===document.body||a===D)){
+    const r=D||(!$('start').hidden?$('start'):$('game')),m=c.dlg===D&&c.sel?r.querySelector('button'+c.sel):null;
+    const v=m&&!m.disabled&&m.offsetParent?m:[...r.querySelectorAll('.score,h1,h2')].find(x=>x.offsetParent!==null);
+    if(v){if(!m||v!==m)v.setAttribute('tabindex','-1');v.focus({preventScroll:v!==m&&!v.classList.contains('score')})}
+  }
+});
+function toast(t){annonce(t);const el=$('toast');el.textContent=t;el.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>{el.hidden=true},3500)}
 function analysees(){
   const s=new Set(), K=Object.keys(COMPOSES); for(const m of G.mes) for(const c of K) if(m.vals[vkey(c,'S')]||m.vals[vkey(c,'E')]||m.vals[vkey(c,'G')]) s.add(c);
   return K.filter(c=>s.has(c));
@@ -2050,7 +2097,7 @@ function geoGlossaire(){
   if(!GEO_GLOS)return btn;
   return `<div id="geoGlossaire" style="position:fixed;inset:0;background:var(--panel);z-index:20;overflow:auto;padding:16px 16px 76px"><h2>Glossaire</h2><p class="mut" style="font-size:12.5px">Définitions simplifiées, à faire valider par un géotechnicien et un hydrogéologue. Les normes d’essai ne sont pas citées : elles seront ajoutées après relecture.</p>${GEO_GLOS_SECTIONS.map(g=>`<details${g[2]?' open':''} style="margin:10px 0"><summary style="font-weight:700;font-size:15px;cursor:pointer">${g[0]} (${g[1].length})</summary><dl style="margin:0">${g[1].map(t=>`<dt style="font-weight:700;margin-top:10px">${t[0]}</dt><dd style="margin:2px 0 0;font-size:13.5px">${t[1]}</dd>`).join('')}</dl></details>`).join('')}</div>`+btn}
 /* ---- V1.51 : zones peu informées, leçon par sondage, lien de retour ---- */
-const GEO_VER='V1.77';
+const GEO_VER='V1.78';
 function ofZones(emprises,pts){ // cases de 5 m des emprises situées à plus de GEO_MAILLE de tout sondage : ne dépend que des emprises et des sondages posés
   const out=[];if(!pts.length)return out;
   for(const e of emprises)for(let x=Math.floor(e.x/OF_CELL)*OF_CELL;x<e.x+e.w;x+=OF_CELL)for(let y=Math.floor(e.y/OF_CELL)*OF_CELL;y<e.y+e.h;y+=OF_CELL){
@@ -2618,8 +2665,8 @@ function gtRegHtml(){
   return `<details class="cpDet" style="margin-top:14px"><summary>D’où viennent les valeurs ? (${n('aligné')} alignées, ${n('ajusté')} ajustées, ${n('simplifié')} simplifiées, ${n('non sourcé')} non sourcées)</summary>${GT_REG.map(r=>`<div style="border-top:1px solid var(--line);padding:8px 0;font-size:13px"><div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline"><b>${r.nom}</b><span style="flex:none;font-size:12px;font-weight:700;color:${GT_ST[r.st]}">${r.st}</span></div><div>Jeu : ${r.jeu}</div><div class="mut">Repère : ${r.rep}</div>${r.note?`<div class="mut">${r.note}</div>`:''}${r.src.length?`<div style="font-size:12px">${r.src.map(([t,u])=>`<a href="${u}" target="_blank" rel="noopener">${t}</a>`).join(' · ')}</div>`:''}</div>`).join('')}</details>`;
 }
 /*GTREG-FIN*/
-function gtOpen(){$('gth').hidden=false;document.body.style.overflow='hidden';gtHome()}
-function gtClose(){$('gth').hidden=true;document.body.style.overflow=''}
+function gtOpen(){dlgOuvre('gth');const r=GT;gtHome();dlgReprise('gthB','gt',r)}
+function gtClose(){dlgFerme('gth')}
 function gtHome(){
   GT=null;$('gth').scrollTop=0;
   $('gthB').innerHTML=`<h2>Dossier de géothermie</h2><p class="mut" style="font-size:13.5px;margin:0 0 10px;text-align:justify">Un maître d’ouvrage veut chauffer un bâtiment avec la chaleur du sous-sol, entre la surface et 250 m de profondeur. Cinq missions à la suite : le besoin du bâtiment, un test de réponse thermique, un champ de sondes, un doublet sur nappe, puis le choix de la solution et ses risques. Chaque mission rapporte 20 points. Une calculatrice est utile. Les valeurs du jeu attendent la relecture d’un spécialiste.</p>
@@ -2756,7 +2803,7 @@ function gtView(){
   h+=GT.fb[st]||'';
   $('gthB').innerHTML=h+nx;
 }
-function gtToast(t){let m=$('gtMsg');if(!m||!m.isConnected){m=document.createElement('p');m.id='gtMsg';m.style.cssText='color:var(--bad);font-size:13.5px;margin:8px 0';$('gthB').appendChild(m)}m.textContent=t}
+function gtToast(t){let m=$('gtMsg');if(!m||!m.isConnected){m=document.createElement('p');m.id='gtMsg';m.style.cssText='color:var(--bad);font-size:13.5px;margin:8px 0';$('gthB').appendChild(m)}m.textContent=t;annonce(t)}
 function gtNote(v,ref,t1,t2,p1,p2){const e=Math.abs(v-ref)/ref;return e<=t1?p1:e<=t2?p2:0}
 function gtOk(){
   const g=GT.g,st=GT.step;let pts=0,fb='';
@@ -2807,6 +2854,7 @@ function gtAct(a,t){
     case 'open':gtOpen();break;
     case 'close':gtClose();break;
     case 'home':gtHome();break;
+    case 'reprise':if(DREP.gt){GT=DREP.gt;gtView()}break;
     case 'new':gtNew();break;
     case 'same':gtNew(GT.seed,GT.site);break;
     case 'code':{const d=gtParse($('gtCode').value);if(d&&d.seed)gtNew(d.seed);else{$('gtErr').textContent=d?MSG_ANCIEN:'Code non reconnu. Format attendu : GTH-'+GT_VER+'-1234.';$('gtErr').hidden=false}break}
@@ -3019,8 +3067,8 @@ function copieTxt(b,tx,champ){
   const ok=()=>{b.textContent='Copié'},ko=()=>{b.textContent='Copie impossible : sélectionne le texte';const c=$(champ);if(c){c.hidden=false;c.value=tx;c.select()}};
   try{navigator.clipboard.writeText(tx).then(ok,ko)}catch(e){ko()}
 }
-function stOpen(){$('sit').hidden=false;document.body.style.overflow='hidden';stHome()}
-function stClose(){$('sit').hidden=true;document.body.style.overflow=''}
+function stOpen(){dlgOuvre('sit');stHome()}
+function stClose(){dlgFerme('sit')}
 function stHome(){
   const S=SITE_CUR;$('sit').scrollTop=0;
   $('sitB').innerHTML=`<h2>Un même site pour les quatre métiers</h2><p class="mut" style="font-size:13.5px;margin:0 0 10px">Un code de site donne à chaque métier le même terrain : la même activité passée et le même type de quartier pour le diagnostic, le même sol pour le géotechnicien, la même nappe pour l’hydrogéologue et le géothermicien, et le même polluant. Une équipe de quatre peut se répartir les métiers sur un seul site.</p>
@@ -3064,8 +3112,8 @@ const EN_FICHES=[
  ['Hydrogéologue','45 à 60 min','Tracer un sens d’écoulement, exploiter un essai de pompage, calculer une vitesse et un temps de transfert, délimiter une protection, dimensionner un puits.','Loi de Darcy, calculatrice, logarithme décimal.','Chaque mission affiche la valeur attendue et le calcul après la réponse.'],
  ['Géotechnicien','5 à 25 min selon le mode','Lire une carotte, placer des sondages, critiquer un rapport, relier un sol à une fondation.','Noms des sols. Le tassement guidé demande en plus la notion de contrainte.','Chaque mode affiche son corrigé. Le dossier complet produit un texte à rendre.'],
  ['Géothermicien','45 à 60 min','Passer du besoin d’un bâtiment à un ouvrage : test de réponse thermique, champ de sondes, doublet, choix et risques.','Puissance et énergie, calculatrice, logarithme décimal.','Chaque mission affiche la valeur attendue et le calcul après la réponse.']];
-function enOpen(){$('ens').hidden=false;document.body.style.overflow='hidden';enHome()}
-function enClose(){$('ens').hidden=true;document.body.style.overflow=''}
+function enOpen(){dlgOuvre('ens');enHome()}
+function enClose(){dlgFerme('ens')}
 function enCorrige(S){
   const h=hyGen(S.seed,S),g=gtGen(S.seed,S),e=geoGen(S.seed,{ctx:S.ctx,proj:S.proj,alea:'alea'}),Hb=Math.max(...g.Hok),
    L=(a,b)=>`<div class="row"><span>${a}</span><span class="v">${b}</span></div>`;
@@ -4622,7 +4670,6 @@ document.addEventListener('input',e=>{
   if(e.target.id==='hr'&&G&&G.sel&&G.sel.type==='hyp'){G.sel.r=+e.target.value;$('hrv').textContent=G.sel.r+' m';draw();sauver()}
 });
 window.addEventListener('resize',()=>{applyLay();draw();dockSize()});
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('settings').hidden)closeSet()});
 try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',draw)}catch(e){}
 function renderSettings(){
   const pcOk=innerWidth>=700;
@@ -4632,8 +4679,8 @@ function renderSettings(){
   document.querySelectorAll('#settings [data-thm]').forEach(b=>b.setAttribute('aria-checked',String(b.dataset.thm===THM)));
   $('tImm').setAttribute('aria-checked',String(IMM&&lsGet('ssp_imm0')==='1'));
 }
-function openSet(){renderSettings();$('settings').hidden=false;document.body.style.overflow='hidden'}
-function closeSet(){$('settings').hidden=true;document.body.style.overflow=''}
+function openSet(){renderSettings();dlgOuvre('settings')}
+function closeSet(){dlgFerme('settings')}
 try{new ResizeObserver(dockSize).observe($('dock'))}catch(e){}
 function fjeuHtml(){
   const T=(h,rows)=>`<div class="tw"><table><tr>${h.map(x=>`<th>${x}</th>`).join('')}</tr>${rows.map(r=>`<tr>${r.map(x=>`<td>${x}</td>`).join('')}</tr>`).join('')}</table></div>`;
@@ -4866,8 +4913,8 @@ function campAct(a){
 let AU=null;
 const AU_DIR=['nord','nord-est','est','sud-est','sud','sud-ouest','ouest','nord-ouest'];
 function auBest(){return parseInt(lsGet('ssp_au_best')||'0')||0}
-function auOpen(){$('aud').hidden=false;document.body.style.overflow='hidden';auHome()}
-function auClose(){$('aud').hidden=true;document.body.style.overflow=''}
+function auOpen(){dlgOuvre('aud');auHome()}
+function auClose(){dlgFerme('aud')}
 function auHome(){
   AU=null;$('aud').scrollTop=0;
   $('audB').innerHTML=`<h2>Audit d'un rapport</h2><p class="mut" style="font-size:13.5px;margin:0 0 10px">Un autre bureau d'études te remet son rapport de diagnostic. Il contient des erreurs de méthode. Tu les repères, puis tu commandes les mesures complémentaires qui les corrigent, avec un budget qui ne permet pas tout acheter. Cent points : 60 pour les erreurs repérées, 40 pour les bonnes mesures.</p>
@@ -5031,8 +5078,8 @@ function hyGen(seed,site){
   g.Qneed=Math.max(5,Math.floor(g.Qmax(0.15)*U(0.55,0.85)/5)*5);
   return g;
 }
-function hyOpen(){$('hyd').hidden=false;document.body.style.overflow='hidden';hyHome()}
-function hyClose(){$('hyd').hidden=true;document.body.style.overflow=''}
+function hyOpen(){dlgOuvre('hyd');const r=HY;hyHome();dlgReprise('hydB','hy',r)}
+function hyClose(){dlgFerme('hyd')}
 function hyHome(){
   HY=null;$('hyd').scrollTop=0;
   $('hydB').innerHTML=`<h2>Dossier d’hydrogéologue</h2><p class="mut" style="font-size:13.5px;margin:0 0 10px">Tu es l’hydrogéologue d’un syndicat d’eau. Sur une même nappe, cinq missions à la suite : le sens d’écoulement, un essai de pompage, la vitesse d’une pollution, le périmètre de protection du captage, le dimensionnement d’un puits. Chaque mission rapporte 20 points et se calcule avec les formules rappelées à l’écran. Une calculatrice est utile.</p>
@@ -5268,6 +5315,7 @@ function hyAct(a,t){
     case 'open': hyOpen();break;
     case 'close': hyClose();break;
     case 'home': hyHome();break;
+    case 'reprise': if(DREP.hy){HY=DREP.hy;hyView()}break;
     case 'new': hyNew();break;
     case 'same': hyNew(HY.seed,HY.site);break;
     case 'code': {const d=hyParseCode($('hyCode').value);if(d&&d.seed)hyNew(d.seed);else{$('hyErr').textContent=d?MSG_ANCIEN:'Code non reconnu. Format attendu : HYD-2-1234.';$('hyErr').hidden=false}break}
@@ -5290,15 +5338,15 @@ document.addEventListener('input',e=>{
     $('hyQv').textContent=Q+' m³/h';$('hySw').textContent=hyF(sw,1)+' m';$('hySt').textContent=(sw<=g.smax?'Sous la limite de '+hyF(g.smax,1)+' m.':'Au-dessus de la limite de '+hyF(g.smax,1)+' m : la pompe se dénoie.')+' Débit demandé : '+g.Qneed+' m³/h.'}
 });
 
-function hyToast(t){let m=$('hyMsg');if(!m||!m.isConnected){m=document.createElement('p');m.id='hyMsg';m.style.cssText='color:var(--bad);font-size:13.5px;margin:8px 0';$('hydB').appendChild(m)}m.textContent=t}
+function hyToast(t){let m=$('hyMsg');if(!m||!m.isConnected){m=document.createElement('p');m.id='hyMsg';m.style.cssText='color:var(--bad);font-size:13.5px;margin:8px 0';$('hydB').appendChild(m)}m.textContent=t;annonce(t)}
 
 /* ---- MINI-JEUX ---- */
 let MJ=null;
 const mjFmt=v=>new Intl.NumberFormat('fr-FR',{maximumSignificantDigits:2}).format(v);
 function mjBest(k){try{return parseInt(lsGet('ssp_mj_'+k)||'0')||0}catch(e){return 0}}
 function mjSave(k,v){try{if(v>mjBest(k))lsSet('ssp_mj_'+k,String(v))}catch(e){}}
-function mjOpen(){$('mini').hidden=false;document.body.style.overflow='hidden';mjHome()}
-function mjClose(){$('mini').hidden=true;document.body.style.overflow=''}
+function mjOpen(){dlgOuvre('mini');mjHome()}
+function mjClose(){dlgFerme('mini')}
 function mjDay(){return Math.floor(Date.now()/86400000)}
 /* --- V1.66 : trois exercices à choix multiple (S, U, B) --- */
 const MJ_KINDS=['E','F','L','T','R','S','U','B'];
@@ -5667,3 +5715,5 @@ function renderStartBoot(){
 setTimeout(draw,300);
 /* UI END */
 </script>
+</body>
+</html>

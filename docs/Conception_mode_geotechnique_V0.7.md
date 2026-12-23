@@ -462,3 +462,16 @@ Tests : tests/enseignant_check.js (nouveau, six mutations détectées sur six), 
 Défauts anciens découverts pendant cette version :
 - Mission 5 de l'hydrogéologue : le débit demandé dépassait la borne du curseur (150 m³/h) dans 16 % des dossiers (803 sur 5 000), qui étaient infaisables. La borne suit maintenant le besoin. Les données des dossiers ne changent pas.
 - tests/puits_check.js signalait ce défaut, et tests/smoke.js échouait sur des boutons déplacés dans les mini-jeux. Le lancement groupé cherchait des mots dans les dernières lignes affichées et ne voyait pas ces échecs : les bilans « aucun échec » des versions précédentes étaient donc faux. tools/batterie.sh se fie désormais au code de sortie de chaque test.
+
+## V1.78 : accessibilité
+
+Points relevés en comparant le jeu aux guides de GoogleChrome/modern-web-guidance :
+- La page déclare le français et le doctype standard. Sans doctype, le navigateur appliquait un mode de compatibilité ancien. Comparaison avant et après sur 28 écrans, en téléphone et en ordinateur : hauteurs changées de 60 px au plus, aucun débordement.
+- Titre de l'onglet : « Sous nos pieds, le jeu des métiers du sol et de l’eau ».
+- Les sept fenêtres plein écran sont des éléments dialog natifs : le clavier reste dedans, Échap ou le geste retour les ferme, le focus revient au bouton d'origine.
+- Une zone d'annonce lit les notes et les messages d'erreur aux lecteurs d'écran. Après une action au clavier qui redessine la page, le focus va au même bouton, sinon à la note ou au titre.
+- Fermer un dossier d'hydrogéologue ou de géothermicien ne le perd plus : le menu propose de le reprendre. Un mini-jeu ou un audit fermé en cours reste perdu, et rien n'est gardé au rechargement de la page.
+
+Non fait : essai avec un vrai lecteur d'écran, contrastes, carte du site pollué au lecteur d'écran, schémas décrits, taille de texte réglée sur le téléphone.
+
+Tests : tests/accessibilite_check.js (nouveau).
