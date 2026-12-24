@@ -545,3 +545,15 @@ Dans environ 30 % des parties de site pollué hors site commun, le puits communa
 Les nouveaux codes finissent par -M2. L'ancien placement (moteur 1) reste dans le jeu : une partie sauvegardée, un code -M1 ou un code sans version redonnent leur ancien site, puits compris. Un simple numéro tapé sans le reste du code donne un site au nouveau placement. Les codes SITE-3 ne changent pas (1 200 sites comparés avec la V1.82, identiques).
 
 Test : `tests/captage_check.js`.
+
+## V1.84 : lever ce qui bloque un établissement
+
+- Polices intégrées au fichier par `tools/gen_polices.py` (environ 220 Ko). Avant, chaque ouverture les demandait à Google. Le jeu ne contacte plus que son hébergeur. À relancer si un nouveau caractère apparaît dans les textes.
+- Paramètres : « Données personnelles », avec un bouton « Tout effacer » en deux clics. Il ne supprime que les clés `ssp_`, car d'autres pages du même site partagent ce stockage.
+- Page Enseignant : séance de 50 minutes sur un métier, avec consigne à copier et trois questions de débriefing. Durées et questions à valider par un enseignant.
+- Corrigé masqué quand le site vient d'un lien de séance. Sa consultation est inscrite dans le bilan d'équipe. C'est contournable : barrière d'honnêteté, pas protection.
+- Mini-jeux et audit gardés au rechargement, par la même version du jeu seulement. Un défi du jour commencé la veille n'est pas repris.
+- Étiquettes sur tous les champs. Balises de partage et `apercu.png`. Licence CC BY-NC-SA 4.0 (`LICENSE`), présentation (`README.md`), licences des polices (`docs/Licences_polices_V0.1.txt`).
+- Le numéro de version affiché dans les paramètres était resté à V1.45 : il suit maintenant `GEO_VER`.
+
+Aucun générateur, aucune note, aucun code ne change. Test : `tests/etablissement_check.js`.
